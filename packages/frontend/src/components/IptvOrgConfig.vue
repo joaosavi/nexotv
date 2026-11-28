@@ -225,8 +225,8 @@ onMounted(async () => {
           .filter(Boolean) as SelectItem[]
       }
       catalogName.value = decodedConfig.catalogName || ''
-      posterShape.value = decodedConfig.posterShape === 'landscape' ? 'landscape' : 'poster'
-      advancedOpen.value = !!catalogName.value || posterShape.value === 'landscape'
+      posterShape.value = decodedConfig.posterShape === 'landscape' || decodedConfig.posterShape === 'square' ? decodedConfig.posterShape : 'poster'
+      advancedOpen.value = !!catalogName.value || posterShape.value !== 'poster'
     }
   } catch (err) {
     console.error('[IPTV-ORG] Failed to load countries/categories', err)
@@ -242,7 +242,7 @@ async function handleSubmit() {
     iptvOrgCountry: country,
     iptvOrgCategory: category,
     ...(catalogName.value.trim() ? { catalogName: catalogName.value.trim() } : {}),
-    ...(posterShape.value === 'landscape' ? { posterShape: 'landscape' as const } : {}),
+    ...(posterShape.value !== 'poster' ? { posterShape: posterShape.value } : {}),
   }
   await check.run(config)
 }
