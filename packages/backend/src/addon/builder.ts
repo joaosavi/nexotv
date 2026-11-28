@@ -11,7 +11,8 @@ async function createAddon(config: AddonConfig) {
 
     const cacheKey = createCacheKey(config);
     const idPrefix = cacheKey.slice(0, 8);
-    const manifest = createManifest(idPrefix, config.catalogName, isNativeEpg(config));
+    // Merged channels of a curated install use the cu prefix
+    const manifest = createManifest(idPrefix, config.catalogName, isNativeEpg(config), !!curationOf(config));
     const debugFlag = !!env.DEBUG;
     if (debugFlag) {
         console.log('[DEBUG] createAddon start', { cacheKey, provider: config.provider || 'xtream' });

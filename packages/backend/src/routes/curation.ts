@@ -223,10 +223,12 @@ function editorApi(): Router {
         if ('errors' in parsed) return res.status(422).json({ error: 'The profile has errors.', errors: parsed.errors });
         const name = isProfileName(req.body?.name) ? req.body.name : 'preview';
         try {
-            const { channels, groups } = await loadSource(req.body?.addonUrl);
+            const { channels, groups, addon } = await loadSource(req.body?.addonUrl);
             const base = baseUrl(req);
-            const list = applyCuration(channels, groups, parsed.profile,
-                logo => /^https?:\/\//i.test(logo) ? logo : `${base}/curation/${name}/logos/${encodeURIComponent(logo)}`);
+            const list = applyCuration(channels, groups, parsed.profile, {
+                idPrefix: addon.idPrefix,
+                logoUrl: logo => /^https?:\/\//i.test(logo) ? logo : `${base}/curation/${name}/logos/${encodeURIComponent(logo)}`,
+            });
             const counts = new Map<string, number>();
             for (const c of list.channels) counts.set(c.category as string, (counts.get(c.category as string) ?? 0) + 1);
             res.json({

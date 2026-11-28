@@ -14,6 +14,12 @@
       </div>
     </div>
 
+    <div v-if="channels.length" class="row-actions merge-bar">
+      <span class="hint">Selected {{ selected.length }}</span>
+      <button type="button" class="btn" :disabled="selected.length < 2" @click="mergeSelected"><Icon name="merge" /> Merge into one channel</button>
+      <button v-if="selected.length" type="button" class="btn" @click="selected = []">Clear selection</button>
+    </div>
+
     <p v-if="!channels.length" class="empty">Load an install to list its channels.</p>
     <p v-else-if="!filtered.length" class="empty">No channel matches the search.</p>
 
@@ -35,17 +41,22 @@
           </label>
         </span>
         <span class="ch-source" role="cell">
-          <span class="ch-name">{{ c.name }}</span>
-          <span class="ch-group">{{ c.group }}</span>
+          <label class="pick-row">
+            <input type="checkbox" :checked="selected.includes(c.name)" :disabled="!!mergedInto(c)" @change="toggleSelected(c)" />
+            <span class="ch-name">{{ c.name }}</span>
+            <span class="sr-only">Select to merge</span>
+          </label>
+          <span class="ch-group">{{ mergedInto(c) ? `Merged into ${mergedInto(c)!.name}` : c.group }}</span>
         </span>
         <span role="cell" class="ch-cell">
           <label class="mob-label" :for="`shown-${page}-${i}`">Shown as</label>
           <input :id="`shown-${page}-${i}`" type="text" maxlength="200" :placeholder="c.name" :value="ruleOf(c)?.name === c.name ? '' : ruleOf(c)?.name ?? ''"
+            :disabled="!!mergedInto(c)" :title="mergedInto(c) ? 'Edit merged channels in the Merged tab' : undefined"
             @change="rename(c, ($event.target as HTMLInputElement).value)" />
         </span>
         <span role="cell" class="ch-cell">
           <label class="mob-label" :for="`cat-${page}-${i}`">Category</label>
-          <select :id="`cat-${page}-${i}`" :value="ruleOf(c)?.category ?? ''" @change="setCategory(c, ($event.target as HTMLSelectElement).value)">
+          <select :id="`cat-${page}-${i}`" :value="ruleOf(c)?.category ?? ''" :disabled="!!mergedInto(c)" @change="setCategory(c, ($event.target as HTMLSelectElement).value)">
             <option value="">From its group</option>
             <option v-for="cat in categoryNames" :key="cat" :value="cat">{{ cat }}</option>
           </select>
@@ -83,13 +94,14 @@ const props = defineProps<{
   logos: Record<string, string>
   api: Api
 }>()
-const emit = defineEmits<{ uploaded: [file: string, url: string] }>()
+const emit = defineEmits<{ uploaded: [file: string, url: string]; merged: [] }>()
 
 const PAGE_SIZE = 50
 const query = ref('')
 const group = ref('')
 const page = ref(0)
 const uploading = ref<string | null>(null)
+const selected = ref<string[]>([])
 const uploadError = ref('')
 
 const filtered = computed(() => {
@@ -103,6 +115,30 @@ const categoryNames = computed(() => props.profile.categories.map(c => c.name).f
 function ruleOf(c: SourceChannel): ChannelRule | undefined {
   const key = normalizeName(c.name)
   return props.profile.channels.find(r => r.sources.some(s => normalizeName(s.match) === key))
+}
+
+/** The merged channel (a rule with several sources) a provider channel belongs to. */
+function mergedInto(c: SourceChannel): ChannelRule | undefined {
+  const rule = ruleOf(c)
+  return rule && rule.sources.length > 1 ? rule : undefined
+}
+
+function toggleSelected(c: SourceChannel) {
+  const at = selected.value.indexOf(c.name)
+  if (at >= 0) selected.value.splice(at, 1)
+  else selected.value.push(c.name)
+}
+
+/** One rule with the selected channels as sources, in the order they were ticked. */
+function mergeSelected() {
+  const names = [...selected.value]
+  const keys = new Set(names.map(normalizeName))
+  // A channel already renamed alone joins the merge
+  props.profile.channels = props.profile.channels.filter(r => !(r.sources.length === 1 && keys.has(normalizeName(r.sources[0].match))))
+  const first = names[0].replace(/\s+(4k|uhd|fhd|hd\s*\+|hd|sd)$/i, '').replace(/\+$/, '').trim() || names[0]
+  props.profile.channels.push({ name: first, sources: names.map(match => ({ match })) })
+  selected.value = []
+  emit('merged')
 }
 
 function ensureRule(c: SourceChannel): ChannelRule {

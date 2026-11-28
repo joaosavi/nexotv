@@ -32,7 +32,10 @@ describe('normalizeName', () => {
 
 describe('parseProfile', () => {
     it('fills defaults for an empty object', () => {
-        expect(profile({})).toEqual({ categories: [], otherGroups: 'keep', hideGroups: [], hideChannels: [], channels: [] });
+        expect(profile({})).toEqual({
+            categories: [], otherGroups: 'keep', hideGroups: [], hideChannels: [], channels: [],
+            mergeVariants: false, variantLabels: {}, keepSeparate: [],
+        });
     });
 
     it('lists every error instead of stopping at the first', () => {
@@ -78,7 +81,7 @@ describe('names for files and profiles', () => {
 });
 
 describe('applyCuration', () => {
-    const logo = (f: string) => `https://host/curation/p/logos/${f}`;
+    const opts = { idPrefix: 'abc12345', logoUrl: (f: string) => `https://host/curation/p/logos/${f}` };
 
     it('puts categories first in the written order, then the other groups in provider order', () => {
         const p = profile({
@@ -88,18 +91,18 @@ describe('applyCuration', () => {
             ],
             hideGroups: ['⚡ ADULTOS / ULTRA'],
         });
-        const r = applyCuration(CHANNELS, GROUPS, p, logo);
+        const r = applyCuration(CHANNELS, GROUPS, p, opts);
         expect(r.genres).toEqual(['Esportes', 'Abertos', '⚡ CINE / ULTRA']);
         expect(r.channels.map(c => [c.name, c.category])).toEqual([
             ['SporTV HD', 'Esportes'], ['GLOBO SP HD', 'Abertos'], ['SBT HD', 'Abertos'], ['BAND HDTV', 'Abertos'], ['Filme 1', '⚡ CINE / ULTRA'],
         ]);
-        expect(r.report).toEqual({ channels: 5, hiddenChannels: 1, renamedChannels: 0, unmatched: [] });
+        expect(r.report).toEqual({ channels: 5, hiddenChannels: 1, renamedChannels: 0, mergedChannels: 0, mergedSources: 0, merges: [], unmatched: [] });
     });
 
     it('renames a channel, moves it, gives it a logo, and leaves the input untouched', () => {
         const before = JSON.stringify(CHANNELS);
         const p = profile({ channels: [{ name: 'Band', category: 'Abertos', logo: 'band.png', sources: [{ match: 'band hdtv' }] }] });
-        const band = applyCuration(CHANNELS, GROUPS, p, logo).channels.find(c => c.id === '6')!;
+        const band = applyCuration(CHANNELS, GROUPS, p, opts).channels.find(c => c.id === '6')!;
         expect(band).toMatchObject({ name: 'Band', category: 'Abertos', logo: 'https://host/curation/p/logos/band.png', curatedLogo: true });
         expect(band.attributes).toMatchObject({ 'group-title': 'Abertos', 'tvg-logo': 'https://host/curation/p/logos/band.png' });
         expect(JSON.stringify(CHANNELS)).toBe(before);
@@ -107,17 +110,17 @@ describe('applyCuration', () => {
 
     it('hides the groups no category takes when otherGroups is hide', () => {
         const p = profile({ otherGroups: 'hide', categories: [{ name: 'Esportes', groups: ['⚡ SPORTV / ULTRA'] }] });
-        const r = applyCuration(CHANNELS, GROUPS, p, logo);
+        const r = applyCuration(CHANNELS, GROUPS, p, opts);
         expect(r.channels.map(c => c.name)).toEqual(['SporTV HD']);
         expect(r.report.hiddenChannels).toBe(5);
     });
 
     it('keeps a channel without a provider group under All Channels only', () => {
         const loose: Channel = { id: '9', name: 'Loose', attributes: {} };
-        const keep = applyCuration([...CHANNELS, loose], GROUPS, profile({}), logo);
+        const keep = applyCuration([...CHANNELS, loose], GROUPS, profile({}), opts);
         expect(keep.channels.map(c => c.name)).toContain('Loose');
         expect(keep.genres).not.toContain('');
-        const hide = applyCuration([loose], GROUPS, profile({ otherGroups: 'hide' }), logo);
+        const hide = applyCuration([loose], GROUPS, profile({ otherGroups: 'hide' }), opts);
         expect(hide.channels).toEqual([]);
     });
 
@@ -127,10 +130,84 @@ describe('applyCuration', () => {
             hideChannels: ['Ghost'],
             channels: [{ name: 'Y', sources: [{ match: 'Missing' }] }],
         });
-        expect(applyCuration(CHANNELS, GROUPS, p, logo).report.unmatched).toEqual([
+        expect(applyCuration(CHANNELS, GROUPS, p, opts).report.unmatched).toEqual([
             'Category "X": no group "Nope"',
             'Channel "Y": no channel "Missing"',
             'Hidden channel "Ghost" not found',
         ]);
+    });
+});
+
+describe('splitVariant', () => {
+    it('reads the quality marker at the end of a normalized name', async () => {
+        const { splitVariant } = await import('../../src/curation/schema');
+        expect(splitVariant('band hdtv uhd')).toEqual(['band hdtv', 'UHD']);
+        expect(splitVariant('band hdtv+')).toEqual(['band hdtv', 'ALT']);
+        expect(splitVariant('globo sp hd+')).toEqual(['globo sp', 'HD+']);
+        expect(splitVariant('sportv 4k')).toEqual(['sportv', '4K']);
+        expect(splitVariant('futura ( alter )')).toEqual(['futura', 'ALT']);
+        expect(splitVariant('telecine premium fhd h265')).toEqual(['telecine premium', 'H265']);
+        expect(splitVariant('hd')).toEqual(['hd', 'NONE']);
+        expect(splitVariant('cnn brasil')).toEqual(['cnn brasil', 'NONE']);
+    });
+});
+
+describe('merged channels', () => {
+    const opts = { idPrefix: 'abc12345', logoUrl: (f: string) => `https://host/logos/${f}` };
+    const v = (id: string, name: string, group: string, extra: Partial<Channel> = {}): Channel =>
+        ({ id, name, category: group, url: `http://p/${id}`, attributes: { 'group-title': group }, ...extra });
+    const LIST: Channel[] = [
+        v('1', 'BAND HDTV', 'Abertos', { attributes: { 'group-title': 'Abertos', 'tvg-id': 'band.br' } }),
+        v('2', 'GLOBO SP HD', 'Globos'),
+        v('3', 'BAND HDTV+', 'Abertos', { userAgent: 'UA/1' }),
+        v('4', 'GLOBO SP UHD', 'Globos'),
+        v('5', 'BAND HDTV UHD', 'Abertos'),
+        v('6', 'GLOBO SP HD+', 'Globos'),
+        v('7', 'Sportynet', 'Esportes'),
+        v('8', 'Sportynet+', 'Esportes'),
+        v('9', 'GLOBO SP HD', 'Outro grupo'),
+    ];
+
+    it('turns a rule with several sources into one channel with labelled streams in rule order', () => {
+        const p = profile({ channels: [{ name: 'Band', logo: 'band.png', sources: [
+            { match: 'BAND HDTV UHD', label: 'Full HD (HEVC)' }, { match: 'BAND HDTV', label: 'HD' }, { match: 'BAND HDTV+' },
+        ] }] });
+        const r = applyCuration(LIST, ['Abertos', 'Globos', 'Esportes', 'Outro grupo'], p, opts);
+        const band = r.channels.find(c => c.name === 'Band')!;
+        expect(band.id).toBe('cuabc12345_band');
+        expect(band.variants).toEqual([
+            { url: 'http://p/5', label: 'Full HD (HEVC)' },
+            { url: 'http://p/1', label: 'HD' },
+            { url: 'http://p/3', label: 'Option 3', userAgent: 'UA/1' },
+        ]);
+        expect(band.attributes).toMatchObject({ 'tvg-id': 'band.br', 'tvg-logo': 'https://host/logos/band.png' });
+        expect(r.channels.filter(c => String(c.name).startsWith('BAND'))).toEqual([]);
+        expect(r.report).toMatchObject({ mergedChannels: 1, mergedSources: 3, merges: ['Band: BAND HDTV UHD, BAND HDTV, BAND HDTV+'] });
+        expect(r.channels[0].name).toBe('Band');
+    });
+
+    it('merges quality variants of one group automatically, with the labels from the profile', () => {
+        const p = profile({ mergeVariants: true, variantLabels: { UHD: 'Full HD' }, keepSeparate: ['Sportynet+'] });
+        const r = applyCuration(LIST, ['Abertos', 'Globos', 'Esportes', 'Outro grupo'], p, opts);
+        const globo = r.channels.find(c => c.id === 'cuabc12345_globo-sp')!;
+        expect(globo.name).toBe('GLOBO SP');
+        expect((globo.variants as Array<{ label: string }>).map(x => x.label)).toEqual(['HD', 'Full HD', 'HD+']);
+        expect(r.channels.find(c => c.name === 'BAND HDTV')!.variants).toHaveLength(3);
+        // keepSeparate and a lone channel in another group stay as the provider sent them
+        expect(r.channels.filter(c => c.name === 'Sportynet' || c.name === 'Sportynet+').map(c => c.id)).toEqual(['7', '8']);
+        expect(r.channels.find(c => c.id === '9')!.name).toBe('GLOBO SP HD');
+        expect(r.report.mergedChannels).toBe(2);
+    });
+
+    it('gives two merges with the same name different ids', () => {
+        const list = [v('1', 'Canal HD', 'A'), v('2', 'Canal UHD', 'A'), v('3', 'Canal HD', 'B'), v('4', 'Canal UHD', 'B')];
+        const ids = applyCuration(list, ['A', 'B'], profile({ mergeVariants: true }), opts).channels.map(c => c.id);
+        expect(ids[0]).toBe('cuabc12345_canal');
+        expect(ids[1]).toMatch(/^cuabc12345_canal-[0-9a-f]{6}$/);
+    });
+
+    it('rejects a label for a marker that does not exist', () => {
+        const r = parseProfile({ variantLabels: { ULTRA: 'x' } });
+        expect('errors' in r && r.errors[0]).toContain('variantLabels.ULTRA is not a marker');
     });
 });
