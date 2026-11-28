@@ -120,8 +120,8 @@ onMounted(() => {
   form.epgOffsetHours = d.epgOffsetHours ?? 0
   form.reformatLogos = !!d.reformatLogos
   form.catalogName = decodedConfig.catalogName || ''
-  form.posterShape = decodedConfig.posterShape === 'landscape' ? 'landscape' : 'poster'
-  advancedOpen.value = !!(d.epgUrl || d.epgOffsetHours || d.reformatLogos || decodedConfig.catalogName || form.posterShape === 'landscape')
+  form.posterShape = decodedConfig.posterShape === 'landscape' || decodedConfig.posterShape === 'square' ? decodedConfig.posterShape : 'poster'
+  advancedOpen.value = !!(d.epgUrl || d.epgOffsetHours || d.reformatLogos || decodedConfig.catalogName || form.posterShape !== 'poster')
 })
 
 function normalizeUrl(raw: string) {
@@ -178,7 +178,7 @@ async function handleSubmit() {
     ...(form.enableEpg && offset !== 0 ? { epgOffsetHours: offset } : {}),
     instanceId: uuid(),
     ...(form.catalogName.trim() ? { catalogName: form.catalogName.trim() } : {}),
-    ...(form.posterShape === 'landscape' ? { posterShape: 'landscape' as const } : {}),
+    ...(form.posterShape !== 'poster' ? { posterShape: form.posterShape } : {}),
   }
 
   const result = await check.run(config)

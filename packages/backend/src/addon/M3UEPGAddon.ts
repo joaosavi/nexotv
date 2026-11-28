@@ -39,9 +39,47 @@ export interface AddonConfig {
     iptvOrgCategory?: string;
     instanceId?: string;
     catalogName?: string;
-    /** Channel artwork: portrait (default) or 16:9 landscape. */
-    posterShape?: 'poster' | 'landscape';
+    /** Channel artwork: portrait (default), square or 16:9 landscape. */
+    posterShape?: PosterShape;
     globalUserAgent?: string;
+}
+
+export type PosterShape = 'poster' | 'square' | 'landscape';
+
+const POSTER_SIZES: Record<PosterShape, [number, number]> = {
+    poster: [250, 375],
+    square: [300, 300],
+    landscape: [480, 270],
+};
+
+function toPosterShape(value: unknown): PosterShape {
+    return value === 'landscape' || value === 'square' ? value : 'poster';
+}
+
+/**
+ * Genre order for the catalog: the provider's own group order first (Xtream
+ * category list), then groups in the order their first channel appears.
+ * iptv-org has no meaningful order, so its groups stay alphabetical.
+ */
+export function orderGroups(channels: any[], providerOrder: string[] | null, alphabetical: boolean): string[] {
+    const present: string[] = [];
+    const seen = new Set<string>();
+    for (const c of channels) {
+        const raw = c.category || c.attributes?.['group-title'];
+        if (!raw) continue;
+        const g = String(raw).trim();
+        if (!g || seen.has(g)) continue;
+        seen.add(g);
+        present.push(g);
+    }
+    if (alphabetical) return present.sort((a, b) => a.localeCompare(b));
+    const ordered: string[] = [];
+    for (const g of providerOrder ?? []) {
+        const name = String(g).trim();
+        if (seen.has(name) && !ordered.includes(name)) ordered.push(name);
+    }
+    for (const g of present) if (!ordered.includes(g)) ordered.push(g);
+    return ordered;
 }
 
 /**
@@ -87,8 +125,9 @@ export function createCacheKey(config: AddonConfig) {
             reformatLogos: !!config.reformatLogos
         };
     }
-    // Only the non-default shape joins the key, so existing channel ids stay the same
-    if (config.posterShape === 'landscape') minimal.posterShape = 'landscape';
+    // Only a non-default shape joins the key, so existing channel ids stay the same
+    const shape = toPosterShape(config.posterShape);
+    if (shape !== 'poster') minimal.posterShape = shape;
     return crypto.createHash('md5').update(stableStringify(minimal)).digest('hex');
 }
 
@@ -113,6 +152,8 @@ export class M3UEPGAddon {
     updateInterval: number;
     channels: any[];
     channelMap: Map<string, any>;
+    /** Group names in the provider's order, when the provider has one (Xtream categories). */
+    groupOrder: string[] | null = null;
     epgData: Record<string, any[]>;
     lastUpdate: number;
     m3uEtag: string | null;
@@ -191,6 +232,7 @@ export class M3UEPGAddon {
         if (!CACHE_ENABLED) return;
         sqliteCache.setRaw('addon:channels:' + this.storageKey, {
             channels: this.channels,
+            groupOrder: this.groupOrder,
             lastUpdate: this.lastUpdate,
             m3uEtag: this.m3uEtag ?? null,
             m3uLastModified: this.m3uLastModified ?? null,
@@ -207,6 +249,7 @@ export class M3UEPGAddon {
         if (cached) {
             this.channels = cached.channels || [];
             this.channelMap = new Map(this.channels.map(c => [c.id, c]));
+            this.groupOrder = Array.isArray(cached.groupOrder) ? cached.groupOrder : null;
             this.lastUpdate = cached.lastUpdate || 0;
             this.m3uEtag = cached.m3uEtag ?? null;
             this.m3uLastModified = cached.m3uLastModified ?? null;
@@ -247,14 +290,7 @@ export class M3UEPGAddon {
         if (!this.manifestRef) return;
         const tvCatalog = this.manifestRef.catalogs.find((c: any) => c.id === 'iptv_channels');
         if (tvCatalog) {
-            const groups = [
-                ...new Set(
-                    this.channels
-                        .map(c => c.category || c.attributes?.['group-title'])
-                        .filter(Boolean)
-                        .map((s: string) => s.trim())
-                )
-            ].sort((a: any, b: any) => a.localeCompare(b));
+            const groups = orderGroups(this.channels, this.groupOrder, this.providerName === 'iptv-org');
             if (!groups.includes('All Channels')) groups.unshift('All Channels');
             tvCatalog.genres = groups;
 
@@ -386,12 +422,18 @@ export class M3UEPGAddon {
         }
     }
 
-    get posterShape(): 'poster' | 'landscape' {
-        return this.config.posterShape === 'landscape' ? 'landscape' : 'poster';
+    get posterShape(): PosterShape {
+        return toPosterShape(this.config.posterShape);
+    }
+
+    /** The channel's own logo for the TV guide grid, which shows `logo` before `poster`. */
+    channelLogo(item: any): string | undefined {
+        const raw = item.attributes?.['tvg-logo'] || item.logo;
+        return typeof raw === 'string' && /^https?:\/\//i.test(raw.trim()) ? raw.trim() : undefined;
     }
 
     deriveFallbackLogoUrl(item: any) {
-        const [w, h] = this.posterShape === 'landscape' ? [480, 270] : [250, 375];
+        const [w, h] = POSTER_SIZES[this.posterShape];
         let finalUrl: string;
         const logoAttr = item.attributes?.['tvg-logo'] || item.logo;
         if (logoAttr && logoAttr.trim()) {
@@ -411,6 +453,7 @@ export class M3UEPGAddon {
 
     generateMetaPreview(item: any) {
         const logoUrl = this.deriveFallbackLogoUrl(item);
+        const logo = this.channelLogo(item);
         return {
             id: item.id,
             type: 'tv',
@@ -418,11 +461,13 @@ export class M3UEPGAddon {
             description: '📡 Live Channel',
             poster: logoUrl,
             background: logoUrl,
+            ...(logo ? { logo } : {}),
             posterShape: this.posterShape,
             genres: item.category
                 ? [item.category]
                 : (item.attributes?.['group-title'] ? [item.attributes['group-title']] : ['Live TV']),
-            runtime: 'Live'
+            runtime: 'Live',
+            behaviorHints: { isLive: true },
         };
     }
 
@@ -473,23 +518,25 @@ export class M3UEPGAddon {
             ? { notWebReady: true, proxyHeaders: { request: reqHeaders } }
             : { notWebReady: true };
 
+        // `title` is deprecated in the SDK; clients that read name and description get both
+        const stream = (url: string, label: string) => ({
+            url,
+            name: item.name,
+            description: label,
+            title: `${item.name} - ${label}`,
+            behaviorHints,
+        });
+
         if (item.urls && item.urls.length > 0) {
-            return item.urls.map((url: string, index: number) => ({
-                url,
-                title: item.urls.length > 1 ? `${item.name} - Link ${index + 1}` : `${item.name} - Live`,
-                behaviorHints,
-            }));
+            return item.urls.map((url: string, index: number) =>
+                stream(url, item.urls.length > 1 ? `Link ${index + 1}` : 'Live'));
         }
 
-        const streams = [{ url: item.url, title: `${item.name} - Live`, behaviorHints }];
+        const streams = [stream(item.url, 'Live')];
 
         const xtreamRe = /^https?:\/\/[^/]+\/[^/]+\/[^/]+\/(\d+)$/;
         if (xtreamRe.test(item.url)) {
-            streams.unshift({
-                url: item.url + '.m3u8',
-                title: `${item.name} - HLS`,
-                behaviorHints,
-            });
+            streams.unshift(stream(item.url + '.m3u8', 'HLS'));
         }
 
         return streams;
@@ -504,25 +551,29 @@ export class M3UEPGAddon {
         const current = getCurrentProgram(this.epgData, epgId, this.config.epgOffsetHours as number);
         const upcoming = getUpcomingPrograms(this.epgData, epgId, 3, this.config.epgOffsetHours as number);
         let description = `📺 CHANNEL: ${item.name}`;
-        if (current) {
+        // With the native guide the client shows the schedule in the viewer's time zone;
+        // the text below would repeat it in the server's.
+        if (current && !this.nativeEpg) {
             const start = current.startTime?.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) || '';
             const end = current.stopTime?.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) || '';
             description += `\n\n📡 NOW: ${current.title}${start && end ? ` (${start}-${end})` : ''}`;
             if (current.description) description += `\n\n${current.description}`;
         }
-        if (upcoming.length) {
+        if (upcoming.length && !this.nativeEpg) {
             description += '\n\n📅 UPCOMING:\n';
             for (const p of upcoming) {
                 description += `${p.startTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} - ${p.title}\n`;
             }
         }
         const logoUrl = this.deriveFallbackLogoUrl(item);
+        const logo = this.channelLogo(item);
         return {
             id: item.id,
             type: 'tv',
             name: item.name,
             poster: logoUrl,
             background: logoUrl,
+            ...(logo ? { logo } : {}),
             posterShape: this.posterShape,
             description,
             genres: item.category
