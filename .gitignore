@@ -41,9 +41,9 @@ packages/backend/.vitest-cache/
 tmp/
 data/
 AGENT.md
-CLAUDE.md
 beamup.json
-docs/
+.harness/
+.beamup/
 
 # Stremio specific
 .well-known/
