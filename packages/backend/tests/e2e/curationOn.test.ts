@@ -1,0 +1,220 @@
+/**
+ * Curation on a self-hosted instance, end to end: a fake provider, a real
+ * CURATION_DIR on disk, the addon routes and the editor API, no mocks.
+ */
+import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import http from 'http';
+import request from 'supertest';
+import express from 'express';
+
+const DIR = vi.hoisted(() => {
+    const nodeFs = require('fs');
+    const nodeOs = require('os');
+    const nodePath = require('path');
+    const dir = nodeFs.mkdtempSync(nodePath.join(nodeOs.tmpdir(), 'nexotv-curation-'));
+    process.env.ALLOW_LOCAL_URLS = 'true';
+    process.env.CACHE_ENABLED = 'false';
+    process.env.IP_RATE_LIMIT_ENABLED = 'false';
+    process.env.TOKEN_RATE_LIMIT_ENABLED = 'false';
+    process.env.CONFIG_SECRET = '';
+    process.env.CURATION_DIR = dir;
+    process.env.CURATION_EDITOR_PASSWORD = 'correct horse battery';
+    return dir as string;
+});
+
+import apiRouter from '../../src/routes/api';
+import stremioRouter from '../../src/routes/stremio';
+import { mountCuration } from '../../src/routes/curation';
+
+const PASSWORD = 'correct horse battery';
+const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(64)]);
+
+let base = '';
+let server: http.Server;
+let app: express.Express;
+
+function provider(req: http.IncomingMessage, res: http.ServerResponse) {
+    if (req.url?.startsWith('/list.m3u')) {
+        res.writeHead(200, { 'Content-Type': 'audio/x-mpegurl' });
+        return res.end([
+            '#EXTM3U',
+            '#EXTINF:-1 group-title="⚡ GLOBOS / ULTRA",GLOBO SP HD', `${base}/live/globo.m3u8`,
+            '#EXTINF:-1 group-title="⚡ ABERTOS / ULTRA",BAND HDTV', `${base}/live/band.m3u8`,
+            '#EXTINF:-1 group-title="⚡ SPORTV / ULTRA",SporTV HD', `${base}/live/sportv.m3u8`,
+            '#EXTINF:-1 group-title="⚡ ADULTOS / ULTRA",Adulto', `${base}/live/x.m3u8`,
+        ].join('\n'));
+    }
+    res.writeHead(404);
+    res.end();
+}
+
+function writeProfile(name: string, profile: unknown) {
+    fs.mkdirSync(path.join(DIR, name), { recursive: true });
+    const file = path.join(DIR, name, 'profile.json');
+    fs.writeFileSync(file, JSON.stringify(profile));
+    // Distinct mtime so the store sees the change even within one millisecond
+    const t = new Date(Date.now() + Math.random() * 1e6);
+    fs.utimesSync(file, t, t);
+}
+
+const PROFILE = {
+    categories: [
+        { name: 'Esportes', groups: ['⚡ SPORTV / ULTRA'] },
+        { name: 'Abertos', groups: ['⚡ GLOBOS / ULTRA', '⚡ ABERTOS / ULTRA'] },
+    ],
+    hideGroups: ['⚡ ADULTOS / ULTRA'],
+    channels: [{ name: 'Band', logo: 'band.png', sources: [{ match: 'BAND HDTV' }] }],
+};
+
+beforeAll(async () => {
+    server = http.createServer(provider);
+    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+    const address = server.address();
+    if (address === null || typeof address === 'string') throw new Error('fixture server has no port');
+    base = `http://127.0.0.1:${address.port}`;
+    app = express();
+    app.use(express.json({ limit: '512kb' }));
+    app.use(apiRouter);
+    mountCuration(app);
+    app.use(stremioRouter);
+    writeProfile('casa', PROFILE);
+    fs.mkdirSync(path.join(DIR, 'casa', 'logos'), { recursive: true });
+    fs.writeFileSync(path.join(DIR, 'casa', 'logos', 'band.png'), PNG);
+});
+
+afterAll(async () => {
+    await new Promise<void>(resolve => server.close(() => resolve()));
+    fs.rmSync(DIR, { recursive: true, force: true });
+});
+
+const token = (config: Record<string, unknown>) => Buffer.from(JSON.stringify(config)).toString('base64url');
+const install = (extra: Record<string, unknown> = {}) => token({ provider: 'm3u', m3uUrl: `${base}/list.m3u`, ...extra });
+const get = (p: string) => request(app).get(p).set('Host', 'tv.example');
+const auth = (r: request.Test, password = PASSWORD) => r.set('Authorization', `Bearer ${password}`);
+
+describe('curated install', () => {
+    it('orders genres by the profile and hides the hidden group', async () => {
+        const manifest = (await get(`/${install({ curation: 'casa' })}/manifest.json`)).body;
+        expect(manifest.catalogs[0].genres).toEqual(['All Channels', 'Esportes', 'Abertos']);
+        expect(manifest.idPrefixes).toEqual((await get(`/${install()}/manifest.json`)).body.idPrefixes);
+    });
+
+    it('serves renamed channels with the curated logo from this host', async () => {
+        const metas = (await get(`/${install({ curation: 'casa' })}/catalog/tv/iptv_channels.json`)).body.metas;
+        expect(metas.map((m: any) => [m.name, m.genres[0]])).toEqual([
+            ['SporTV HD', 'Esportes'], ['GLOBO SP HD', 'Abertos'], ['Band', 'Abertos'],
+        ]);
+        const band = metas[2];
+        expect(band.logo).toBe('http://tv.example/curation/casa/logos/band.png');
+        expect(band.poster).toBe('http://tv.example/curation/casa/logos/band.png');
+        const meta = (await get(`/${install({ curation: 'casa' })}/meta/tv/${band.id}.json`)).body.meta;
+        expect(meta.name).toBe('Band');
+        const streams = (await get(`/${install({ curation: 'casa' })}/stream/tv/${band.id}.json`)).body.streams;
+        expect(streams[0]).toMatchObject({ name: 'Band', url: `${base}/live/band.m3u8` });
+    });
+
+    it('keeps the same channel ids as the uncurated install, so favourites survive', async () => {
+        const plain = (await get(`/${install()}/catalog/tv/iptv_channels.json`)).body.metas.map((m: any) => m.id);
+        const curated = (await get(`/${install({ curation: 'casa' })}/catalog/tv/iptv_channels.json`)).body.metas.map((m: any) => m.id);
+        for (const id of curated) expect(plain).toContain(id);
+    });
+
+    it('serves the logo file as PNG and refuses paths outside the profile', async () => {
+        const ok = await get('/curation/casa/logos/band.png');
+        expect(ok.status).toBe(200);
+        expect(ok.headers['content-type']).toBe('image/png');
+        expect(ok.headers['x-content-type-options']).toBe('nosniff');
+        for (const bad of ['/curation/casa/logos/..%2Fprofile.json', '/curation/casa/logos/missing.png', '/curation/..%2F..%2Fetc/logos/passwd.png']) {
+            expect((await get(bad)).status).toBe(404);
+        }
+    });
+
+    it('picks up an edited profile without a restart', async () => {
+        const t = install({ curation: 'edit' });
+        writeProfile('edit', { categories: [{ name: 'Primeiro', groups: ['⚡ ABERTOS / ULTRA'] }] });
+        expect((await get(`/${t}/manifest.json`)).body.catalogs[0].genres[1]).toBe('Primeiro');
+        writeProfile('edit', { categories: [{ name: 'Outro', groups: ['⚡ ABERTOS / ULTRA'] }] });
+        expect((await get(`/${t}/manifest.json`)).body.catalogs[0].genres[1]).toBe('Outro');
+    });
+
+    it('reports the curation in check.json', async () => {
+        const check = (await get(`/${install({ curation: 'casa' })}/check.json`)).body;
+        expect(check.curation).toEqual({ profile: 'casa', channels: 3, hiddenChannels: 1, renamedChannels: 1, unmatched: [] });
+        expect((await get(`/${install()}/check.json`)).body).not.toHaveProperty('curation');
+    });
+
+    it('serves the plain catalog when the profile does not exist', async () => {
+        const names = (await get(`/${install({ curation: 'nobody' })}/catalog/tv/iptv_channels.json`)).body.metas.map((m: any) => m.name);
+        expect(names).toEqual(['GLOBO SP HD', 'BAND HDTV', 'SporTV HD', 'Adulto']);
+    });
+});
+
+describe('curation editor API', () => {
+    it('refuses calls without the right password', async () => {
+        expect((await get('/curation/api/profiles')).status).toBe(401);
+        expect((await auth(get('/curation/api/profiles'), 'wrong password!!')).status).toBe(401);
+        expect((await request(app).get('/curation/api/profiles').set('Authorization', `Basic ${Buffer.from(`x:${PASSWORD}`).toString('base64')}`)).status).toBe(401);
+    });
+
+    it('lists, reads and saves profiles, and rejects invalid ones with every error', async () => {
+        const list = (await auth(get('/curation/api/profiles'))).body;
+        expect(list.map((p: any) => p.name)).toContain('casa');
+        expect((await auth(get('/curation/api/profiles/casa'))).body.logos).toEqual(['band.png']);
+
+        const bad = await auth(request(app).put('/curation/api/profiles/novo')).send({ categories: [{ name: '' }], otherGroups: 'x' });
+        expect(bad.status).toBe(422);
+        expect(bad.body.errors).toHaveLength(2);
+        expect(fs.existsSync(path.join(DIR, 'novo'))).toBe(false);
+
+        const good = await auth(request(app).put('/curation/api/profiles/novo')).send({ otherGroups: 'hide', categories: [{ name: 'Só esporte', groups: ['⚡ SPORTV / ULTRA'] }] });
+        expect(good.status).toBe(200);
+        const saved = JSON.parse(fs.readFileSync(path.join(DIR, 'novo', 'profile.json'), 'utf8'));
+        expect(saved.categories[0].name).toBe('Só esporte');
+
+        expect((await auth(request(app).put('/curation/api/profiles/..%2Fescape')).send({})).status).toBe(400);
+    });
+
+    it('stores PNG and WebP logos and refuses other files', async () => {
+        const put = (file: string, type: string, body: Buffer) =>
+            auth(request(app).put(`/curation/api/profiles/casa/logos/${file}`)).set('Content-Type', type).send(body);
+        const ok = await put('globo.png', 'image/png', PNG);
+        expect(ok.status).toBe(200);
+        expect(ok.body.url).toMatch(/\/curation\/casa\/logos\/globo\.png$/);
+        expect((await put('fake.png', 'image/png', Buffer.from('<svg/>'))).status).toBe(422);
+        expect((await put('x.svg', 'image/png', PNG)).status).toBe(400);
+        expect((await put('big.png', 'image/png', Buffer.concat([PNG, Buffer.alloc(210 * 1024)]))).status).toBe(413);
+        expect((await auth(request(app).delete('/curation/api/profiles/casa/logos/globo.png'))).status).toBe(200);
+    });
+
+    it('reads the provider channels of an install and previews a profile on them', async () => {
+        const addonUrl = `https://tv.example/${install()}/manifest.json`;
+        const source = await auth(request(app).post('/curation/api/source')).send({ addonUrl });
+        expect(source.status).toBe(200);
+        expect(source.body.groups).toEqual([
+            { name: '⚡ GLOBOS / ULTRA', channels: 1 }, { name: '⚡ ABERTOS / ULTRA', channels: 1 },
+            { name: '⚡ SPORTV / ULTRA', channels: 1 }, { name: '⚡ ADULTOS / ULTRA', channels: 1 },
+        ]);
+        expect(source.body.channels).toHaveLength(4);
+
+        const preview = await auth(request(app).post('/curation/api/preview')).send({ addonUrl, profile: PROFILE, name: 'casa' });
+        expect(preview.body.genres).toEqual([{ name: 'Esportes', channels: 1 }, { name: 'Abertos', channels: 2 }]);
+
+        const missing = await auth(request(app).post('/curation/api/source')).send({ addonUrl: 'https://tv.example/manifest.json' });
+        expect(missing.status).toBe(400);
+    });
+
+    it('builds an install link that carries the profile', async () => {
+        const res = await auth(request(app).post('/curation/api/install-link')).send({ addonUrl: `https://tv.example/${install()}/manifest.json`, name: 'casa' });
+        const t = res.body.url.split('/')[3];
+        expect(JSON.parse(Buffer.from(t, 'base64url').toString())).toMatchObject({ provider: 'm3u', curation: 'casa' });
+    });
+
+    it('stops answering after ten wrong passwords from one address', async () => {
+        const statuses: number[] = [];
+        for (let i = 0; i < 12; i++) statuses.push((await auth(request(app).get('/curation/api/session'), `nope-${i}-xxxxxxxx`)).status);
+        expect(statuses.slice(-1)[0]).toBe(429);
+    });
+});
