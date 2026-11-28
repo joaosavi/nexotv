@@ -24,6 +24,8 @@ image.
 - Commits follow Conventional Commits (`feat:`, `fix:`, `perf:`, `docs:`, `chore:`). release-please reads
   them, opens the release PR with the version and `CHANGELOG.md`, and its merge creates the tag `vX.Y.Z`
   and publishes the Docker image. Nobody edits the version fields or `CHANGELOG.md` by hand.
+- PRs merge by squash, with the PR title (a Conventional Commit) as the commit: release-please also
+  reads merge commits, and a merge commit repeats the PR title, which lists each change twice.
 - `GET /health` and the manifest report the running version.
 
 ## Delivery
