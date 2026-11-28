@@ -83,8 +83,9 @@ export function applyCuration(
         if (rule) used.add(`source:${nameKey}`);
         const fromGroup = groupToCategory.get(groupKey);
         if (fromGroup !== undefined) used.add(`group:${groupKey}`);
+        // A channel with no provider group keeps an empty category: it shows only under All Channels
         const category = rule?.category ?? fromGroup ?? (profile.otherGroups === 'keep' ? group : undefined);
-        if (!category) {
+        if (category === undefined || (category === '' && profile.otherGroups === 'hide')) {
             hidden++;
             continue;
         }
@@ -104,18 +105,19 @@ export function applyCuration(
     }
 
     const genres: string[] = [];
-    const present = new Set(out.map(c => c.category as string));
+    const present = new Set(out.map(c => c.category as string).filter(Boolean));
     for (const cat of profile.categories) if (present.has(cat.name) && !genres.includes(cat.name)) genres.push(cat.name);
     for (const rule of profile.channels) {
         if (rule.category && present.has(rule.category) && !genres.includes(rule.category)) genres.push(rule.category);
     }
     for (const g of providerGroups) if (present.has(g) && !genres.includes(g)) genres.push(g);
-    for (const c of out) if (!genres.includes(c.category as string)) genres.push(c.category as string);
+    for (const c of out) if (c.category && !genres.includes(c.category as string)) genres.push(c.category as string);
 
     const rank = new Map(genres.map((g, i) => [g, i]));
+    const rankOf = (c: Channel) => rank.get(c.category as string) ?? genres.length;
     const ordered = out
         .map((c, i) => ({ c, i }))
-        .sort((a, b) => (rank.get(a.c.category as string)! - rank.get(b.c.category as string)!) || a.i - b.i)
+        .sort((a, b) => (rankOf(a.c) - rankOf(b.c)) || a.i - b.i)
         .map(x => x.c);
 
     const unmatched: string[] = [];

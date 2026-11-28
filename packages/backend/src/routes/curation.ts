@@ -75,6 +75,22 @@ const loginLimiter = rateLimit({
     message: { error: 'Too many wrong passwords. Wait 15 minutes.' },
 });
 
+/**
+ * Forty wrong passwords in total every 15 minutes, whatever address they claim:
+ * X-Forwarded-For is trusted (trust proxy), so an instance without a proxy in
+ * front could otherwise get a fresh per-IP bucket on every request.
+ */
+const globalLoginLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 40,
+    skipSuccessfulRequests: true,
+    keyGenerator: () => 'curation-editor',
+    standardHeaders: false,
+    legacyHeaders: false,
+    validate: false,
+    message: { error: 'Too many wrong passwords. Wait 15 minutes.' },
+});
+
 // Bearer token, not cookies or Basic auth: the browser never sends it on its own,
 // so another site cannot make the editor's browser call this API.
 function requirePassword(req: Request, res: Response, next: NextFunction) {
@@ -137,7 +153,7 @@ function baseUrl(req: Request) {
 
 function editorApi(): Router {
     const api = Router();
-    api.use(loginLimiter, requirePassword);
+    api.use(globalLoginLimiter, loginLimiter, requirePassword);
 
     api.get('/session', (_req, res) => res.json({ ok: true, limits: LIMITS }));
 
