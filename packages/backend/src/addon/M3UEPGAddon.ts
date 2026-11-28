@@ -8,6 +8,9 @@ import * as xtreamProvider from '../providers/xtreamProvider';
 import * as iptvOrgProvider from '../providers/iptvOrgProvider';
 import * as m3uProvider from '../providers/m3uProvider';
 import { SourceReport, computeStats, formatCount } from './sourceReport';
+import { applyCuration, CuratedList } from '../curation/apply';
+import { loadProfile, logoVersion } from '../curation/store';
+import { Profile, isProfileName } from '../curation/schema';
 
 const CACHE_ENABLED = env.CACHE_ENABLED;
 const CACHE_TTL_MS = env.CACHE_TTL_MS;
@@ -42,6 +45,24 @@ export interface AddonConfig {
     /** Channel artwork: portrait (default), square or 16:9 landscape. */
     posterShape?: PosterShape;
     globalUserAgent?: string;
+    /** Curation profile name; read only when the host sets CURATION_DIR. */
+    curation?: string;
+}
+
+/**
+ * The curation profile an install uses, or null. Without CURATION_DIR the field is
+ * ignored entirely, so a token that carries it behaves like one that does not.
+ */
+export function curationOf(config: AddonConfig): string | null {
+    return env.CURATION_DIR && isProfileName(config.curation) ? config.curation : null;
+}
+
+interface CuratedState {
+    channels: any[];
+    profile: Profile;
+    base: string | null;
+    list: CuratedList;
+    map: Map<string, any>;
 }
 
 export type PosterShape = 'poster' | 'square' | 'landscape';
@@ -177,6 +198,12 @@ export class M3UEPGAddon {
     /** Steps and counts of the last finished provider fetch, read by the check endpoint. */
     lastReport: SourceReport | null = null;
     log: ReturnType<typeof makeLogger>;
+    /** Curation profile of this install (null without CURATION_DIR). */
+    curationName: string | null;
+    /** Origin of the latest request, used to build absolute URLs for curated logos. */
+    publicBaseUrl: string | null = null;
+    private _curated: CuratedState | null = null;
+    private _genresProfile: Profile | null = null;
 
     constructor(config: AddonConfig = {}, manifestRef?: any) {
         this.providerName = config.provider || 'xtream';
@@ -206,6 +233,7 @@ export class M3UEPGAddon {
         };
         this.cacheTtl = TTL_MAP[this.providerName] ?? CACHE_TTL_MS;
         this.nativeEpg = isNativeEpg(config);
+        this.curationName = curationOf(config);
         this.log = makeLogger();
 
         if (typeof this.config.epgOffsetHours === 'string') {
@@ -290,7 +318,9 @@ export class M3UEPGAddon {
         if (!this.manifestRef) return;
         const tvCatalog = this.manifestRef.catalogs.find((c: any) => c.id === 'iptv_channels');
         if (tvCatalog) {
-            const groups = orderGroups(this.channels, this.groupOrder, this.providerName === 'iptv-org');
+            const curated = this.curated();
+            const groups = curated ? [...curated.list.genres] : orderGroups(this.channels, this.groupOrder, this.providerName === 'iptv-org');
+            if (curated) this._genresProfile = curated.profile;
             if (!groups.includes('All Channels')) groups.unshift('All Channels');
             tvCatalog.genres = groups;
 
@@ -422,6 +452,42 @@ export class M3UEPGAddon {
         }
     }
 
+    /**
+     * The curated channel list, recomputed when the channels, the profile file or the
+     * request origin change. Null when the install has no profile.
+     */
+    curated(): CuratedState | null {
+        if (!this.curationName) return null;
+        const profile = loadProfile(this.curationName);
+        if (!profile) return null;
+        const hit = this._curated;
+        if (hit && hit.channels === this.channels && hit.profile === profile && hit.base === this.publicBaseUrl) return hit;
+        const name = this.curationName;
+        const base = this.publicBaseUrl;
+        const list = applyCuration(
+            this.channels,
+            orderGroups(this.channels, this.groupOrder, this.providerName === 'iptv-org'),
+            profile,
+            logo => /^https?:\/\//i.test(logo) ? logo : base ? `${base}/curation/${name}/logos/${encodeURIComponent(logo)}${logoVersion(name, logo)}` : undefined,
+        );
+        this._curated = { channels: this.channels, profile, base, list, map: new Map(list.channels.map(c => [c.id, c])) };
+        return this._curated;
+    }
+
+    /** Rebuilds the manifest genres after the profile file changed. No-op without a profile. */
+    async refreshCuratedGenres() {
+        if (!this.curationName) return;
+        const profile = loadProfile(this.curationName);
+        if (!profile || profile === this._genresProfile) return;
+        await this.ensureDataLoaded();
+        if (this.channels.length) this.buildGenresInManifest();
+    }
+
+    private findChannel(id: string) {
+        const curated = this.curated();
+        return curated ? curated.map.get(id) : this.channelMap.get(id);
+    }
+
     get posterShape(): PosterShape {
         return toPosterShape(this.config.posterShape);
     }
@@ -442,7 +508,7 @@ export class M3UEPGAddon {
             finalUrl = `https://placehold.co/${w}x${h}/2b2b2b/FFFFFF.png?text=${encodeURIComponent(item.name || 'TV')}`;
         }
 
-        if (this.config.reformatLogos && finalUrl.startsWith('http') && !finalUrl.includes('wsrv.nl') && !finalUrl.includes('placehold.co')) {
+        if (this.config.reformatLogos && !item.curatedLogo && finalUrl.startsWith('http') && !finalUrl.includes('wsrv.nl') && !finalUrl.includes('placehold.co')) {
             if (finalUrl.includes('imgur.com')) {
                 finalUrl = `https://proxy.duckduckgo.com/iu/?u=${encodeURIComponent(finalUrl)}`;
             }
@@ -508,7 +574,7 @@ export class M3UEPGAddon {
 
     async getStreams(id: string) {
         await this.ensureDataLoaded();
-        const item = this.channelMap.get(id);
+        const item = this.findChannel(id);
         if (!item) return [];
 
         const reqHeaders: Record<string, string> = {};
@@ -545,7 +611,7 @@ export class M3UEPGAddon {
     async getDetailedMeta(id: string) {
         await this.ensureDataLoaded();
         await this.ensureEpgLoaded();
-        const item = this.channelMap.get(id);
+        const item = this.findChannel(id);
         if (!item) return null;
         const epgId = item.attributes?.['tvg-id'] || item.attributes?.['tvg-name'];
         const current = getCurrentProgram(this.epgData, epgId, this.config.epgOffsetHours as number);
@@ -624,6 +690,8 @@ export class M3UEPGAddon {
         this.channels = [];
         this.channelMap = new Map();
         this.epgData = {};
+        this._curated = null;
+        this._genresProfile = null;
         this.log.debug('Data evicted from RAM', { cacheKey: this.cacheKey });
     }
 
@@ -645,7 +713,9 @@ export class M3UEPGAddon {
 
     async getChannelsForCatalog() {
         await this.ensureDataLoaded();
-        return this.channels;
+        if (!this.curationName) return this.channels;
+        await this.refreshCuratedGenres();
+        return this.curated()?.list.channels ?? this.channels;
     }
 }
 

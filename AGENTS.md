@@ -17,8 +17,9 @@ image.
 - The repository is public. Commits, code, docs, `CHANGELOG.md` and README are in English and name no
   private deployment, brand or customer. PR bodies follow `.github/pull_request_template.md`.
 - The public BeamUp instance is small: a feature that costs RAM or CPU per user stays behind an
-  environment variable that only self-hosters turn on (`EPG_NATIVE_ENABLED`). With the variable unset,
-  the public instance serves the same responses as before the feature.
+  environment variable that only self-hosters turn on (`EPG_NATIVE_ENABLED`, `CURATION_DIR`). With the
+  variable unset, the public instance serves the same responses as before the feature;
+  `tests/e2e/curationOff.test.ts` checks them byte for byte against `tests/e2e/golden/curation-off.json`.
 - The server only fetches lists and hands out links: no stream proxy, no DRM, no remux.
 - Commits follow Conventional Commits (`feat:`, `fix:`, `perf:`, `docs:`, `chore:`). release-please reads
   them, opens the release PR with the version and `CHANGELOG.md`, and its merge creates the tag `vX.Y.Z`
@@ -30,6 +31,6 @@ image.
 - Nível: produto
 - Destino: `main` por PR
 - Teste: `pnpm --filter backend build:check && pnpm --filter backend test`
-- Regressão: `pnpm --filter backend test` (e2e com provedor falso)
-- Estrutura: `(^|/)src/addon/manifest\.ts$|(^|/)src/routes/[^/]+\.ts$`
+- Regressão: `pnpm --filter backend test` (e2e com provedor falso e `curationOff`, respostas byte a byte sem `CURATION_DIR`)
+- Estrutura: `(^|/)src/addon/manifest\.ts$|(^|/)src/routes/[^/]+\.ts$|(^|/)src/curation/schema\.ts$`
 - Revisor: contexto limpo em funcionalidade; tela pela skill screen-review

@@ -1,0 +1,422 @@
+[
+ {
+  "path": "/manifest.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"id\":\"community.nexotv\",\"version\":\"3.1.0\",\"name\":\"NexoTV\",\"description\":\"Stream your IPTV channels in Stremio\",\"resources\":[\"catalog\",\"stream\",\"meta\"],\"types\":[\"tv\"],\"catalogs\":[{\"type\":\"tv\",\"id\":\"iptv_channels\",\"name\":\"NexoTV\",\"extra\":[{\"name\":\"genre\",\"isRequired\":false,\"options\":[]},{\"name\":\"search\",\"isRequired\":false},{\"name\":\"skip\"}],\"genres\":[]}],\"idPrefixes\":[\"xc\",\"io\",\"m3\"],\"behaviorHints\":{\"configurable\":true,\"configurationRequired\":true,\"configureUrl\":\"http://nexotv.test/configure\"},\"logo\":\"https://raw.githubusercontent.com/joaosavi/nexotv/refs/heads/main/packages/frontend/public/assets/logo.svg\",\"background\":\"https://raw.githubusercontent.com/joaosavi/nexotv/refs/heads/main/packages/frontend/public/assets/background.png\"}"
+ },
+ {
+  "path": "/api/capabilities",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"encryptionEnabled\":false}"
+ },
+ {
+  "path": "/api/addon-info",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"name\":\"NexoTV\",\"description\":\"Stream your IPTV channels in Stremio\",\"logoUrl\":\"https://raw.githubusercontent.com/joaosavi/nexotv/refs/heads/main/packages/frontend/public/assets/logo.svg\"}"
+ },
+ {
+  "path": "/curation/editor",
+  "status": 400,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"error\":\"Invalid configuration token\"}"
+ },
+ {
+  "path": "/curation/demo/logos/band.png",
+  "status": 400,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"error\":\"Invalid configuration token\"}"
+ },
+ {
+  "path": "/curation/api/profiles",
+  "status": 400,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"error\":\"Invalid configuration token\"}"
+ },
+ {
+  "path": "/<m3u>/manifest.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"id\":\"community.nexotv\",\"version\":\"3.1.0\",\"name\":\"NexoTV\",\"description\":\"Stream your IPTV channels in Stremio\",\"resources\":[\"catalog\",\"stream\",\"meta\"],\"types\":[\"tv\"],\"catalogs\":[{\"type\":\"tv\",\"id\":\"iptv_channels\",\"name\":\"Casa\",\"extra\":[{\"name\":\"genre\",\"isRequired\":false,\"options\":[\"All Channels\",\"Abertos\",\"Esportes\",\"Adultos\"]},{\"name\":\"search\",\"isRequired\":false},{\"name\":\"skip\"}],\"genres\":[\"All Channels\",\"Abertos\",\"Esportes\",\"Adultos\"]}],\"idPrefixes\":[\"xcb2f72826_\",\"iob2f72826_\",\"m3b2f72826_\"],\"behaviorHints\":{\"configurable\":true,\"configureUrl\":\"http://nexotv.test/<m3u>/configure\"},\"logo\":\"https://raw.githubusercontent.com/joaosavi/nexotv/refs/heads/main/packages/frontend/public/assets/logo.svg\",\"background\":\"https://raw.githubusercontent.com/joaosavi/nexotv/refs/heads/main/packages/frontend/public/assets/background.png\"}"
+ },
+ {
+  "path": "/<m3u>/catalog/tv/iptv_channels.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"metas\":[{\"id\":\"m3b2f72826_5cc23410ff94\",\"type\":\"tv\",\"name\":\"Globo HD\",\"description\":\"📡 Live Channel\",\"poster\":\"https://wsrv.nl/?url=https%3A%2F%2Fexample.com%2Fglobo.png&w=250&h=375&fit=contain&we&bg=2b2b2b\",\"background\":\"https://wsrv.nl/?url=https%3A%2F%2Fexample.com%2Fglobo.png&w=250&h=375&fit=contain&we&bg=2b2b2b\",\"logo\":\"https://example.com/globo.png\",\"posterShape\":\"poster\",\"genres\":[\"Abertos\"],\"runtime\":\"Live\",\"behaviorHints\":{\"isLive\":true}},{\"id\":\"m3b2f72826_b9dbb69e1272\",\"type\":\"tv\",\"name\":\"ESPN Brasil\",\"description\":\"📡 Live Channel\",\"poster\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=ESPN%20Brasil\",\"background\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=ESPN%20Brasil\",\"posterShape\":\"poster\",\"genres\":[\"Esportes\"],\"runtime\":\"Live\",\"behaviorHints\":{\"isLive\":true}},{\"id\":\"m3b2f72826_d51773c7e3b8\",\"type\":\"tv\",\"name\":\"SporTV 2\",\"description\":\"📡 Live Channel\",\"poster\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=SporTV%202\",\"background\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=SporTV%202\",\"posterShape\":\"poster\",\"genres\":[\"Esportes\"],\"runtime\":\"Live\",\"behaviorHints\":{\"isLive\":true}},{\"id\":\"m3b2f72826_1bdfa2d676da\",\"type\":\"tv\",\"name\":\"SporTV 2 HD\",\"description\":\"📡 Live Channel\",\"poster\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=SporTV%202%20HD\",\"background\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=SporTV%202%20HD\",\"posterShape\":\"poster\",\"genres\":[\"Esportes\"],\"runtime\":\"Live\",\"behaviorHints\":{\"isLive\":true}},{\"id\":\"m3b2f72826_1d7c1ae23872\",\"type\":\"tv\",\"name\":\"Hidden\",\"description\":\"📡 Live Channel\",\"poster\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=Hidden\",\"background\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=Hidden\",\"posterShape\":\"poster\",\"genres\":[\"Adultos\"],\"runtime\":\"Live\",\"behaviorHints\":{\"isLive\":true}}]}"
+ },
+ {
+  "path": "/<m3u>/catalog/tv/iptv_channels/search=globo.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"metas\":[{\"id\":\"m3b2f72826_5cc23410ff94\",\"type\":\"tv\",\"name\":\"Globo HD\",\"description\":\"📡 Live Channel\",\"poster\":\"https://wsrv.nl/?url=https%3A%2F%2Fexample.com%2Fglobo.png&w=250&h=375&fit=contain&we&bg=2b2b2b\",\"background\":\"https://wsrv.nl/?url=https%3A%2F%2Fexample.com%2Fglobo.png&w=250&h=375&fit=contain&we&bg=2b2b2b\",\"logo\":\"https://example.com/globo.png\",\"posterShape\":\"poster\",\"genres\":[\"Abertos\"],\"runtime\":\"Live\",\"behaviorHints\":{\"isLive\":true}}]}"
+ },
+ {
+  "path": "/<m3u>/check.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"ok\":true,\"provider\":\"m3u\",\"channels\":5,\"groups\":3,\"programmes\":6,\"channelsWithGuide\":2,\"vodSkipped\":0,\"steps\":[{\"id\":\"playlist\",\"label\":\"Playlist download\",\"status\":\"ok\",\"ms\":0,\"detail\":\"127.0.0.1 · 1 KB\"},{\"id\":\"channels\",\"label\":\"Live channels\",\"status\":\"ok\",\"ms\":0,\"detail\":\"5 in 3 groups\"},{\"id\":\"guide\",\"label\":\"Program guide\",\"status\":\"ok\",\"ms\":0,\"detail\":\"2 of 5 channels matched\"}]}"
+ },
+ {
+  "path": "/<m3u>/catalog/tv/iptv_channels/genre=Abertos.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"metas\":[{\"id\":\"m3b2f72826_5cc23410ff94\",\"type\":\"tv\",\"name\":\"Globo HD\",\"description\":\"📡 Live Channel\",\"poster\":\"https://wsrv.nl/?url=https%3A%2F%2Fexample.com%2Fglobo.png&w=250&h=375&fit=contain&we&bg=2b2b2b\",\"background\":\"https://wsrv.nl/?url=https%3A%2F%2Fexample.com%2Fglobo.png&w=250&h=375&fit=contain&we&bg=2b2b2b\",\"logo\":\"https://example.com/globo.png\",\"posterShape\":\"poster\",\"genres\":[\"Abertos\"],\"runtime\":\"Live\",\"behaviorHints\":{\"isLive\":true}}]}"
+ },
+ {
+  "path": "/<m3u>/catalog/tv/iptv_channels/genre=Esportes.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"metas\":[{\"id\":\"m3b2f72826_b9dbb69e1272\",\"type\":\"tv\",\"name\":\"ESPN Brasil\",\"description\":\"📡 Live Channel\",\"poster\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=ESPN%20Brasil\",\"background\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=ESPN%20Brasil\",\"posterShape\":\"poster\",\"genres\":[\"Esportes\"],\"runtime\":\"Live\",\"behaviorHints\":{\"isLive\":true}},{\"id\":\"m3b2f72826_d51773c7e3b8\",\"type\":\"tv\",\"name\":\"SporTV 2\",\"description\":\"📡 Live Channel\",\"poster\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=SporTV%202\",\"background\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=SporTV%202\",\"posterShape\":\"poster\",\"genres\":[\"Esportes\"],\"runtime\":\"Live\",\"behaviorHints\":{\"isLive\":true}},{\"id\":\"m3b2f72826_1bdfa2d676da\",\"type\":\"tv\",\"name\":\"SporTV 2 HD\",\"description\":\"📡 Live Channel\",\"poster\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=SporTV%202%20HD\",\"background\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=SporTV%202%20HD\",\"posterShape\":\"poster\",\"genres\":[\"Esportes\"],\"runtime\":\"Live\",\"behaviorHints\":{\"isLive\":true}}]}"
+ },
+ {
+  "path": "/<m3u>/catalog/tv/iptv_channels/genre=Adultos.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"metas\":[{\"id\":\"m3b2f72826_1d7c1ae23872\",\"type\":\"tv\",\"name\":\"Hidden\",\"description\":\"📡 Live Channel\",\"poster\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=Hidden\",\"background\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=Hidden\",\"posterShape\":\"poster\",\"genres\":[\"Adultos\"],\"runtime\":\"Live\",\"behaviorHints\":{\"isLive\":true}}]}"
+ },
+ {
+  "path": "/<m3u>/meta/tv/m3b2f72826_5cc23410ff94.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"meta\":{\"id\":\"m3b2f72826_5cc23410ff94\",\"type\":\"tv\",\"name\":\"Globo HD\",\"poster\":\"https://wsrv.nl/?url=https%3A%2F%2Fexample.com%2Fglobo.png&w=250&h=375&fit=contain&we&bg=2b2b2b\",\"background\":\"https://wsrv.nl/?url=https%3A%2F%2Fexample.com%2Fglobo.png&w=250&h=375&fit=contain&we&bg=2b2b2b\",\"logo\":\"https://example.com/globo.png\",\"posterShape\":\"poster\",\"description\":\"📺 CHANNEL: Globo HD\\n\\n📡 NOW: Bom Dia (02:30 PM-03:30 PM)\\n\\nBom Dia desc\\n\\n📅 UPCOMING:\\n04:30 PM - Novela\\n05:30 PM - Jornal Nacional\\n\",\"genres\":[\"Abertos\"],\"runtime\":\"Live\"}}"
+ },
+ {
+  "path": "/<m3u>/stream/tv/m3b2f72826_5cc23410ff94.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"streams\":[{\"url\":\"http://127.0.0.1:47391/live/globo.m3u8\",\"name\":\"Globo HD\",\"description\":\"Live\",\"title\":\"Globo HD - Live\",\"behaviorHints\":{\"notWebReady\":true}}]}"
+ },
+ {
+  "path": "/<m3u>/meta/tv/m3b2f72826_b9dbb69e1272.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"meta\":{\"id\":\"m3b2f72826_b9dbb69e1272\",\"type\":\"tv\",\"name\":\"ESPN Brasil\",\"poster\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=ESPN%20Brasil\",\"background\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=ESPN%20Brasil\",\"posterShape\":\"poster\",\"description\":\"📺 CHANNEL: ESPN Brasil\\n\\n📡 NOW: SportsCenter (02:30 PM-03:30 PM)\\n\\nSportsCenter desc\",\"genres\":[\"Esportes\"],\"runtime\":\"Live\"}}"
+ },
+ {
+  "path": "/<m3u>/stream/tv/m3b2f72826_b9dbb69e1272.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"streams\":[{\"url\":\"http://127.0.0.1:47391/live/espn.m3u8\",\"name\":\"ESPN Brasil\",\"description\":\"Live\",\"title\":\"ESPN Brasil - Live\",\"behaviorHints\":{\"notWebReady\":true,\"proxyHeaders\":{\"request\":{\"User-Agent\":\"TiviMate/5\"}}}}]}"
+ },
+ {
+  "path": "/<m3u>/meta/tv/m3b2f72826_d51773c7e3b8.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"meta\":{\"id\":\"m3b2f72826_d51773c7e3b8\",\"type\":\"tv\",\"name\":\"SporTV 2\",\"poster\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=SporTV%202\",\"background\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=SporTV%202\",\"posterShape\":\"poster\",\"description\":\"📺 CHANNEL: SporTV 2\",\"genres\":[\"Esportes\"],\"runtime\":\"Live\"}}"
+ },
+ {
+  "path": "/<m3u>/stream/tv/m3b2f72826_d51773c7e3b8.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"streams\":[{\"url\":\"http://127.0.0.1:47391/live/sportv2.m3u8\",\"name\":\"SporTV 2\",\"description\":\"Live\",\"title\":\"SporTV 2 - Live\",\"behaviorHints\":{\"notWebReady\":true}}]}"
+ },
+ {
+  "path": "/<m3u>/meta/tv/m3b2f72826_1bdfa2d676da.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"meta\":{\"id\":\"m3b2f72826_1bdfa2d676da\",\"type\":\"tv\",\"name\":\"SporTV 2 HD\",\"poster\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=SporTV%202%20HD\",\"background\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=SporTV%202%20HD\",\"posterShape\":\"poster\",\"description\":\"📺 CHANNEL: SporTV 2 HD\",\"genres\":[\"Esportes\"],\"runtime\":\"Live\"}}"
+ },
+ {
+  "path": "/<m3u>/stream/tv/m3b2f72826_1bdfa2d676da.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"streams\":[{\"url\":\"http://127.0.0.1:47391/live/sportv2hd.m3u8\",\"name\":\"SporTV 2 HD\",\"description\":\"Live\",\"title\":\"SporTV 2 HD - Live\",\"behaviorHints\":{\"notWebReady\":true}}]}"
+ },
+ {
+  "path": "/<m3u>/meta/tv/m3b2f72826_1d7c1ae23872.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"meta\":{\"id\":\"m3b2f72826_1d7c1ae23872\",\"type\":\"tv\",\"name\":\"Hidden\",\"poster\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=Hidden\",\"background\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=Hidden\",\"posterShape\":\"poster\",\"description\":\"📺 CHANNEL: Hidden\",\"genres\":[\"Adultos\"],\"runtime\":\"Live\"}}"
+ },
+ {
+  "path": "/<m3u>/stream/tv/m3b2f72826_1d7c1ae23872.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"streams\":[{\"url\":\"http://127.0.0.1:47391/live/x.m3u8\",\"name\":\"Hidden\",\"description\":\"Live\",\"title\":\"Hidden - Live\",\"behaviorHints\":{\"notWebReady\":true}}]}"
+ },
+ {
+  "path": "/<m3u-square>/manifest.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"id\":\"community.nexotv\",\"version\":\"3.1.0\",\"name\":\"NexoTV\",\"description\":\"Stream your IPTV channels in Stremio\",\"resources\":[\"catalog\",\"stream\",\"meta\"],\"types\":[\"tv\"],\"catalogs\":[{\"type\":\"tv\",\"id\":\"iptv_channels\",\"name\":\"NexoTV\",\"extra\":[{\"name\":\"genre\",\"isRequired\":false,\"options\":[\"All Channels\",\"Abertos\",\"Esportes\",\"Adultos\"]},{\"name\":\"search\",\"isRequired\":false},{\"name\":\"skip\"}],\"genres\":[\"All Channels\",\"Abertos\",\"Esportes\",\"Adultos\"]}],\"idPrefixes\":[\"xc9745d4a1_\",\"io9745d4a1_\",\"m39745d4a1_\"],\"behaviorHints\":{\"configurable\":true,\"configureUrl\":\"http://nexotv.test/<m3u-square>/configure\"},\"logo\":\"https://raw.githubusercontent.com/joaosavi/nexotv/refs/heads/main/packages/frontend/public/assets/logo.svg\",\"background\":\"https://raw.githubusercontent.com/joaosavi/nexotv/refs/heads/main/packages/frontend/public/assets/background.png\"}"
+ },
+ {
+  "path": "/<m3u-square>/catalog/tv/iptv_channels.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"metas\":[{\"id\":\"m39745d4a1_5cc23410ff94\",\"type\":\"tv\",\"name\":\"Globo HD\",\"description\":\"📡 Live Channel\",\"poster\":\"https://wsrv.nl/?url=https%3A%2F%2Fexample.com%2Fglobo.png&w=300&h=300&fit=contain&we&bg=2b2b2b\",\"background\":\"https://wsrv.nl/?url=https%3A%2F%2Fexample.com%2Fglobo.png&w=300&h=300&fit=contain&we&bg=2b2b2b\",\"logo\":\"https://example.com/globo.png\",\"posterShape\":\"square\",\"genres\":[\"Abertos\"],\"runtime\":\"Live\",\"behaviorHints\":{\"isLive\":true}},{\"id\":\"m39745d4a1_b9dbb69e1272\",\"type\":\"tv\",\"name\":\"ESPN Brasil\",\"description\":\"📡 Live Channel\",\"poster\":\"https://placehold.co/300x300/2b2b2b/FFFFFF.png?text=ESPN%20Brasil\",\"background\":\"https://placehold.co/300x300/2b2b2b/FFFFFF.png?text=ESPN%20Brasil\",\"posterShape\":\"square\",\"genres\":[\"Esportes\"],\"runtime\":\"Live\",\"behaviorHints\":{\"isLive\":true}},{\"id\":\"m39745d4a1_d51773c7e3b8\",\"type\":\"tv\",\"name\":\"SporTV 2\",\"description\":\"📡 Live Channel\",\"poster\":\"https://placehold.co/300x300/2b2b2b/FFFFFF.png?text=SporTV%202\",\"background\":\"https://placehold.co/300x300/2b2b2b/FFFFFF.png?text=SporTV%202\",\"posterShape\":\"square\",\"genres\":[\"Esportes\"],\"runtime\":\"Live\",\"behaviorHints\":{\"isLive\":true}},{\"id\":\"m39745d4a1_1bdfa2d676da\",\"type\":\"tv\",\"name\":\"SporTV 2 HD\",\"description\":\"📡 Live Channel\",\"poster\":\"https://placehold.co/300x300/2b2b2b/FFFFFF.png?text=SporTV%202%20HD\",\"background\":\"https://placehold.co/300x300/2b2b2b/FFFFFF.png?text=SporTV%202%20HD\",\"posterShape\":\"square\",\"genres\":[\"Esportes\"],\"runtime\":\"Live\",\"behaviorHints\":{\"isLive\":true}},{\"id\":\"m39745d4a1_1d7c1ae23872\",\"type\":\"tv\",\"name\":\"Hidden\",\"description\":\"📡 Live Channel\",\"poster\":\"https://placehold.co/300x300/2b2b2b/FFFFFF.png?text=Hidden\",\"background\":\"https://placehold.co/300x300/2b2b2b/FFFFFF.png?text=Hidden\",\"posterShape\":\"square\",\"genres\":[\"Adultos\"],\"runtime\":\"Live\",\"behaviorHints\":{\"isLive\":true}}]}"
+ },
+ {
+  "path": "/<m3u-square>/catalog/tv/iptv_channels/search=globo.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"metas\":[{\"id\":\"m39745d4a1_5cc23410ff94\",\"type\":\"tv\",\"name\":\"Globo HD\",\"description\":\"📡 Live Channel\",\"poster\":\"https://wsrv.nl/?url=https%3A%2F%2Fexample.com%2Fglobo.png&w=300&h=300&fit=contain&we&bg=2b2b2b\",\"background\":\"https://wsrv.nl/?url=https%3A%2F%2Fexample.com%2Fglobo.png&w=300&h=300&fit=contain&we&bg=2b2b2b\",\"logo\":\"https://example.com/globo.png\",\"posterShape\":\"square\",\"genres\":[\"Abertos\"],\"runtime\":\"Live\",\"behaviorHints\":{\"isLive\":true}}]}"
+ },
+ {
+  "path": "/<m3u-square>/check.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"ok\":true,\"provider\":\"m3u\",\"channels\":5,\"groups\":3,\"programmes\":0,\"channelsWithGuide\":0,\"vodSkipped\":0,\"steps\":[{\"id\":\"playlist\",\"label\":\"Playlist download\",\"status\":\"ok\",\"ms\":0,\"detail\":\"127.0.0.1 · 1 KB\"},{\"id\":\"channels\",\"label\":\"Live channels\",\"status\":\"ok\",\"ms\":0,\"detail\":\"5 in 3 groups\"},{\"id\":\"guide\",\"label\":\"Program guide\",\"status\":\"skip\",\"ms\":0,\"detail\":\"Turned off\"}]}"
+ },
+ {
+  "path": "/<m3u-square>/catalog/tv/iptv_channels/genre=Abertos.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"metas\":[{\"id\":\"m39745d4a1_5cc23410ff94\",\"type\":\"tv\",\"name\":\"Globo HD\",\"description\":\"📡 Live Channel\",\"poster\":\"https://wsrv.nl/?url=https%3A%2F%2Fexample.com%2Fglobo.png&w=300&h=300&fit=contain&we&bg=2b2b2b\",\"background\":\"https://wsrv.nl/?url=https%3A%2F%2Fexample.com%2Fglobo.png&w=300&h=300&fit=contain&we&bg=2b2b2b\",\"logo\":\"https://example.com/globo.png\",\"posterShape\":\"square\",\"genres\":[\"Abertos\"],\"runtime\":\"Live\",\"behaviorHints\":{\"isLive\":true}}]}"
+ },
+ {
+  "path": "/<m3u-square>/catalog/tv/iptv_channels/genre=Esportes.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"metas\":[{\"id\":\"m39745d4a1_b9dbb69e1272\",\"type\":\"tv\",\"name\":\"ESPN Brasil\",\"description\":\"📡 Live Channel\",\"poster\":\"https://placehold.co/300x300/2b2b2b/FFFFFF.png?text=ESPN%20Brasil\",\"background\":\"https://placehold.co/300x300/2b2b2b/FFFFFF.png?text=ESPN%20Brasil\",\"posterShape\":\"square\",\"genres\":[\"Esportes\"],\"runtime\":\"Live\",\"behaviorHints\":{\"isLive\":true}},{\"id\":\"m39745d4a1_d51773c7e3b8\",\"type\":\"tv\",\"name\":\"SporTV 2\",\"description\":\"📡 Live Channel\",\"poster\":\"https://placehold.co/300x300/2b2b2b/FFFFFF.png?text=SporTV%202\",\"background\":\"https://placehold.co/300x300/2b2b2b/FFFFFF.png?text=SporTV%202\",\"posterShape\":\"square\",\"genres\":[\"Esportes\"],\"runtime\":\"Live\",\"behaviorHints\":{\"isLive\":true}},{\"id\":\"m39745d4a1_1bdfa2d676da\",\"type\":\"tv\",\"name\":\"SporTV 2 HD\",\"description\":\"📡 Live Channel\",\"poster\":\"https://placehold.co/300x300/2b2b2b/FFFFFF.png?text=SporTV%202%20HD\",\"background\":\"https://placehold.co/300x300/2b2b2b/FFFFFF.png?text=SporTV%202%20HD\",\"posterShape\":\"square\",\"genres\":[\"Esportes\"],\"runtime\":\"Live\",\"behaviorHints\":{\"isLive\":true}}]}"
+ },
+ {
+  "path": "/<m3u-square>/catalog/tv/iptv_channels/genre=Adultos.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"metas\":[{\"id\":\"m39745d4a1_1d7c1ae23872\",\"type\":\"tv\",\"name\":\"Hidden\",\"description\":\"📡 Live Channel\",\"poster\":\"https://placehold.co/300x300/2b2b2b/FFFFFF.png?text=Hidden\",\"background\":\"https://placehold.co/300x300/2b2b2b/FFFFFF.png?text=Hidden\",\"posterShape\":\"square\",\"genres\":[\"Adultos\"],\"runtime\":\"Live\",\"behaviorHints\":{\"isLive\":true}}]}"
+ },
+ {
+  "path": "/<m3u-square>/meta/tv/m39745d4a1_5cc23410ff94.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"meta\":{\"id\":\"m39745d4a1_5cc23410ff94\",\"type\":\"tv\",\"name\":\"Globo HD\",\"poster\":\"https://wsrv.nl/?url=https%3A%2F%2Fexample.com%2Fglobo.png&w=300&h=300&fit=contain&we&bg=2b2b2b\",\"background\":\"https://wsrv.nl/?url=https%3A%2F%2Fexample.com%2Fglobo.png&w=300&h=300&fit=contain&we&bg=2b2b2b\",\"logo\":\"https://example.com/globo.png\",\"posterShape\":\"square\",\"description\":\"📺 CHANNEL: Globo HD\",\"genres\":[\"Abertos\"],\"runtime\":\"Live\"}}"
+ },
+ {
+  "path": "/<m3u-square>/stream/tv/m39745d4a1_5cc23410ff94.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"streams\":[{\"url\":\"http://127.0.0.1:47391/live/globo.m3u8\",\"name\":\"Globo HD\",\"description\":\"Live\",\"title\":\"Globo HD - Live\",\"behaviorHints\":{\"notWebReady\":true}}]}"
+ },
+ {
+  "path": "/<m3u-square>/meta/tv/m39745d4a1_b9dbb69e1272.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"meta\":{\"id\":\"m39745d4a1_b9dbb69e1272\",\"type\":\"tv\",\"name\":\"ESPN Brasil\",\"poster\":\"https://placehold.co/300x300/2b2b2b/FFFFFF.png?text=ESPN%20Brasil\",\"background\":\"https://placehold.co/300x300/2b2b2b/FFFFFF.png?text=ESPN%20Brasil\",\"posterShape\":\"square\",\"description\":\"📺 CHANNEL: ESPN Brasil\",\"genres\":[\"Esportes\"],\"runtime\":\"Live\"}}"
+ },
+ {
+  "path": "/<m3u-square>/stream/tv/m39745d4a1_b9dbb69e1272.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"streams\":[{\"url\":\"http://127.0.0.1:47391/live/espn.m3u8\",\"name\":\"ESPN Brasil\",\"description\":\"Live\",\"title\":\"ESPN Brasil - Live\",\"behaviorHints\":{\"notWebReady\":true,\"proxyHeaders\":{\"request\":{\"User-Agent\":\"TiviMate/5\"}}}}]}"
+ },
+ {
+  "path": "/<m3u-square>/meta/tv/m39745d4a1_d51773c7e3b8.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"meta\":{\"id\":\"m39745d4a1_d51773c7e3b8\",\"type\":\"tv\",\"name\":\"SporTV 2\",\"poster\":\"https://placehold.co/300x300/2b2b2b/FFFFFF.png?text=SporTV%202\",\"background\":\"https://placehold.co/300x300/2b2b2b/FFFFFF.png?text=SporTV%202\",\"posterShape\":\"square\",\"description\":\"📺 CHANNEL: SporTV 2\",\"genres\":[\"Esportes\"],\"runtime\":\"Live\"}}"
+ },
+ {
+  "path": "/<m3u-square>/stream/tv/m39745d4a1_d51773c7e3b8.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"streams\":[{\"url\":\"http://127.0.0.1:47391/live/sportv2.m3u8\",\"name\":\"SporTV 2\",\"description\":\"Live\",\"title\":\"SporTV 2 - Live\",\"behaviorHints\":{\"notWebReady\":true}}]}"
+ },
+ {
+  "path": "/<m3u-square>/meta/tv/m39745d4a1_1bdfa2d676da.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"meta\":{\"id\":\"m39745d4a1_1bdfa2d676da\",\"type\":\"tv\",\"name\":\"SporTV 2 HD\",\"poster\":\"https://placehold.co/300x300/2b2b2b/FFFFFF.png?text=SporTV%202%20HD\",\"background\":\"https://placehold.co/300x300/2b2b2b/FFFFFF.png?text=SporTV%202%20HD\",\"posterShape\":\"square\",\"description\":\"📺 CHANNEL: SporTV 2 HD\",\"genres\":[\"Esportes\"],\"runtime\":\"Live\"}}"
+ },
+ {
+  "path": "/<m3u-square>/stream/tv/m39745d4a1_1bdfa2d676da.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"streams\":[{\"url\":\"http://127.0.0.1:47391/live/sportv2hd.m3u8\",\"name\":\"SporTV 2 HD\",\"description\":\"Live\",\"title\":\"SporTV 2 HD - Live\",\"behaviorHints\":{\"notWebReady\":true}}]}"
+ },
+ {
+  "path": "/<m3u-square>/meta/tv/m39745d4a1_1d7c1ae23872.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"meta\":{\"id\":\"m39745d4a1_1d7c1ae23872\",\"type\":\"tv\",\"name\":\"Hidden\",\"poster\":\"https://placehold.co/300x300/2b2b2b/FFFFFF.png?text=Hidden\",\"background\":\"https://placehold.co/300x300/2b2b2b/FFFFFF.png?text=Hidden\",\"posterShape\":\"square\",\"description\":\"📺 CHANNEL: Hidden\",\"genres\":[\"Adultos\"],\"runtime\":\"Live\"}}"
+ },
+ {
+  "path": "/<m3u-square>/stream/tv/m39745d4a1_1d7c1ae23872.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"streams\":[{\"url\":\"http://127.0.0.1:47391/live/x.m3u8\",\"name\":\"Hidden\",\"description\":\"Live\",\"title\":\"Hidden - Live\",\"behaviorHints\":{\"notWebReady\":true}}]}"
+ },
+ {
+  "path": "/<xtream>/manifest.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"id\":\"community.nexotv\",\"version\":\"3.1.0\",\"name\":\"NexoTV\",\"description\":\"Stream your IPTV channels in Stremio\",\"resources\":[\"catalog\",\"stream\",\"meta\"],\"types\":[\"tv\"],\"catalogs\":[{\"type\":\"tv\",\"id\":\"iptv_channels\",\"name\":\"NexoTV\",\"extra\":[{\"name\":\"genre\",\"isRequired\":false,\"options\":[\"All Channels\",\"Noticias\",\"Abertos\"]},{\"name\":\"search\",\"isRequired\":false},{\"name\":\"skip\"}],\"genres\":[\"All Channels\",\"Noticias\",\"Abertos\"]}],\"idPrefixes\":[\"xc69543e3e_\",\"io69543e3e_\",\"m369543e3e_\"],\"behaviorHints\":{\"configurable\":true,\"configureUrl\":\"http://nexotv.test/<xtream>/configure\"},\"logo\":\"https://raw.githubusercontent.com/joaosavi/nexotv/refs/heads/main/packages/frontend/public/assets/logo.svg\",\"background\":\"https://raw.githubusercontent.com/joaosavi/nexotv/refs/heads/main/packages/frontend/public/assets/background.png\"}"
+ },
+ {
+  "path": "/<xtream>/catalog/tv/iptv_channels.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"metas\":[{\"id\":\"xc69543e3e_101\",\"type\":\"tv\",\"name\":\"Globo HD\",\"description\":\"📡 Live Channel\",\"poster\":\"https://example.com/globo.png\",\"background\":\"https://example.com/globo.png\",\"logo\":\"https://example.com/globo.png\",\"posterShape\":\"poster\",\"genres\":[\"Abertos\"],\"runtime\":\"Live\",\"behaviorHints\":{\"isLive\":true}},{\"id\":\"xc69543e3e_102\",\"type\":\"tv\",\"name\":\"Globo HD+\",\"description\":\"📡 Live Channel\",\"poster\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=Globo%20HD%2B\",\"background\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=Globo%20HD%2B\",\"posterShape\":\"poster\",\"genres\":[\"Abertos\"],\"runtime\":\"Live\",\"behaviorHints\":{\"isLive\":true}},{\"id\":\"xc69543e3e_103\",\"type\":\"tv\",\"name\":\"GloboNews\",\"description\":\"📡 Live Channel\",\"poster\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=GloboNews\",\"background\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=GloboNews\",\"posterShape\":\"poster\",\"genres\":[\"Noticias\"],\"runtime\":\"Live\",\"behaviorHints\":{\"isLive\":true}}]}"
+ },
+ {
+  "path": "/<xtream>/catalog/tv/iptv_channels/search=globo.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"metas\":[{\"id\":\"xc69543e3e_101\",\"type\":\"tv\",\"name\":\"Globo HD\",\"description\":\"📡 Live Channel\",\"poster\":\"https://example.com/globo.png\",\"background\":\"https://example.com/globo.png\",\"logo\":\"https://example.com/globo.png\",\"posterShape\":\"poster\",\"genres\":[\"Abertos\"],\"runtime\":\"Live\",\"behaviorHints\":{\"isLive\":true}},{\"id\":\"xc69543e3e_102\",\"type\":\"tv\",\"name\":\"Globo HD+\",\"description\":\"📡 Live Channel\",\"poster\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=Globo%20HD%2B\",\"background\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=Globo%20HD%2B\",\"posterShape\":\"poster\",\"genres\":[\"Abertos\"],\"runtime\":\"Live\",\"behaviorHints\":{\"isLive\":true}},{\"id\":\"xc69543e3e_103\",\"type\":\"tv\",\"name\":\"GloboNews\",\"description\":\"📡 Live Channel\",\"poster\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=GloboNews\",\"background\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=GloboNews\",\"posterShape\":\"poster\",\"genres\":[\"Noticias\"],\"runtime\":\"Live\",\"behaviorHints\":{\"isLive\":true}}]}"
+ },
+ {
+  "path": "/<xtream>/check.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"ok\":true,\"provider\":\"xtream\",\"channels\":3,\"groups\":2,\"programmes\":6,\"channelsWithGuide\":2,\"vodSkipped\":0,\"steps\":[{\"id\":\"server\",\"label\":\"Panel connection\",\"status\":\"ok\",\"ms\":0,\"detail\":\"127.0.0.1\"},{\"id\":\"login\",\"label\":\"Panel login\",\"status\":\"ok\",\"ms\":0,\"detail\":\"\"},{\"id\":\"channels\",\"label\":\"Live streams\",\"status\":\"ok\",\"ms\":0,\"detail\":\"3 in 2 groups\"},{\"id\":\"guide\",\"label\":\"Program guide\",\"status\":\"ok\",\"ms\":0,\"detail\":\"2 of 3 channels matched\"}]}"
+ },
+ {
+  "path": "/<xtream>/catalog/tv/iptv_channels/genre=Abertos.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"metas\":[{\"id\":\"xc69543e3e_101\",\"type\":\"tv\",\"name\":\"Globo HD\",\"description\":\"📡 Live Channel\",\"poster\":\"https://example.com/globo.png\",\"background\":\"https://example.com/globo.png\",\"logo\":\"https://example.com/globo.png\",\"posterShape\":\"poster\",\"genres\":[\"Abertos\"],\"runtime\":\"Live\",\"behaviorHints\":{\"isLive\":true}},{\"id\":\"xc69543e3e_102\",\"type\":\"tv\",\"name\":\"Globo HD+\",\"description\":\"📡 Live Channel\",\"poster\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=Globo%20HD%2B\",\"background\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=Globo%20HD%2B\",\"posterShape\":\"poster\",\"genres\":[\"Abertos\"],\"runtime\":\"Live\",\"behaviorHints\":{\"isLive\":true}}]}"
+ },
+ {
+  "path": "/<xtream>/catalog/tv/iptv_channels/genre=Noticias.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"metas\":[{\"id\":\"xc69543e3e_103\",\"type\":\"tv\",\"name\":\"GloboNews\",\"description\":\"📡 Live Channel\",\"poster\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=GloboNews\",\"background\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=GloboNews\",\"posterShape\":\"poster\",\"genres\":[\"Noticias\"],\"runtime\":\"Live\",\"behaviorHints\":{\"isLive\":true}}]}"
+ },
+ {
+  "path": "/<xtream>/meta/tv/xc69543e3e_101.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"meta\":{\"id\":\"xc69543e3e_101\",\"type\":\"tv\",\"name\":\"Globo HD\",\"poster\":\"https://example.com/globo.png\",\"background\":\"https://example.com/globo.png\",\"logo\":\"https://example.com/globo.png\",\"posterShape\":\"poster\",\"description\":\"📺 CHANNEL: Globo HD\\n\\n📡 NOW: Bom Dia (02:30 PM-03:30 PM)\\n\\nBom Dia desc\\n\\n📅 UPCOMING:\\n04:30 PM - Novela\\n05:30 PM - Jornal Nacional\\n\",\"genres\":[\"Abertos\"],\"runtime\":\"Live\"}}"
+ },
+ {
+  "path": "/<xtream>/stream/tv/xc69543e3e_101.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"streams\":[{\"url\":\"http://127.0.0.1:47391/live/user/secret/101.m3u8\",\"name\":\"Globo HD\",\"description\":\"Live\",\"title\":\"Globo HD - Live\",\"behaviorHints\":{\"notWebReady\":true}}]}"
+ },
+ {
+  "path": "/<xtream>/meta/tv/xc69543e3e_102.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"meta\":{\"id\":\"xc69543e3e_102\",\"type\":\"tv\",\"name\":\"Globo HD+\",\"poster\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=Globo%20HD%2B\",\"background\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=Globo%20HD%2B\",\"posterShape\":\"poster\",\"description\":\"📺 CHANNEL: Globo HD+\\n\\n📡 NOW: Bom Dia (02:30 PM-03:30 PM)\\n\\nBom Dia desc\\n\\n📅 UPCOMING:\\n04:30 PM - Novela\\n05:30 PM - Jornal Nacional\\n\",\"genres\":[\"Abertos\"],\"runtime\":\"Live\"}}"
+ },
+ {
+  "path": "/<xtream>/stream/tv/xc69543e3e_102.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"streams\":[{\"url\":\"http://127.0.0.1:47391/live/user/secret/102.m3u8\",\"name\":\"Globo HD+\",\"description\":\"Live\",\"title\":\"Globo HD+ - Live\",\"behaviorHints\":{\"notWebReady\":true}}]}"
+ },
+ {
+  "path": "/<xtream>/meta/tv/xc69543e3e_103.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"meta\":{\"id\":\"xc69543e3e_103\",\"type\":\"tv\",\"name\":\"GloboNews\",\"poster\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=GloboNews\",\"background\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=GloboNews\",\"posterShape\":\"poster\",\"description\":\"📺 CHANNEL: GloboNews\",\"genres\":[\"Noticias\"],\"runtime\":\"Live\"}}"
+ },
+ {
+  "path": "/<xtream>/stream/tv/xc69543e3e_103.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"streams\":[{\"url\":\"http://127.0.0.1:47391/live/user/secret/103.m3u8\",\"name\":\"GloboNews\",\"description\":\"Live\",\"title\":\"GloboNews - Live\",\"behaviorHints\":{\"notWebReady\":true}}]}"
+ },
+ {
+  "path": "/<m3u-native>/manifest.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"id\":\"community.nexotv\",\"version\":\"3.1.0\",\"name\":\"NexoTV\",\"description\":\"Stream your IPTV channels in Stremio\",\"resources\":[\"catalog\",\"stream\",\"meta\"],\"types\":[\"tv\"],\"catalogs\":[{\"type\":\"tv\",\"id\":\"iptv_channels\",\"name\":\"Guia\",\"extra\":[{\"name\":\"genre\",\"isRequired\":false,\"options\":[\"All Channels\",\"Abertos\",\"Esportes\",\"Adultos\"]},{\"name\":\"search\",\"isRequired\":false},{\"name\":\"skip\"},{\"name\":\"date\",\"isRequired\":false}],\"genres\":[\"All Channels\",\"Abertos\",\"Esportes\",\"Adultos\"]}],\"idPrefixes\":[\"xcb2f72826_\",\"iob2f72826_\",\"m3b2f72826_\"],\"behaviorHints\":{\"configurable\":true,\"epgProvider\":true,\"configureUrl\":\"http://nexotv.test/<m3u-native>/configure\"},\"logo\":\"https://raw.githubusercontent.com/joaosavi/nexotv/refs/heads/main/packages/frontend/public/assets/logo.svg\",\"background\":\"https://raw.githubusercontent.com/joaosavi/nexotv/refs/heads/main/packages/frontend/public/assets/background.png\"}"
+ },
+ {
+  "path": "/<m3u-native>/catalog/tv/iptv_channels.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"metas\":[{\"id\":\"m3b2f72826_5cc23410ff94\",\"type\":\"tv\",\"name\":\"Globo HD\",\"description\":\"📡 Live Channel\",\"poster\":\"https://wsrv.nl/?url=https%3A%2F%2Fexample.com%2Fglobo.png&w=250&h=375&fit=contain&we&bg=2b2b2b\",\"background\":\"https://wsrv.nl/?url=https%3A%2F%2Fexample.com%2Fglobo.png&w=250&h=375&fit=contain&we&bg=2b2b2b\",\"logo\":\"https://example.com/globo.png\",\"posterShape\":\"poster\",\"genres\":[\"Abertos\"],\"runtime\":\"Live\",\"behaviorHints\":{\"isLive\":true}},{\"id\":\"m3b2f72826_b9dbb69e1272\",\"type\":\"tv\",\"name\":\"ESPN Brasil\",\"description\":\"📡 Live Channel\",\"poster\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=ESPN%20Brasil\",\"background\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=ESPN%20Brasil\",\"posterShape\":\"poster\",\"genres\":[\"Esportes\"],\"runtime\":\"Live\",\"behaviorHints\":{\"isLive\":true}},{\"id\":\"m3b2f72826_d51773c7e3b8\",\"type\":\"tv\",\"name\":\"SporTV 2\",\"description\":\"📡 Live Channel\",\"poster\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=SporTV%202\",\"background\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=SporTV%202\",\"posterShape\":\"poster\",\"genres\":[\"Esportes\"],\"runtime\":\"Live\",\"behaviorHints\":{\"isLive\":true}},{\"id\":\"m3b2f72826_1bdfa2d676da\",\"type\":\"tv\",\"name\":\"SporTV 2 HD\",\"description\":\"📡 Live Channel\",\"poster\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=SporTV%202%20HD\",\"background\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=SporTV%202%20HD\",\"posterShape\":\"poster\",\"genres\":[\"Esportes\"],\"runtime\":\"Live\",\"behaviorHints\":{\"isLive\":true}},{\"id\":\"m3b2f72826_1d7c1ae23872\",\"type\":\"tv\",\"name\":\"Hidden\",\"description\":\"📡 Live Channel\",\"poster\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=Hidden\",\"background\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=Hidden\",\"posterShape\":\"poster\",\"genres\":[\"Adultos\"],\"runtime\":\"Live\",\"behaviorHints\":{\"isLive\":true}}]}"
+ },
+ {
+  "path": "/<m3u-native>/catalog/tv/iptv_channels/search=globo.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"metas\":[{\"id\":\"m3b2f72826_5cc23410ff94\",\"type\":\"tv\",\"name\":\"Globo HD\",\"description\":\"📡 Live Channel\",\"poster\":\"https://wsrv.nl/?url=https%3A%2F%2Fexample.com%2Fglobo.png&w=250&h=375&fit=contain&we&bg=2b2b2b\",\"background\":\"https://wsrv.nl/?url=https%3A%2F%2Fexample.com%2Fglobo.png&w=250&h=375&fit=contain&we&bg=2b2b2b\",\"logo\":\"https://example.com/globo.png\",\"posterShape\":\"poster\",\"genres\":[\"Abertos\"],\"runtime\":\"Live\",\"behaviorHints\":{\"isLive\":true}}]}"
+ },
+ {
+  "path": "/<m3u-native>/check.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"ok\":true,\"provider\":\"m3u\",\"channels\":5,\"groups\":3,\"programmes\":6,\"channelsWithGuide\":2,\"vodSkipped\":0,\"steps\":[{\"id\":\"playlist\",\"label\":\"Playlist download\",\"status\":\"ok\",\"ms\":0,\"detail\":\"127.0.0.1 · 1 KB\"},{\"id\":\"channels\",\"label\":\"Live channels\",\"status\":\"ok\",\"ms\":0,\"detail\":\"5 in 3 groups\"},{\"id\":\"guide\",\"label\":\"Program guide\",\"status\":\"ok\",\"ms\":0,\"detail\":\"2 of 5 channels matched\"}]}"
+ },
+ {
+  "path": "/<m3u-native>/catalog/tv/iptv_channels/genre=Abertos.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"metas\":[{\"id\":\"m3b2f72826_5cc23410ff94\",\"type\":\"tv\",\"name\":\"Globo HD\",\"description\":\"📡 Live Channel\",\"poster\":\"https://wsrv.nl/?url=https%3A%2F%2Fexample.com%2Fglobo.png&w=250&h=375&fit=contain&we&bg=2b2b2b\",\"background\":\"https://wsrv.nl/?url=https%3A%2F%2Fexample.com%2Fglobo.png&w=250&h=375&fit=contain&we&bg=2b2b2b\",\"logo\":\"https://example.com/globo.png\",\"posterShape\":\"poster\",\"genres\":[\"Abertos\"],\"runtime\":\"Live\",\"behaviorHints\":{\"isLive\":true}}]}"
+ },
+ {
+  "path": "/<m3u-native>/catalog/tv/iptv_channels/genre=Esportes.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"metas\":[{\"id\":\"m3b2f72826_b9dbb69e1272\",\"type\":\"tv\",\"name\":\"ESPN Brasil\",\"description\":\"📡 Live Channel\",\"poster\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=ESPN%20Brasil\",\"background\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=ESPN%20Brasil\",\"posterShape\":\"poster\",\"genres\":[\"Esportes\"],\"runtime\":\"Live\",\"behaviorHints\":{\"isLive\":true}},{\"id\":\"m3b2f72826_d51773c7e3b8\",\"type\":\"tv\",\"name\":\"SporTV 2\",\"description\":\"📡 Live Channel\",\"poster\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=SporTV%202\",\"background\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=SporTV%202\",\"posterShape\":\"poster\",\"genres\":[\"Esportes\"],\"runtime\":\"Live\",\"behaviorHints\":{\"isLive\":true}},{\"id\":\"m3b2f72826_1bdfa2d676da\",\"type\":\"tv\",\"name\":\"SporTV 2 HD\",\"description\":\"📡 Live Channel\",\"poster\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=SporTV%202%20HD\",\"background\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=SporTV%202%20HD\",\"posterShape\":\"poster\",\"genres\":[\"Esportes\"],\"runtime\":\"Live\",\"behaviorHints\":{\"isLive\":true}}]}"
+ },
+ {
+  "path": "/<m3u-native>/catalog/tv/iptv_channels/genre=Adultos.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"metas\":[{\"id\":\"m3b2f72826_1d7c1ae23872\",\"type\":\"tv\",\"name\":\"Hidden\",\"description\":\"📡 Live Channel\",\"poster\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=Hidden\",\"background\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=Hidden\",\"posterShape\":\"poster\",\"genres\":[\"Adultos\"],\"runtime\":\"Live\",\"behaviorHints\":{\"isLive\":true}}]}"
+ },
+ {
+  "path": "/<m3u-native>/meta/tv/m3b2f72826_5cc23410ff94.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"meta\":{\"id\":\"m3b2f72826_5cc23410ff94\",\"type\":\"tv\",\"name\":\"Globo HD\",\"poster\":\"https://wsrv.nl/?url=https%3A%2F%2Fexample.com%2Fglobo.png&w=250&h=375&fit=contain&we&bg=2b2b2b\",\"background\":\"https://wsrv.nl/?url=https%3A%2F%2Fexample.com%2Fglobo.png&w=250&h=375&fit=contain&we&bg=2b2b2b\",\"logo\":\"https://example.com/globo.png\",\"posterShape\":\"poster\",\"description\":\"📺 CHANNEL: Globo HD\",\"genres\":[\"Abertos\"],\"runtime\":\"Live\",\"behaviorHints\":{\"isLive\":true,\"hasScheduledVideos\":true},\"videos\":[{\"id\":\"m3b2f72826_5cc23410ff94:epg:2026-11-28T14:30:00.000Z\",\"title\":\"Bom Dia\",\"overview\":\"Bom Dia desc\",\"released\":\"2026-11-28T14:30:00.000Z\",\"startTime\":\"2026-11-28T14:30:00.000Z\",\"endTime\":\"2026-11-28T15:30:00.000Z\",\"runtime\":\"60 min\"},{\"id\":\"m3b2f72826_5cc23410ff94:epg:2026-11-28T15:30:00.000Z\",\"title\":\"Jornal Hoje\",\"overview\":\"Jornal Hoje desc\",\"released\":\"2026-11-28T15:30:00.000Z\",\"startTime\":\"2026-11-28T15:30:00.000Z\",\"endTime\":\"2026-11-28T16:30:00.000Z\",\"runtime\":\"60 min\"},{\"id\":\"m3b2f72826_5cc23410ff94:epg:2026-11-28T16:30:00.000Z\",\"title\":\"Novela\",\"overview\":\"Novela desc\",\"released\":\"2026-11-28T16:30:00.000Z\",\"startTime\":\"2026-11-28T16:30:00.000Z\",\"endTime\":\"2026-11-28T17:30:00.000Z\",\"runtime\":\"60 min\"},{\"id\":\"m3b2f72826_5cc23410ff94:epg:2026-11-28T17:30:00.000Z\",\"title\":\"Jornal Nacional\",\"overview\":\"Jornal Nacional desc\",\"released\":\"2026-11-28T17:30:00.000Z\",\"startTime\":\"2026-11-28T17:30:00.000Z\",\"endTime\":\"2026-11-28T18:30:00.000Z\",\"runtime\":\"60 min\"}]}}"
+ },
+ {
+  "path": "/<m3u-native>/stream/tv/m3b2f72826_5cc23410ff94.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"streams\":[{\"url\":\"http://127.0.0.1:47391/live/globo.m3u8\",\"name\":\"Globo HD\",\"description\":\"Live\",\"title\":\"Globo HD - Live\",\"behaviorHints\":{\"notWebReady\":true}}]}"
+ },
+ {
+  "path": "/<m3u-native>/meta/tv/m3b2f72826_b9dbb69e1272.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"meta\":{\"id\":\"m3b2f72826_b9dbb69e1272\",\"type\":\"tv\",\"name\":\"ESPN Brasil\",\"poster\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=ESPN%20Brasil\",\"background\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=ESPN%20Brasil\",\"posterShape\":\"poster\",\"description\":\"📺 CHANNEL: ESPN Brasil\",\"genres\":[\"Esportes\"],\"runtime\":\"Live\",\"behaviorHints\":{\"isLive\":true,\"hasScheduledVideos\":true},\"videos\":[{\"id\":\"m3b2f72826_b9dbb69e1272:epg:2026-11-28T14:30:00.000Z\",\"title\":\"SportsCenter\",\"overview\":\"SportsCenter desc\",\"released\":\"2026-11-28T14:30:00.000Z\",\"startTime\":\"2026-11-28T14:30:00.000Z\",\"endTime\":\"2026-11-28T15:30:00.000Z\",\"runtime\":\"60 min\"},{\"id\":\"m3b2f72826_b9dbb69e1272:epg:2026-11-28T15:30:00.000Z\",\"title\":\"NBA\",\"overview\":\"NBA desc\",\"released\":\"2026-11-28T15:30:00.000Z\",\"startTime\":\"2026-11-28T15:30:00.000Z\",\"endTime\":\"2026-11-28T16:30:00.000Z\",\"runtime\":\"60 min\"}]}}"
+ },
+ {
+  "path": "/<m3u-native>/stream/tv/m3b2f72826_b9dbb69e1272.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"streams\":[{\"url\":\"http://127.0.0.1:47391/live/espn.m3u8\",\"name\":\"ESPN Brasil\",\"description\":\"Live\",\"title\":\"ESPN Brasil - Live\",\"behaviorHints\":{\"notWebReady\":true,\"proxyHeaders\":{\"request\":{\"User-Agent\":\"TiviMate/5\"}}}}]}"
+ },
+ {
+  "path": "/<m3u-native>/meta/tv/m3b2f72826_d51773c7e3b8.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"meta\":{\"id\":\"m3b2f72826_d51773c7e3b8\",\"type\":\"tv\",\"name\":\"SporTV 2\",\"poster\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=SporTV%202\",\"background\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=SporTV%202\",\"posterShape\":\"poster\",\"description\":\"📺 CHANNEL: SporTV 2\",\"genres\":[\"Esportes\"],\"runtime\":\"Live\",\"behaviorHints\":{\"isLive\":true,\"hasScheduledVideos\":true},\"videos\":[]}}"
+ },
+ {
+  "path": "/<m3u-native>/stream/tv/m3b2f72826_d51773c7e3b8.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"streams\":[{\"url\":\"http://127.0.0.1:47391/live/sportv2.m3u8\",\"name\":\"SporTV 2\",\"description\":\"Live\",\"title\":\"SporTV 2 - Live\",\"behaviorHints\":{\"notWebReady\":true}}]}"
+ },
+ {
+  "path": "/<m3u-native>/meta/tv/m3b2f72826_1bdfa2d676da.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"meta\":{\"id\":\"m3b2f72826_1bdfa2d676da\",\"type\":\"tv\",\"name\":\"SporTV 2 HD\",\"poster\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=SporTV%202%20HD\",\"background\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=SporTV%202%20HD\",\"posterShape\":\"poster\",\"description\":\"📺 CHANNEL: SporTV 2 HD\",\"genres\":[\"Esportes\"],\"runtime\":\"Live\",\"behaviorHints\":{\"isLive\":true,\"hasScheduledVideos\":true},\"videos\":[]}}"
+ },
+ {
+  "path": "/<m3u-native>/stream/tv/m3b2f72826_1bdfa2d676da.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"streams\":[{\"url\":\"http://127.0.0.1:47391/live/sportv2hd.m3u8\",\"name\":\"SporTV 2 HD\",\"description\":\"Live\",\"title\":\"SporTV 2 HD - Live\",\"behaviorHints\":{\"notWebReady\":true}}]}"
+ },
+ {
+  "path": "/<m3u-native>/meta/tv/m3b2f72826_1d7c1ae23872.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"meta\":{\"id\":\"m3b2f72826_1d7c1ae23872\",\"type\":\"tv\",\"name\":\"Hidden\",\"poster\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=Hidden\",\"background\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=Hidden\",\"posterShape\":\"poster\",\"description\":\"📺 CHANNEL: Hidden\",\"genres\":[\"Adultos\"],\"runtime\":\"Live\",\"behaviorHints\":{\"isLive\":true,\"hasScheduledVideos\":true},\"videos\":[]}}"
+ },
+ {
+  "path": "/<m3u-native>/stream/tv/m3b2f72826_1d7c1ae23872.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"streams\":[{\"url\":\"http://127.0.0.1:47391/live/x.m3u8\",\"name\":\"Hidden\",\"description\":\"Live\",\"title\":\"Hidden - Live\",\"behaviorHints\":{\"notWebReady\":true}}]}"
+ },
+ {
+  "path": "/<m3u-native>/catalog/tv/iptv_channels/date=2026-11-28.json",
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "body": "{\"metasDetailed\":[{\"id\":\"m3b2f72826_5cc23410ff94\",\"type\":\"tv\",\"name\":\"Globo HD\",\"description\":\"📡 Live Channel\",\"poster\":\"https://wsrv.nl/?url=https%3A%2F%2Fexample.com%2Fglobo.png&w=250&h=375&fit=contain&we&bg=2b2b2b\",\"background\":\"https://wsrv.nl/?url=https%3A%2F%2Fexample.com%2Fglobo.png&w=250&h=375&fit=contain&we&bg=2b2b2b\",\"logo\":\"https://example.com/globo.png\",\"posterShape\":\"poster\",\"genres\":[\"Abertos\"],\"runtime\":\"Live\",\"behaviorHints\":{\"isLive\":true,\"hasScheduledVideos\":true},\"videos\":[{\"id\":\"m3b2f72826_5cc23410ff94:epg:2026-11-28T14:30:00.000Z\",\"title\":\"Bom Dia\",\"overview\":\"Bom Dia desc\",\"released\":\"2026-11-28T14:30:00.000Z\",\"startTime\":\"2026-11-28T14:30:00.000Z\",\"endTime\":\"2026-11-28T15:30:00.000Z\",\"runtime\":\"60 min\"},{\"id\":\"m3b2f72826_5cc23410ff94:epg:2026-11-28T15:30:00.000Z\",\"title\":\"Jornal Hoje\",\"overview\":\"Jornal Hoje desc\",\"released\":\"2026-11-28T15:30:00.000Z\",\"startTime\":\"2026-11-28T15:30:00.000Z\",\"endTime\":\"2026-11-28T16:30:00.000Z\",\"runtime\":\"60 min\"},{\"id\":\"m3b2f72826_5cc23410ff94:epg:2026-11-28T16:30:00.000Z\",\"title\":\"Novela\",\"overview\":\"Novela desc\",\"released\":\"2026-11-28T16:30:00.000Z\",\"startTime\":\"2026-11-28T16:30:00.000Z\",\"endTime\":\"2026-11-28T17:30:00.000Z\",\"runtime\":\"60 min\"},{\"id\":\"m3b2f72826_5cc23410ff94:epg:2026-11-28T17:30:00.000Z\",\"title\":\"Jornal Nacional\",\"overview\":\"Jornal Nacional desc\",\"released\":\"2026-11-28T17:30:00.000Z\",\"startTime\":\"2026-11-28T17:30:00.000Z\",\"endTime\":\"2026-11-28T18:30:00.000Z\",\"runtime\":\"60 min\"}]},{\"id\":\"m3b2f72826_b9dbb69e1272\",\"type\":\"tv\",\"name\":\"ESPN Brasil\",\"description\":\"📡 Live Channel\",\"poster\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=ESPN%20Brasil\",\"background\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=ESPN%20Brasil\",\"posterShape\":\"poster\",\"genres\":[\"Esportes\"],\"runtime\":\"Live\",\"behaviorHints\":{\"isLive\":true,\"hasScheduledVideos\":true},\"videos\":[{\"id\":\"m3b2f72826_b9dbb69e1272:epg:2026-11-28T14:30:00.000Z\",\"title\":\"SportsCenter\",\"overview\":\"SportsCenter desc\",\"released\":\"2026-11-28T14:30:00.000Z\",\"startTime\":\"2026-11-28T14:30:00.000Z\",\"endTime\":\"2026-11-28T15:30:00.000Z\",\"runtime\":\"60 min\"},{\"id\":\"m3b2f72826_b9dbb69e1272:epg:2026-11-28T15:30:00.000Z\",\"title\":\"NBA\",\"overview\":\"NBA desc\",\"released\":\"2026-11-28T15:30:00.000Z\",\"startTime\":\"2026-11-28T15:30:00.000Z\",\"endTime\":\"2026-11-28T16:30:00.000Z\",\"runtime\":\"60 min\"}]},{\"id\":\"m3b2f72826_d51773c7e3b8\",\"type\":\"tv\",\"name\":\"SporTV 2\",\"description\":\"📡 Live Channel\",\"poster\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=SporTV%202\",\"background\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=SporTV%202\",\"posterShape\":\"poster\",\"genres\":[\"Esportes\"],\"runtime\":\"Live\",\"behaviorHints\":{\"isLive\":true,\"hasScheduledVideos\":true},\"videos\":[]},{\"id\":\"m3b2f72826_1bdfa2d676da\",\"type\":\"tv\",\"name\":\"SporTV 2 HD\",\"description\":\"📡 Live Channel\",\"poster\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=SporTV%202%20HD\",\"background\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=SporTV%202%20HD\",\"posterShape\":\"poster\",\"genres\":[\"Esportes\"],\"runtime\":\"Live\",\"behaviorHints\":{\"isLive\":true,\"hasScheduledVideos\":true},\"videos\":[]},{\"id\":\"m3b2f72826_1d7c1ae23872\",\"type\":\"tv\",\"name\":\"Hidden\",\"description\":\"📡 Live Channel\",\"poster\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=Hidden\",\"background\":\"https://placehold.co/250x375/2b2b2b/FFFFFF.png?text=Hidden\",\"posterShape\":\"poster\",\"genres\":[\"Adultos\"],\"runtime\":\"Live\",\"behaviorHints\":{\"isLive\":true,\"hasScheduledVideos\":true},\"videos\":[]}],\"cacheMaxAge\":300,\"staleRevalidate\":1800,\"staleError\":604800}"
+ }
+]
