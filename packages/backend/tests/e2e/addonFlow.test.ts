@@ -79,6 +79,14 @@ function provider(req: http.IncomingMessage, res: http.ServerResponse) {
         res.writeHead(200, { 'Content-Type': 'audio/x-mpegurl' });
         return res.end(playlist());
     }
+    if (url.pathname === '/order.m3u') {
+        res.writeHead(200, { 'Content-Type': 'audio/x-mpegurl' });
+        return res.end(['#EXTM3U',
+            '#EXTINF:-1 group-title="Zeta",Canal Z', `${base}/live/z.m3u8`,
+            '#EXTINF:-1 group-title="Alfa",Canal A', `${base}/live/a.m3u8`,
+            '#EXTINF:-1 group-title="Zeta",Canal Z2', `${base}/live/z2.m3u8`,
+        ].join('\n'));
+    }
     if (url.pathname === '/vod-only.m3u') {
         res.writeHead(200, { 'Content-Type': 'audio/x-mpegurl' });
         return res.end(playlist().split('\n').filter((line, i) => i === 0 || i >= 7).join('\n'));
@@ -97,6 +105,16 @@ function provider(req: http.IncomingMessage, res: http.ServerResponse) {
             return res.end();
         }
         res.writeHead(200, { 'Content-Type': 'application/json' });
+        // User "ordered": the panel lists Noticias before Abertos, the reverse of A-Z
+        if (url.searchParams.get('username') === 'ordered') {
+            if (url.searchParams.get('action') === 'get_live_categories') {
+                return res.end(JSON.stringify([{ category_id: '2', category_name: 'Noticias' }, { category_id: '1', category_name: 'Abertos' }]));
+            }
+            return res.end(JSON.stringify([
+                { stream_id: 101, name: 'Globo HD', category_id: '1', epg_channel_id: 'globo.br', stream_icon: 'https://example.com/globo.png' },
+                { stream_id: 103, name: 'GloboNews', category_id: '2', epg_channel_id: '', stream_icon: '' },
+            ]));
+        }
         if (url.searchParams.get('action') === 'get_live_categories') {
             return res.end(JSON.stringify([{ category_id: '1', category_name: 'Abertos' }]));
         }
@@ -384,5 +402,64 @@ describe('channel artwork shape, end to end', () => {
         const cfg = { provider: 'm3u', m3uUrl: 'http://example.com/list.m3u' };
         expect(createCacheKey({ ...cfg, posterShape: 'poster' })).toBe(createCacheKey(cfg));
         expect(createCacheKey({ ...cfg, posterShape: 'landscape' })).not.toBe(createCacheKey(cfg));
+    });
+});
+
+describe('square artwork, end to end', () => {
+    it('renders square posters at 300x300 and gives the shape its own cache key', async () => {
+        const cfg = { provider: 'm3u', m3uUrl: `${base}/list.m3u` };
+        const [globo] = (await request(app).get(`/${token({ ...cfg, posterShape: 'square' })}/catalog/tv/iptv_channels.json`)).body.metas;
+        expect(globo.posterShape).toBe('square');
+        expect(globo.poster).toContain('w=300&h=300');
+        const { createCacheKey } = await import('../../src/addon/M3UEPGAddon');
+        expect(createCacheKey({ ...cfg, posterShape: 'square' })).not.toBe(createCacheKey(cfg));
+        expect(createCacheKey({ ...cfg, posterShape: 'bogus' as never })).toBe(createCacheKey(cfg));
+    });
+});
+
+describe('live TV details for Stremio, end to end', () => {
+    it('sends the channel logo and the live hint on catalog and meta items', async () => {
+        const t = m3uToken();
+        const [globo, espn] = await metas(t) as Array<MetaPreview & { logo?: string; behaviorHints?: { isLive: boolean } }>;
+        expect(globo.logo).toBe('https://example.com/globo.png');
+        expect(globo.behaviorHints?.isLive).toBe(true);
+        expect(espn).not.toHaveProperty('logo');
+        const meta = (await request(app).get(`/${t}/meta/tv/${globo.id}.json`)).body.meta;
+        expect(meta.logo).toBe('https://example.com/globo.png');
+    });
+
+    it('labels each stream with name and description and keeps the old title', async () => {
+        const t = token({ provider: 'xtream', xtreamUrl: base, xtreamUsername: 'user', xtreamPassword: 'secret' });
+        const [globo] = await metas(t);
+        const list = await streams(t, globo.id) as Array<Stream & { name: string; description: string; title: string }>;
+        expect(list.map(s => [s.name, s.description, s.title])).toEqual([
+            ['Globo HD', 'Live', 'Globo HD - Live'],
+        ]);
+    });
+
+    it('leaves the NOW and UPCOMING text out when the native guide is on', async () => {
+        env.EPG_NATIVE_ENABLED = true;
+        try {
+            const t = token({ provider: 'm3u', m3uUrl: `${base}/list.m3u`, enableEpg: true, catalogName: 'Guia texto' });
+            const [globo] = await metas(t);
+            const text = await description(t, globo.id);
+            expect(text).toBe('📺 CHANNEL: Globo HD');
+        } finally {
+            env.EPG_NATIVE_ENABLED = false;
+        }
+    });
+});
+
+describe('genre order, end to end', () => {
+    it('keeps the Xtream panel category order instead of A-Z', async () => {
+        const t = token({ provider: 'xtream', xtreamUrl: base, xtreamUsername: 'ordered', xtreamPassword: 'secret' });
+        const manifest = (await request(app).get(`/${t}/manifest.json`)).body;
+        expect(manifest.catalogs[0].genres).toEqual(['All Channels', 'Noticias', 'Abertos']);
+    });
+
+    it('keeps the playlist order of first appearance for M3U groups', async () => {
+        const t = token({ provider: 'm3u', m3uUrl: `${base}/order.m3u` });
+        const manifest = (await request(app).get(`/${t}/manifest.json`)).body;
+        expect(manifest.catalogs[0].genres).toEqual(['All Channels', 'Zeta', 'Alfa']);
     });
 });

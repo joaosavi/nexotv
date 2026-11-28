@@ -28,7 +28,7 @@ export interface M3uConfig {
   globalUserAgent?: string;
 }
 
-export type PosterShape = 'poster' | 'landscape';
+export type PosterShape = 'poster' | 'square' | 'landscape';
 
 export type AddonConfig = (XtreamConfig | IptvOrgConfig | M3uConfig) & { catalogName?: string; posterShape?: PosterShape };
 

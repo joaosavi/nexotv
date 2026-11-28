@@ -80,17 +80,22 @@ export async function fetchData(addonInstance: any) {
     addonInstance.epgData = {};
 
     let liveCatMap: Record<string, string> = {};
+    const groupOrder: string[] = [];
     try {
         if (liveCatsResp && liveCatsResp.ok) {
             const arr = await liveCatsResp.json();
             if (Array.isArray(arr)) {
                 for (const c of arr) {
-                    if (c && c.category_id && c.category_name)
+                    if (c && c.category_id && c.category_name) {
                         liveCatMap[c.category_id] = c.category_name;
+                        groupOrder.push(String(c.category_name).trim());
+                    }
                 }
             }
         }
     } catch { /* ignore */ }
+    // The panel lists categories in the order its owner arranged them
+    addonInstance.groupOrder = groupOrder.length ? groupOrder : null;
 
     addonInstance.channels = live.map((s: any) => {
         const cat = liveCatMap[s.category_id] || s.category_name || s.category_id || 'Live';
