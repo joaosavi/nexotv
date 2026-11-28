@@ -71,7 +71,12 @@ async function curationSummary(addon: M3UEPGAddon): Promise<Pick<CheckResult, 'c
     const curated = addon.curated();
     const problem = profileProblem(addon.curationName);
     if (!curated) {
-        return { curation: { profile: addon.curationName, error: problem ?? 'The profile file is missing.', channels: 0, hiddenChannels: 0, renamedChannels: 0, unmatched: [] } };
+        return {
+            curation: {
+                profile: addon.curationName, error: problem ?? 'The profile file is missing.',
+                channels: 0, hiddenChannels: 0, renamedChannels: 0, mergedChannels: 0, mergedSources: 0, merges: [], unmatched: [],
+            },
+        };
     }
     return { curation: { profile: addon.curationName, ...(problem ? { error: problem } : {}), ...curated.list.report } };
 }

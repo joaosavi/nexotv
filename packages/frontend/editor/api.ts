@@ -9,13 +9,27 @@ export interface Profile {
   hideGroups: string[]
   hideChannels: string[]
   channels: ChannelRule[]
+  mergeVariants: boolean
+  variantLabels: Partial<Record<VariantToken, string>>
+  keepSeparate: string[]
 }
+
+export const VARIANT_TOKENS = ['4K', 'UHD', 'FHD', 'HD+', 'HD', 'SD', 'H265', 'ALT', 'NONE'] as const
+export type VariantToken = typeof VARIANT_TOKENS[number]
 
 export interface ProfileSummary { name: string; updatedAt: string; channels: number; categories: number }
 export interface SourceGroup { name: string; channels: number }
 export interface SourceChannel { name: string; group: string; logo: string | null }
 export interface Source { provider: string; groups: SourceGroup[]; channels: SourceChannel[] }
-export interface CurationReport { channels: number; hiddenChannels: number; renamedChannels: number; unmatched: string[] }
+export interface CurationReport {
+  channels: number
+  hiddenChannels: number
+  renamedChannels: number
+  mergedChannels: number
+  mergedSources: number
+  merges: string[]
+  unmatched: string[]
+}
 export interface Preview { genres: SourceGroup[]; report: CurationReport }
 
 export class ApiError extends Error {
@@ -25,12 +39,15 @@ export class ApiError extends Error {
 }
 
 export function emptyProfile(): Profile {
-  return { categories: [], otherGroups: 'keep', hideGroups: [], hideChannels: [], channels: [] }
+  return {
+    categories: [], otherGroups: 'keep', hideGroups: [], hideChannels: [], channels: [],
+    mergeVariants: false, variantLabels: {}, keepSeparate: [],
+  }
 }
 
 /** Same rule as the server: lowercase, no accents, single spaces. */
 export function normalizeName(value: string): string {
-  return value.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()
+  return value.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()
 }
 
 export function createApi(password: () => string) {

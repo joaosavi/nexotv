@@ -101,7 +101,8 @@
           <div :id="`panel-${tab}`" role="tabpanel" :aria-labelledby="`tab-${tab}`">
             <CategoriesPanel v-if="tab === 'categories'" :profile="profile" :groups="source?.groups ?? []" />
             <ChannelsPanel v-else-if="tab === 'channels'" :profile="profile" :profile-name="profileName" :channels="source?.channels ?? []"
-              :groups="source?.groups ?? []" :logos="logoUrls" :api="api" @uploaded="(f, u) => (logoUrls[f] = u)" />
+              :groups="source?.groups ?? []" :logos="logoUrls" :api="api" @uploaded="(f, u) => (logoUrls[f] = u)" @merged="tab = 'merged'" />
+            <MergedPanel v-else-if="tab === 'merged'" :profile="profile" />
             <GroupsPanel v-else-if="tab === 'hidden'" :profile="profile" :groups="source?.groups ?? []" />
             <PreviewPanel v-else :api="api" :profile="profile" :profile-name="profileName" :addon-url="addonUrl" :can-run="!!source" />
           </div>
@@ -116,12 +117,14 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import CategoriesPanel from './components/CategoriesPanel.vue'
 import ChannelsPanel from './components/ChannelsPanel.vue'
 import GroupsPanel from './components/GroupsPanel.vue'
+import MergedPanel from './components/MergedPanel.vue'
 import PreviewPanel from './components/PreviewPanel.vue'
 import { ApiError, createApi, emptyProfile, type Profile, type ProfileSummary, type Source } from './api'
 
 const TABS = [
   { id: 'categories', label: 'Categories' },
   { id: 'channels', label: 'Channels' },
+  { id: 'merged', label: 'Merged' },
   { id: 'hidden', label: 'Hidden' },
   { id: 'preview', label: 'Preview' },
 ] as const
