@@ -9,7 +9,7 @@ import * as iptvOrgProvider from '../providers/iptvOrgProvider';
 import * as m3uProvider from '../providers/m3uProvider';
 import { SourceReport, computeStats, formatCount } from './sourceReport';
 import { applyCuration, CuratedList } from '../curation/apply';
-import { loadProfile } from '../curation/store';
+import { loadProfile, logoVersion } from '../curation/store';
 import { Profile, isProfileName } from '../curation/schema';
 
 const CACHE_ENABLED = env.CACHE_ENABLED;
@@ -468,7 +468,7 @@ export class M3UEPGAddon {
             this.channels,
             orderGroups(this.channels, this.groupOrder, this.providerName === 'iptv-org'),
             profile,
-            logo => /^https?:\/\//i.test(logo) ? logo : base ? `${base}/curation/${name}/logos/${encodeURIComponent(logo)}` : undefined,
+            logo => /^https?:\/\//i.test(logo) ? logo : base ? `${base}/curation/${name}/logos/${encodeURIComponent(logo)}${logoVersion(name, logo)}` : undefined,
         );
         this._curated = { channels: this.channels, profile, base, list, map: new Map(list.channels.map(c => [c.id, c])) };
         return this._curated;
@@ -690,6 +690,8 @@ export class M3UEPGAddon {
         this.channels = [];
         this.channelMap = new Map();
         this.epgData = {};
+        this._curated = null;
+        this._genresProfile = null;
         this.log.debug('Data evicted from RAM', { cacheKey: this.cacheKey });
     }
 

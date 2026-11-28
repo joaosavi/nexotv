@@ -9,6 +9,7 @@ self-hosted instances. The public instance does not have it.
 | Variable | What it does |
 | --- | --- |
 | `CURATION_DIR` | Folder that holds the profiles. Unset, no curation code runs and `/curation/...` does not exist. |
+| `CURATION_PUBLIC_URL` | Origin for curated logo URLs, such as `https://tv.example.com`. Unset, the request's origin is used; set it when the instance answers on more than one host name. |
 | `CURATION_EDITOR_PASSWORD` | Password of the editor at `/curation/editor`, 12 characters or more. Unset, the editor and its API do not exist; profiles still work. |
 
 With Docker, put the folder in the data volume:
@@ -70,14 +71,17 @@ The editor writes it, and you can also edit it by hand.
 Names match without case, accents or extra spaces: `"band hdtv"` matches `BAND HDTV`. There are no
 regular expressions. Limits: 256 KB per file, 2,000 entries, 200 KB per logo, 1,000 logos per profile.
 
-A file that stops parsing keeps the last good version in memory, and the server log says why. The
-install's `check.json` lists the rules that match nothing in the current provider list.
+A file that stops parsing keeps the last good version in memory; the server log and the install's
+`check.json` (`curation.error`) say why. `check.json` also lists the rules that match nothing in the
+current provider list. A channel with no provider group stays under All Channels when the other
+groups are kept.
 
 ## Security
 
 - The editor API takes the password as a Bearer token. The browser never sends it on its own, so
-  another site cannot drive the editor from your browser. Ten wrong passwords from one address lock
-  it for 15 minutes.
+  another site cannot drive the editor from your browser. Ten wrong passwords from one address, or
+  forty from all addresses, lock it for 15 minutes. Serve the instance behind a reverse proxy: the
+  per-address limit reads `X-Forwarded-For`.
 - Logos are served only as PNG or WebP, checked by their first bytes, with `nosniff`.
 - Profile and file names are lowercase letters, digits, dots and dashes, so no path leaves
   `CURATION_DIR`.

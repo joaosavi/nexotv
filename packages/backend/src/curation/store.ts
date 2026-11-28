@@ -35,6 +35,21 @@ export function logosDir(name: string) {
 
 interface Cached { mtimeMs: number; size: number; profile: Profile }
 const cache = new Map<string, Cached>();
+/** Why the file on disk is not the profile in use, per profile; empty when they match. */
+const problems = new Map<string, string>();
+
+export function profileProblem(name: string): string | null {
+    return problems.get(name) ?? null;
+}
+
+/** `?v=<mtime>` for a logo file, so a replaced logo is not served from a client cache. */
+export function logoVersion(name: string, file: string): string {
+    try {
+        return `?v=${Math.floor(fs.statSync(path.join(logosDir(name), file)).mtimeMs)}`;
+    } catch {
+        return '';
+    }
+}
 
 /**
  * The profile for an installation, re-read when the file changes. A file that
@@ -46,24 +61,29 @@ export function loadProfile(name: string): Profile | null {
     try {
         stat = fs.statSync(profileFile(name));
     } catch {
+        if (cache.has(name)) problems.set(name, 'profile.json is missing; the last version read is still in use.');
         return cache.get(name)?.profile ?? null;
     }
     const hit = cache.get(name);
     if (hit && hit.mtimeMs === stat.mtimeMs && hit.size === stat.size) return hit.profile;
     if (stat.size > LIMITS.profileBytes) {
         log.warn(`[CURATION] ${name}: profile.json is ${stat.size} bytes, over the ${LIMITS.profileBytes} limit`);
+        problems.set(name, `profile.json is over ${LIMITS.profileBytes / 1024} KB.`);
         return hit?.profile ?? null;
     }
     try {
         const parsed = parseProfile(JSON.parse(fs.readFileSync(profileFile(name), 'utf8')));
         if ('errors' in parsed) {
             log.warn(`[CURATION] ${name}: profile.json rejected: ${parsed.errors.slice(0, 5).join(' ')}`);
+            problems.set(name, `profile.json has errors: ${parsed.errors.slice(0, 5).join(' ')}`);
             return hit?.profile ?? null;
         }
+        problems.delete(name);
         cache.set(name, { mtimeMs: stat.mtimeMs, size: stat.size, profile: parsed.profile });
         return parsed.profile;
     } catch (e: any) {
         log.warn(`[CURATION] ${name}: profile.json unreadable: ${e.message}`);
+        problems.set(name, `profile.json is not valid JSON: ${e.message}`);
         return hit?.profile ?? null;
     }
 }

@@ -2,6 +2,7 @@ import { CACHE_ENABLED } from './M3UEPGAddon';
 import type { M3UEPGAddon } from './M3UEPGAddon';
 import { CheckStep, SourceStats, computeStats } from './sourceReport';
 import type { CurationReport } from '../curation/apply';
+import { profileProblem } from '../curation/store';
 
 /** A failed fetch older than this is retried by the check instead of reported again. */
 const RETRY_FAILED_AFTER_MS = 5000;
@@ -9,7 +10,7 @@ const RETRY_FAILED_AFTER_MS = 5000;
 export interface CheckResult extends SourceStats {
     ok: boolean;
     /** Present only for installs with a curation profile (CURATION_DIR set). */
-    curation?: { profile: string } & CurationReport;
+    curation?: { profile: string; error?: string } & CurationReport;
     provider: string;
     vodSkipped: number;
     steps: CheckStep[];
@@ -68,6 +69,9 @@ async function curationSummary(addon: M3UEPGAddon): Promise<Pick<CheckResult, 'c
     if (!addon.curationName) return {};
     await addon.ensureDataLoaded();
     const curated = addon.curated();
-    if (!curated) return { curation: { profile: addon.curationName, channels: 0, hiddenChannels: 0, renamedChannels: 0, unmatched: ['The profile file is missing or invalid.'] } };
-    return { curation: { profile: addon.curationName, ...curated.list.report } };
+    const problem = profileProblem(addon.curationName);
+    if (!curated) {
+        return { curation: { profile: addon.curationName, error: problem ?? 'The profile file is missing.', channels: 0, hiddenChannels: 0, renamedChannels: 0, unmatched: [] } };
+    }
+    return { curation: { profile: addon.curationName, ...(problem ? { error: problem } : {}), ...curated.list.report } };
 }

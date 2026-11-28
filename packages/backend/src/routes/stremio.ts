@@ -69,7 +69,9 @@ router.use('/:token', async (req: any, res, next) => {
     }
 
     // Curated logos are served by this host, so their URLs need its origin
-    if (iface.addonInstance?.curationName) iface.addonInstance.publicBaseUrl = `${req.protocol}://${req.get('host')}`;
+    if (iface.addonInstance?.curationName) {
+        iface.addonInstance.publicBaseUrl = env.CURATION_PUBLIC_URL ?? `${req.protocol}://${req.get('host')}`;
+    }
 
     req.addonInterface = iface;
     req.configToken = token;

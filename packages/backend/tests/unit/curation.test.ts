@@ -112,6 +112,15 @@ describe('applyCuration', () => {
         expect(r.report.hiddenChannels).toBe(5);
     });
 
+    it('keeps a channel without a provider group under All Channels only', () => {
+        const loose: Channel = { id: '9', name: 'Loose', attributes: {} };
+        const keep = applyCuration([...CHANNELS, loose], GROUPS, profile({}), logo);
+        expect(keep.channels.map(c => c.name)).toContain('Loose');
+        expect(keep.genres).not.toContain('');
+        const hide = applyCuration([loose], GROUPS, profile({ otherGroups: 'hide' }), logo);
+        expect(hide.channels).toEqual([]);
+    });
+
     it('reports the rules that matched nothing', () => {
         const p = profile({
             categories: [{ name: 'X', groups: ['Nope'] }],

@@ -108,8 +108,8 @@ describe('curated install', () => {
             ['SporTV HD', 'Esportes'], ['GLOBO SP HD', 'Abertos'], ['Band', 'Abertos'],
         ]);
         const band = metas[2];
-        expect(band.logo).toBe('http://tv.example/curation/casa/logos/band.png');
-        expect(band.poster).toBe('http://tv.example/curation/casa/logos/band.png');
+        expect(band.logo).toMatch(/^http:\/\/tv\.example\/curation\/casa\/logos\/band\.png\?v=\d+$/);
+        expect(band.poster).toBe(band.logo);
         const meta = (await get(`/${install({ curation: 'casa' })}/meta/tv/${band.id}.json`)).body.meta;
         expect(meta.name).toBe('Band');
         const streams = (await get(`/${install({ curation: 'casa' })}/stream/tv/${band.id}.json`)).body.streams;
@@ -144,6 +144,18 @@ describe('curated install', () => {
         const check = (await get(`/${install({ curation: 'casa' })}/check.json`)).body;
         expect(check.curation).toEqual({ profile: 'casa', channels: 3, hiddenChannels: 1, renamedChannels: 1, unmatched: [] });
         expect((await get(`/${install()}/check.json`)).body).not.toHaveProperty('curation');
+    });
+
+    it('says in check.json why a broken profile file is not in use', async () => {
+        const t = install({ curation: 'broken' });
+        writeProfile('broken', { categories: [{ name: 'Ok', groups: ['⚡ ABERTOS / ULTRA'] }] });
+        expect((await get(`/${t}/check.json`)).body.curation.error).toBeUndefined();
+        fs.writeFileSync(path.join(DIR, 'broken', 'profile.json'), '{ not json');
+        const t2 = new Date(Date.now() + 5e6);
+        fs.utimesSync(path.join(DIR, 'broken', 'profile.json'), t2, t2);
+        const check = (await get(`/${t}/check.json`)).body.curation;
+        expect(check.error).toMatch(/^profile.json is not valid JSON/);
+        expect(check.channels).toBe(4);
     });
 
     it('serves the plain catalog when the profile does not exist', async () => {
