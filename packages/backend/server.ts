@@ -10,6 +10,7 @@ import stremioRouter from './src/routes/stremio';
 import * as sqliteCache from './src/utils/sqliteCache';
 import { buildPromiseCache } from './src/addon/M3UEPGAddon';
 import { startWatchdog, getSnapshot } from './src/utils/metrics';
+import { version } from './package.json';
 
 const app = express();
 // __dirname in compiled output = packages/backend/dist/
@@ -39,6 +40,7 @@ app.get('/health', (req, res) => {
     const snap = getSnapshot(buildPromiseCache);
     res.json({
         status: 'OK',
+        version,
         timestamp: new Date().toISOString(),
         uptime_sec: Math.floor(process.uptime()),
         process: {

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "bootstrap-sha": "fc6844a118acdfb97e1347a7d95423c6c1903587",
+  "include-component-in-tag": false,
+  "include-v-in-tag": true,
+  "packages": {
+    ".": {
+      "release-type": "node",
+      "package-name": "nexotv",
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [
+        { "type": "json", "path": "packages/backend/package.json", "jsonpath": "$.version" },
+        { "type": "json", "path": "packages/frontend/package.json", "jsonpath": "$.version" }
+      ]
+    }
+  }
+}
