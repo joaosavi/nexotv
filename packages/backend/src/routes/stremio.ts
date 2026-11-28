@@ -68,6 +68,11 @@ router.use('/:token', async (req: any, res, next) => {
         log.debug('Interface cache hit', ifaceKey);
     }
 
+    // Curated logos are served by this host, so their URLs need its origin
+    if (iface.addonInstance?.curationName) {
+        iface.addonInstance.publicBaseUrl = env.CURATION_PUBLIC_URL ?? `${req.protocol}://${req.get('host')}`;
+    }
+
     req.addonInterface = iface;
     req.configToken = token;
     req.userConfig = config;
@@ -78,9 +83,11 @@ router.use('/:token', async (req: any, res, next) => {
 import logoRouter from './logo';
 router.use(logoRouter);
 
-router.get('/:token/manifest.json', tokenLimiter, (req: any, res) => {
+router.get('/:token/manifest.json', tokenLimiter, async (req: any, res) => {
     const iface = req.addonInterface;
     if (!iface) return res.status(500).json({ error: 'Interface not ready' });
+    // A curation profile edited since the last build changes the genres
+    if (iface.addonInstance?.curationName) await iface.addonInstance.refreshCuratedGenres();
 
     if (!iface._cleanManifest) {
         const m = JSON.parse(JSON.stringify(iface.manifest));

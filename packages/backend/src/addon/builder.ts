@@ -2,7 +2,7 @@ import env from '../config/env';
 import { addonBuilder } from 'stremio-addon-sdk';
 import crypto from 'crypto';
 import { createManifest } from './manifest';
-import { M3UEPGAddon, createCacheKey, createStorageKey, buildPromiseCache, CACHE_ENABLED, isNativeEpg } from './M3UEPGAddon';
+import { M3UEPGAddon, createCacheKey, createStorageKey, buildPromiseCache, CACHE_ENABLED, isNativeEpg, curationOf } from './M3UEPGAddon';
 import { AddonConfig } from './M3UEPGAddon';
 
 async function createAddon(config: AddonConfig) {
@@ -19,7 +19,9 @@ async function createAddon(config: AddonConfig) {
         console.log(`[ADDON] Cache ${CACHE_ENABLED ? 'ENABLED' : 'DISABLED'} for config ${cacheKey}`);
     }
 
-    const buildKey = createStorageKey(config, cacheKey);
+    // Installs that differ only by curation profile share the provider data but not the build
+    const curation = curationOf(config);
+    const buildKey = createStorageKey(config, cacheKey) + (curation ? `:curation:${curation}` : '');
 
     if (CACHE_ENABLED && buildPromiseCache.has(buildKey)) {
         if (debugFlag) console.log('[DEBUG] Reusing build promise', cacheKey);

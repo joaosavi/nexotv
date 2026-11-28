@@ -2,6 +2,7 @@
 node_modules/
 packages/*/node_modules/
 packages/*/dist/
+packages/*/dist-editor/
 npm-debug.log*
 
 # Git

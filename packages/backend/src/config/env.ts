@@ -58,6 +58,12 @@ const env = {
     METRICS_WARN_HEAP_MB: parseInt(process.env.METRICS_WARN_HEAP_MB || '512', 10),
     METRICS_CRITICAL_HEAP_MB: parseInt(process.env.METRICS_CRITICAL_HEAP_MB || '768', 10),
     ADMIN_SECRET: process.env.ADMIN_SECRET || null,
+    // Self-host only: folder of curation profiles. Unset, no curation code runs and no route exists.
+    CURATION_DIR: process.env.CURATION_DIR || null,
+    // Origin for curated logo URLs, such as https://tv.example.com. Unset, the request's origin is used.
+    CURATION_PUBLIC_URL: (process.env.CURATION_PUBLIC_URL || '').replace(/\/+$/, '') || null,
+    // Turns on the curation editor at /curation/editor; needs CURATION_DIR. At least 12 characters.
+    CURATION_EDITOR_PASSWORD: (process.env.CURATION_EDITOR_PASSWORD || '').length >= 12 ? process.env.CURATION_EDITOR_PASSWORD! : null,
 };
 
 export { repoRoot };
