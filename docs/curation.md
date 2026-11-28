@@ -32,13 +32,19 @@ docker run -d --name nexotv -p 7000:7000 \
    are hidden.
 5. **Channels**: rename a channel, move it to a category, upload a PNG or WebP logo (200 KB at most),
    or hide it.
-6. **Hidden**: hide whole provider groups.
-7. **Save profile**, then **Preview** to see the genres Stremio will show and the rules that match
+6. **Merged**: tick the provider channels that are one channel in the Channels tab and click **Merge
+   into one channel**; here you name it, order its sources and label each stream ("Full HD", "HD
+   backup"). Turn on the automatic merge to fold "Channel HD", "Channel HD+" and "Channel UHD" of one
+   group into one channel, with a label per quality marker and a list of channels it never merges.
+7. **Hidden**: hide whole provider groups.
+8. **Save profile**, then **Preview** to see the genres Stremio will show and the rules that match
    nothing.
-8. **Get install link** and install that link in Stremio. It is the same install with
+9. **Get install link** and install that link in Stremio. It is the same install with
    `curation: "<profile>"` in its configuration, encrypted when `CONFIG_SECRET` is set.
 
-Channel ids stay the ones the install had, so favourites and "continue watching" survive. Edits to a
+Channel ids stay the ones the install had, so favourites and "continue watching" survive. A merged
+channel gets an id made from its name (`cu<prefix>_<name>`), which survives provider URL and id
+changes; renaming it changes the id. Edits to a
 saved profile reach Stremio on the next catalog or manifest request; no restart is needed.
 
 ## Profile file
@@ -56,8 +62,15 @@ The editor writes it, and you can also edit it by hand.
   "hideGroups": ["ADULT"],
   "hideChannels": ["Test Channel"],
   "channels": [
-    { "name": "Channel One", "category": "News", "logo": "channel-one.png", "sources": [{ "match": "CHANNEL ONE HD" }] }
-  ]
+    { "name": "Channel One", "category": "News", "logo": "channel-one.png", "sources": [{ "match": "CHANNEL ONE HD" }] },
+    { "name": "Sports One", "sources": [
+      { "match": "SPORTS ONE UHD", "label": "Full HD (HEVC)" },
+      { "match": "SPORTS ONE HD", "label": "HD" }
+    ] }
+  ],
+  "mergeVariants": true,
+  "variantLabels": { "UHD": "Full HD", "HD+": "HD backup" },
+  "keepSeparate": ["Sportynet+"]
 }
 ```
 
@@ -66,13 +79,16 @@ The editor writes it, and you can also edit it by hand.
 | `categories` | Categories in the order Stremio shows them, each with the provider groups it takes. A group belongs to the first category that lists it. |
 | `otherGroups` | `keep` shows the remaining provider groups after the categories, in the provider's order; `hide` hides them. |
 | `hideGroups`, `hideChannels` | Provider groups and channel names to leave out. |
-| `channels` | Per-channel changes. `sources[].match` is the provider's channel name; `name`, `category` and `logo` replace what the provider sends. `logo` is a file in the profile's `logos/` folder or an `http(s)` URL. |
+| `channels` | Per-channel changes. `sources[].match` is the provider's channel name; `name`, `category` and `logo` replace what the provider sends. `logo` is a file in the profile's `logos/` folder or an `http(s)` URL. With two or more sources, they become one channel whose streams are the sources in that order, each shown with its `label`. |
+| `mergeVariants` | Folds channels of one group whose names differ only by a quality marker at the end (`4K`, `UHD`, `FHD`, `HD+`, `HD`, `SD`, `H265`, `( Alter )` or a trailing `+`) into one channel. |
+| `variantLabels` | Stream label per marker (`4K`, `UHD`, `FHD`, `HD+`, `HD`, `SD`, `H265`, `ALT`, `NONE`); the marker itself otherwise. Markers often lie: measure the streams and label by what they are. |
+| `keepSeparate` | Provider channel names the automatic merge leaves alone, for channels that only look like variants. |
 
 Names match without case, accents or extra spaces: `"band hdtv"` matches `BAND HDTV`. There are no
 regular expressions. Limits: 256 KB per file, 2,000 entries, 200 KB per logo, 1,000 logos per profile.
 
 A file that stops parsing keeps the last good version in memory; the server log and the install's
-`check.json` (`curation.error`) say why. `check.json` also lists the rules that match nothing in the
+`check.json` (`curation.error`) say why. `check.json` also lists the merges it made and the rules that match nothing in the
 current provider list. A channel with no provider group stays under All Channels when the other
 groups are kept.
 

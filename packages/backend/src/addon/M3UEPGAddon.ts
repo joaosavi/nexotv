@@ -468,7 +468,10 @@ export class M3UEPGAddon {
             this.channels,
             orderGroups(this.channels, this.groupOrder, this.providerName === 'iptv-org'),
             profile,
-            logo => /^https?:\/\//i.test(logo) ? logo : base ? `${base}/curation/${name}/logos/${encodeURIComponent(logo)}${logoVersion(name, logo)}` : undefined,
+            {
+                idPrefix: this.idPrefix,
+                logoUrl: logo => /^https?:\/\//i.test(logo) ? logo : base ? `${base}/curation/${name}/logos/${encodeURIComponent(logo)}${logoVersion(name, logo)}` : undefined,
+            },
         );
         this._curated = { channels: this.channels, profile, base, list, map: new Map(list.channels.map(c => [c.id, c])) };
         return this._curated;
@@ -577,12 +580,26 @@ export class M3UEPGAddon {
         const item = this.findChannel(id);
         if (!item) return [];
 
-        const reqHeaders: Record<string, string> = {};
-        if (item.userAgent) reqHeaders['User-Agent'] = item.userAgent;
-        if (item.referrer)  reqHeaders['Referer']    = item.referrer;
-        const behaviorHints = Object.keys(reqHeaders).length
-            ? { notWebReady: true, proxyHeaders: { request: reqHeaders } }
-            : { notWebReady: true };
+        const hintsFor = (src: { userAgent?: string; referrer?: string }) => {
+            const reqHeaders: Record<string, string> = {};
+            if (src.userAgent) reqHeaders['User-Agent'] = src.userAgent;
+            if (src.referrer)  reqHeaders['Referer']    = src.referrer;
+            return Object.keys(reqHeaders).length
+                ? { notWebReady: true, proxyHeaders: { request: reqHeaders } }
+                : { notWebReady: true };
+        };
+        const behaviorHints = hintsFor(item);
+
+        // A curated channel made of several provider channels: one stream per source, in the profile's order
+        if (Array.isArray(item.variants) && item.variants.length) {
+            return item.variants.map((v: { url: string; label: string; userAgent?: string; referrer?: string }) => ({
+                url: v.url,
+                name: item.name,
+                description: v.label,
+                title: `${item.name} - ${v.label}`,
+                behaviorHints: hintsFor(v),
+            }));
+        }
 
         // `title` is deprecated in the SDK; clients that read name and description get both
         const stream = (url: string, label: string) => ({
