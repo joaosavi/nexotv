@@ -47,6 +47,17 @@ function provider(req: http.IncomingMessage, res: http.ServerResponse) {
             '#EXTINF:-1 group-title="⚡ ADULTOS / ULTRA",Adulto', `${base}/live/x.m3u8`,
         ].join('\n'));
     }
+    if (req.url?.startsWith('/variants.m3u')) {
+        res.writeHead(200, { 'Content-Type': 'audio/x-mpegurl' });
+        return res.end([
+            '#EXTM3U',
+            '#EXTINF:-1 tvg-id="band.br" group-title="Abertos",BAND HDTV', `${base}/live/band.m3u8`,
+            '#EXTINF:-1 group-title="Abertos" http-user-agent="UA/2",BAND HDTV+', `${base}/live/band2.m3u8`,
+            '#EXTINF:-1 group-title="Abertos",BAND HDTV UHD', `${base}/live/band4k.m3u8`,
+            '#EXTINF:-1 group-title="Abertos",GLOBO SP HD', `${base}/live/globo.m3u8`,
+            '#EXTINF:-1 group-title="Abertos",GLOBO SP UHD', `${base}/live/globo4k.m3u8`,
+        ].join('\n'));
+    }
     res.writeHead(404);
     res.end();
 }
@@ -99,7 +110,8 @@ describe('curated install', () => {
     it('orders genres by the profile and hides the hidden group', async () => {
         const manifest = (await get(`/${install({ curation: 'casa' })}/manifest.json`)).body;
         expect(manifest.catalogs[0].genres).toEqual(['All Channels', 'Esportes', 'Abertos']);
-        expect(manifest.idPrefixes).toEqual((await get(`/${install()}/manifest.json`)).body.idPrefixes);
+        const plain = (await get(`/${install()}/manifest.json`)).body.idPrefixes;
+        expect(manifest.idPrefixes).toEqual([...plain, plain[0].replace(/^xc/, 'cu')]);
     });
 
     it('serves renamed channels with the curated logo from this host', async () => {
@@ -142,7 +154,9 @@ describe('curated install', () => {
 
     it('reports the curation in check.json', async () => {
         const check = (await get(`/${install({ curation: 'casa' })}/check.json`)).body;
-        expect(check.curation).toEqual({ profile: 'casa', channels: 3, hiddenChannels: 1, renamedChannels: 1, unmatched: [] });
+        expect(check.curation).toEqual({
+            profile: 'casa', channels: 3, hiddenChannels: 1, renamedChannels: 1, mergedChannels: 0, mergedSources: 0, merges: [], unmatched: [],
+        });
         expect((await get(`/${install()}/check.json`)).body).not.toHaveProperty('curation');
     });
 
@@ -228,5 +242,57 @@ describe('curation editor API', () => {
         const statuses: number[] = [];
         for (let i = 0; i < 12; i++) statuses.push((await auth(request(app).get('/curation/api/session'), `nope-${i}-xxxxxxxx`)).status);
         expect(statuses.slice(-1)[0]).toBe(429);
+    });
+});
+
+describe('one channel with several qualities', () => {
+    const variants = (extra: Record<string, unknown> = {}) => token({ provider: 'm3u', m3uUrl: `${base}/variants.m3u`, ...extra });
+
+    beforeAll(() => {
+        writeProfile('merge', {
+            mergeVariants: true,
+            variantLabels: { UHD: 'Full HD' },
+            channels: [{ name: 'Band', sources: [
+                { match: 'BAND HDTV UHD', label: 'Full HD (HEVC)' }, { match: 'BAND HDTV', label: 'HD' }, { match: 'BAND HDTV+', label: 'HD backup' },
+            ] }],
+        });
+    });
+
+    it('lists one card per channel with a stable cu id the manifest declares', async () => {
+        const t = variants({ curation: 'merge' });
+        const manifest = (await get(`/${t}/manifest.json`)).body;
+        const metas = (await get(`/${t}/catalog/tv/iptv_channels.json`)).body.metas;
+        expect(metas.map((m: any) => m.name)).toEqual(['Band', 'GLOBO SP']);
+        for (const m of metas) {
+            expect(m.id).toMatch(/^cu[0-9a-f]{8}_/);
+            expect(manifest.idPrefixes.some((p: string) => m.id.startsWith(p))).toBe(true);
+        }
+        expect(metas[0].id.endsWith('_band')).toBe(true);
+    });
+
+    it('returns each source as a labelled stream with its own headers', async () => {
+        const t = variants({ curation: 'merge' });
+        const [band, globo] = (await get(`/${t}/catalog/tv/iptv_channels.json`)).body.metas;
+        const streams = (await get(`/${t}/stream/tv/${band.id}.json`)).body.streams;
+        expect(streams.map((s: any) => [s.name, s.description, s.url.split('/').pop()])).toEqual([
+            ['Band', 'Full HD (HEVC)', 'band4k.m3u8'], ['Band', 'HD', 'band.m3u8'], ['Band', 'HD backup', 'band2.m3u8'],
+        ]);
+        expect(streams[2].behaviorHints.proxyHeaders.request['User-Agent']).toBe('UA/2');
+        expect(streams[0].behaviorHints.proxyHeaders).toBeUndefined();
+        const globoStreams = (await get(`/${t}/stream/tv/${globo.id}.json`)).body.streams;
+        expect(globoStreams.map((s: any) => s.description)).toEqual(['HD', 'Full HD']);
+        expect((await get(`/${t}/meta/tv/${band.id}.json`)).body.meta.name).toBe('Band');
+    });
+
+    it('lists the merges in check.json', async () => {
+        const check = (await get(`/${variants({ curation: 'merge' })}/check.json`)).body.curation;
+        expect(check).toMatchObject({ channels: 2, mergedChannels: 2, mergedSources: 5 });
+        expect(check.merges).toEqual(['Band: BAND HDTV UHD, BAND HDTV, BAND HDTV+', 'GLOBO SP: GLOBO SP HD, GLOBO SP UHD']);
+    });
+
+    it('keeps the five provider channels on an install without the profile', async () => {
+        const metas = (await get(`/${variants()}/catalog/tv/iptv_channels.json`)).body.metas;
+        expect(metas).toHaveLength(5);
+        expect(metas.every((m: any) => m.id.startsWith('m3'))).toBe(true);
     });
 });

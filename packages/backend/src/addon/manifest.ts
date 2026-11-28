@@ -1,7 +1,7 @@
 import env from '../config/env';
 import { version } from '../../package.json';
 
-export function createManifest(idPrefix?: string, catalogName?: string, nativeEpg = false) {
+export function createManifest(idPrefix?: string, catalogName?: string, nativeEpg = false, curated = false) {
     return {
         id: 'community.nexotv',
         version,
@@ -23,7 +23,9 @@ export function createManifest(idPrefix?: string, catalogName?: string, nativeEp
                 genres: []
             }
         ],
-        idPrefixes: idPrefix ? [`xc${idPrefix}_`, `io${idPrefix}_`, `m3${idPrefix}_`] : ['xc', 'io', 'm3'],
+        idPrefixes: idPrefix
+            ? [`xc${idPrefix}_`, `io${idPrefix}_`, `m3${idPrefix}_`, ...(curated ? [`cu${idPrefix}_`] : [])]
+            : ['xc', 'io', 'm3'],
         behaviorHints: {
             configurable: true,
             configurationRequired: true,

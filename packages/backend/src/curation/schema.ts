@@ -42,6 +42,11 @@ export interface ChannelSource {
     label?: string;
 }
 
+/**
+ * One channel in Stremio. With one source it renames, moves or re-logos that
+ * provider channel; with several, they become one channel whose streams are the
+ * sources in this order, each labelled.
+ */
 export interface ChannelRule {
     name: string;
     category?: string;
@@ -50,6 +55,10 @@ export interface ChannelRule {
     sources: ChannelSource[];
 }
 
+/** Quality markers at the end of a provider name, as the automatic merge reads them. */
+export const VARIANT_TOKENS = ['4K', 'UHD', 'FHD', 'HD+', 'HD', 'SD', 'H265', 'ALT'] as const;
+export type VariantToken = typeof VARIANT_TOKENS[number] | 'NONE';
+
 export interface Profile {
     categories: CategoryRule[];
     /** What happens to provider groups no category takes: kept as they come, or hidden. */
@@ -57,13 +66,22 @@ export interface Profile {
     hideGroups: string[];
     hideChannels: string[];
     channels: ChannelRule[];
+    /**
+     * Merges channels of one group whose names differ only by a quality marker
+     * ("Channel HD", "Channel HD+", "Channel UHD") into one channel. Off by default.
+     */
+    mergeVariants: boolean;
+    /** Stream labels per marker, such as { "UHD": "Full HD (HEVC)" }; the marker itself otherwise. */
+    variantLabels: Partial<Record<VariantToken, string>>;
+    /** Provider channel names the automatic merge leaves alone. */
+    keepSeparate: string[];
 }
 
 export type ParseResult = { ok: true; profile: Profile } | { ok: false; errors: string[] };
 
 /** Lowercase, no accents, single spaces. "BAND  HDTV+" and "band hdtv+" are the same name. */
 export function normalizeName(value: string): string {
-    return value.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+    return value.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -158,12 +176,67 @@ export function parseProfile(input: unknown): ParseResult {
 
     const hideGroups = textList(input.hideGroups, 'hideGroups');
     const hideChannels = textList(input.hideChannels, 'hideChannels');
+    const keepSeparate = textList(input.keepSeparate, 'keepSeparate');
+
+    let mergeVariants = false;
+    if (input.mergeVariants !== undefined) {
+        if (typeof input.mergeVariants === 'boolean') mergeVariants = input.mergeVariants;
+        else errors.push('mergeVariants must be true or false.');
+    }
+    const variantLabels: Profile['variantLabels'] = {};
+    if (input.variantLabels !== undefined) {
+        if (!isRecord(input.variantLabels)) errors.push('variantLabels must be an object.');
+        else {
+            for (const [key, value] of Object.entries(input.variantLabels)) {
+                if (![...VARIANT_TOKENS, 'NONE'].includes(key)) {
+                    errors.push(`variantLabels.${key} is not a marker; use ${[...VARIANT_TOKENS, 'NONE'].join(', ')}.`);
+                    continue;
+                }
+                const label = text(value, `variantLabels.${key}`);
+                if (label) variantLabels[key as VariantToken] = label;
+            }
+        }
+    }
 
     const entries = categories.length + categories.reduce((n, c) => n + c.groups.length, 0) +
         channels.length + channels.reduce((n, c) => n + c.sources.length, 0) +
-        hideGroups.length + hideChannels.length;
+        hideGroups.length + hideChannels.length + keepSeparate.length;
     if (entries > LIMITS.entries) errors.push(`The profile has ${entries} entries; the limit is ${LIMITS.entries}.`);
 
     if (errors.length) return { ok: false, errors };
-    return { ok: true, profile: { categories, otherGroups, hideGroups, hideChannels, channels } };
+    return {
+        ok: true,
+        profile: { categories, otherGroups, hideGroups, hideChannels, channels, mergeVariants, variantLabels, keepSeparate },
+    };
+}
+
+const MARKER_TAIL: Array<[RegExp, VariantToken]> = [
+    [/\s*\(\s*alter(nativ[oa])?\s*\)$/, 'ALT'],
+    [/\s+4k$/, '4K'],
+    [/\s+uhd$/, 'UHD'],
+    [/\s+fhd$/, 'FHD'],
+    [/\s+hd\s*\+$/, 'HD+'],
+    [/\s+hd$/, 'HD'],
+    [/\s+sd$/, 'SD'],
+    [/\s+(h\.?265|hevc)$/, 'H265'],
+    [/\+$/, 'ALT'],
+];
+
+/**
+ * Splits a normalized provider name into the channel and its quality marker:
+ * "band hdtv uhd" gives ["band hdtv", "UHD"], "futura ( alter )" gives
+ * ["futura", "ALT"]. Fixed patterns anchored at the end, so no backtracking.
+ */
+export function splitVariant(normalized: string): [string, VariantToken] {
+    let name = normalized;
+    let token: VariantToken = 'NONE';
+    for (let i = 0; i < 3; i++) {
+        const hit = MARKER_TAIL.find(([re]) => re.test(name));
+        if (!hit) break;
+        const rest = name.replace(hit[0], '').trim();
+        if (!rest) break;
+        name = rest;
+        if (token === 'NONE') token = hit[1];
+    }
+    return [name, token];
 }

@@ -17,6 +17,8 @@
         <div><dt>Channels shown</dt><dd>{{ fmt(result.report.channels) }}</dd></div>
         <div><dt>Channels hidden</dt><dd>{{ fmt(result.report.hiddenChannels) }}</dd></div>
         <div><dt>Channels renamed</dt><dd>{{ fmt(result.report.renamedChannels) }}</dd></div>
+        <div><dt>Merged channels</dt><dd>{{ fmt(result.report.mergedChannels) }}</dd></div>
+        <div><dt>Provider channels merged</dt><dd>{{ fmt(result.report.mergedSources) }}</dd></div>
       </dl>
 
       <h3 class="sub">Genres in Stremio, in order</h3>
@@ -26,6 +28,13 @@
           <span class="genre-count">{{ fmt(g.channels) }}</span>
         </li>
       </ol>
+
+      <template v-if="result.report.merges.length">
+        <h3 class="sub">Merged channels</h3>
+        <ul class="merge-list">
+          <li v-for="m in result.report.merges" :key="m">{{ m }}</li>
+        </ul>
+      </template>
 
       <h3 class="sub">Rules that match nothing</h3>
       <p v-if="!result.report.unmatched.length" class="hint">None. Every rule matches the current list.</p>

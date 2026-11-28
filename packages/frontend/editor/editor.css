@@ -155,6 +155,34 @@ select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px
 .pager { display: flex; align-items: center; gap: 12px; }
 .pager-text { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 
+/* ---------- Merged ---------- */
+
+.pick-row { display: flex; align-items: center; gap: 8px; min-width: 0; cursor: pointer; }
+.pick-row input { width: 16px; height: 16px; margin: 0; flex-shrink: 0; accent-color: var(--accent); }
+.ch-cell input:disabled, .ch-cell select:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.labels {
+    margin: 0; padding: 0; border: none;
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px 12px;
+}
+.labels legend { margin-bottom: 8px; }
+.labels:disabled { opacity: 0.5; }
+
+textarea {
+    width: 100%; padding: 8px 12px; resize: vertical;
+    background: var(--input); color: var(--text);
+    border: 1px solid var(--border-input); border-radius: var(--r-input);
+    font-family: var(--sans); font-size: 14px; line-height: 1.5;
+}
+textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--ring); }
+
+.source-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.source { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.source-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.source input { height: 36px; background: var(--input-inset); }
+
+.merge-list { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.6; color: var(--muted); }
+
 /* ---------- Preview ---------- */
 
 .sub { font-size: 14px; font-weight: 500; margin: 6px 0 0; }
@@ -196,6 +224,9 @@ select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px
     .ch-row > .ch-cell:nth-of-type(4) { grid-area: cat; }
     .ch-hide { grid-area: hide; justify-content: flex-start; }
     .icon-btn { width: 44px; height: 44px; }
+    .cat-head { flex-wrap: wrap; }
+    .source { grid-template-columns: minmax(0, 1fr); }
+    .pick-row { min-height: 44px; }
     .mob-label { position: static; width: auto; height: auto; overflow: visible; clip: auto; font-size: 13px; color: var(--muted); }
     .ch-cell { display: flex; flex-direction: column; gap: 6px; }
     .ch-hide { flex-direction: row; }
