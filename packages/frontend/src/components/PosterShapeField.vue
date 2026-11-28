@@ -17,6 +17,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: PosterShape] }>()
 
 const SHAPES: { value: PosterShape; label: string }[] = [
   { value: 'poster', label: 'Portrait' },
+  { value: 'square', label: 'Square' },
   { value: 'landscape', label: 'Landscape 16:9' },
 ]
 </script>

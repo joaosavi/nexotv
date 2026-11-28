@@ -138,14 +138,14 @@ onMounted(() => {
   form.epgOffsetHours = d.epgOffsetHours ?? 0
   form.reformatLogos = !!d.reformatLogos
   form.catalogName = decodedConfig.catalogName || ''
-  form.posterShape = decodedConfig.posterShape === 'landscape' ? 'landscape' : 'poster'
+  form.posterShape = decodedConfig.posterShape === 'landscape' || decodedConfig.posterShape === 'square' ? decodedConfig.posterShape : 'poster'
   const savedUa = d.globalUserAgent || ''
   if (savedUa) {
     const match = USER_AGENT_PRESETS.find(p => p.value === savedUa)
     form.userAgentPreset = match ? match.value : 'custom'
     form.globalUserAgent = savedUa
   }
-  advancedOpen.value = !!(d.epgUrl || d.epgOffsetHours || d.reformatLogos || savedUa || decodedConfig.catalogName || form.posterShape === 'landscape')
+  advancedOpen.value = !!(d.epgUrl || d.epgOffsetHours || d.reformatLogos || savedUa || decodedConfig.catalogName || form.posterShape !== 'poster')
 })
 
 function validate() {
@@ -187,7 +187,7 @@ async function handleSubmit() {
     ...(enableEpg && epgOffsetHours !== 0 ? { epgOffsetHours } : {}),
     ...(customEpgUrl ? { epgUrl: customEpgUrl } : {}),
     ...(form.catalogName.trim() ? { catalogName: form.catalogName.trim() } : {}),
-    ...(form.posterShape === 'landscape' ? { posterShape: 'landscape' as const } : {}),
+    ...(form.posterShape !== 'poster' ? { posterShape: form.posterShape } : {}),
     ...(form.globalUserAgent.trim() ? { globalUserAgent: form.globalUserAgent.trim() } : {}),
   }
 
