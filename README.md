@@ -96,7 +96,7 @@ The end-to-end tests in `packages/backend/tests/e2e` start a fake IPTV provider 
 
 ## Contributing
 
-Bug reports and pull requests are welcome. Open an [issue](https://github.com/joaosavi/nexotv/issues) first for larger changes. Before you send a pull request, run `pnpm --filter backend build:check` and `pnpm --filter backend test`.
+Bug reports and pull requests are welcome. Open an [issue](https://github.com/joaosavi/nexotv/issues) first for larger changes. Before you send a pull request, run `pnpm --filter backend build:check` and `pnpm --filter backend test`. Commit messages follow [Conventional Commits](https://www.conventionalcommits.org) (`feat:`, `fix:`, `docs:`): release-please turns them into the version number and the [changelog](CHANGELOG.md).
 
 ## Disclaimer
 
