@@ -49,7 +49,7 @@
           </div>
           <div class="streams" data-sort>
             <div class="srow hd"><span></span><span>Label</span><span>Channel</span><span>List</span><span></span></div>
-            <template v-for="(s, i) in streams" :key="s.match">
+            <template v-for="(s, i) in streams" :key="`${s.list}|${s.match}`">
               <div v-if="i === 0" class="sgl">Default</div>
               <div v-if="i === 1" class="sgl mid">Backups</div>
               <div class="srow" data-sort-item :class="sort.rowClass(i)">
@@ -132,7 +132,7 @@ const streams = computed(() => {
     const hits = props.channel.streams.filter(s => normalizeName(s.channel) === normalizeName(match))
     return [...new Set(hits.map(h => listName(h.list)).filter(Boolean))].join(', ')
   }
-  if (rule.value) return rule.value.sources.map(s => ({ match: s.match, label: s.label ?? '', list: listFor(s.match) }))
+  if (rule.value) return rule.value.sources.map(s => ({ match: s.match, label: s.label ?? '', list: s.list ? listName(s.list) : listFor(s.match) }))
   const seen = new Set<string>()
   return props.channel.streams
     .filter(s => { const k = normalizeName(s.channel); if (seen.has(k)) return false; seen.add(k); return true })

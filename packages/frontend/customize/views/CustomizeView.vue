@@ -360,7 +360,7 @@ const panelChannel = computed<PreviewChannel>(() => {
       streams: rule.sources.map(s => ({
         label: s.label ?? '',
         channel: s.match,
-        list: prev?.streams.find(x => norm(x.channel) === norm(s.match))?.list ?? '',
+        list: s.list ?? prev?.streams.find(x => norm(x.channel) === norm(s.match))?.list ?? '',
       })),
     }
   }

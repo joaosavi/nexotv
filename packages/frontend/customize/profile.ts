@@ -14,7 +14,7 @@ export function ruleFor(profile: Profile, name: string): ChannelRule | undefined
 function dedupeSources(sources: ChannelSource[]): ChannelSource[] {
   const seen = new Set<string>()
   return sources.filter(s => {
-    const k = normalizeName(s.match)
+    const k = `${s.list ?? ''}\u0000${normalizeName(s.match)}`
     if (seen.has(k)) return false
     seen.add(k)
     return true
@@ -28,7 +28,7 @@ export function ensureRule(profile: Profile, ch: PreviewChannel, catalog?: strin
   const rule: ChannelRule = {
     name: ch.name,
     ...(catalog ? { category: catalog } : {}),
-    sources: dedupeSources(ch.streams.map(s => ({ match: s.channel, ...(s.label ? { label: s.label } : {}) }))),
+    sources: dedupeSources(ch.streams.map(s => ({ match: s.channel, ...(s.label ? { label: s.label } : {}), ...(s.list ? { list: s.list } : {}) }))),
   }
   if (rule.sources.length === 0) rule.sources = [{ match: ch.name }]
   profile.channels.push(rule)

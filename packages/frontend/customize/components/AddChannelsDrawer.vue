@@ -110,9 +110,9 @@ const providerLists = computed(() => store.channels?.lists ?? [])
 const usedBy = computed(() => {
   const map = new Map<string, string>()
   for (const cat of store.preview?.catalogs ?? []) {
-    for (const ch of cat.channels) for (const s of ch.streams) map.set(norm(s.channel), ch.name)
+    for (const ch of cat.channels) for (const s of ch.streams) map.set(`${s.list}\u0000${norm(s.channel)}`, ch.name)
   }
-  for (const r of store.data.profile.channels) for (const s of r.sources) if (!map.has(norm(s.match))) map.set(norm(s.match), r.name)
+  for (const r of store.data.profile.channels) for (const s of r.sources) if (s.list && !map.has(`${s.list}\u0000${norm(s.match)}`)) map.set(`${s.list}\u0000${norm(s.match)}`, r.name)
   return map
 })
 
@@ -130,7 +130,7 @@ const groups = computed(() => {
       const matchGroup = q && norm(g.name).includes(q)
       const chans = g.channels
         .filter(c => !q || matchGroup || norm(c.name).includes(q))
-        .map(c => ({ key: `${l.id}\u0000${c.name}`, listId: l.id, name: c.name, logo: c.logo, usedIn: usedBy.value.get(norm(c.name)) }))
+        .map(c => ({ key: `${l.id}\u0000${c.name}`, listId: l.id, name: c.name, logo: c.logo, usedIn: usedBy.value.get(`${l.id}\u0000${norm(c.name)}`) }))
       if (!chans.length) continue
       const isOpen = expanded.has(key) || (!!q && !matchGroup)
       const free = chans.filter(c => !c.usedIn)
@@ -189,9 +189,9 @@ const results = computed(() => {
     const destChannel = dest.startsWith('ch:')
       ? (props.target && norm(props.target.name) === norm(dest.slice(3)) ? props.target : catalogChannels.value.find(c => c.name === dest!.slice(3)))
       : undefined
-    const existingNames = new Set(destChannel ? (ruleFor(store.data.profile, destChannel.name)?.sources.map(s => norm(s.match)) ?? destChannel.streams.map(s => norm(s.channel))) : [])
+    const existingNames = new Set(destChannel ? (ruleFor(store.data.profile, destChannel.name)?.sources.map(s => `${s.list ?? ''}\u0000${norm(s.match)}`) ?? destChannel.streams.map(s => `${s.list}\u0000${norm(s.channel)}`)) : [])
     const from = existingNames.size
-    const uniqueNew = new Set(picks.map(p => norm(p.name)).filter(n => !existingNames.has(n)))
+    const uniqueNew = new Set(picks.map(p => `${p.listId}\u0000${norm(p.name)}`).filter(n => !existingNames.has(n)))
     return {
       key, picks, newName, dest, destChannel,
       label: destChannel?.name ?? newName,
@@ -212,7 +212,7 @@ function apply() {
     for (const r of rows) {
       const sources = r.picks.map(p => {
         const label = markerOf(p.name)
-        return { match: p.name, ...(label ? { label } : {}) }
+        return { match: p.name, list: p.listId, ...(label ? { label } : {}) }
       })
       addSources(d.profile, { target: r.destChannel, newName: r.newName, catalog: props.catalog, sources })
     }

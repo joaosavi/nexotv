@@ -274,3 +274,31 @@ describe('profile order and extra guides', () => {
         expect('errors' in bad && bad.errors).toEqual(['channels[0].guide must be a non-empty text.', 'guides must be a list.']);
     });
 });
+
+describe('sources of one list', () => {
+    const opts = { idPrefix: 'abc12345', logoUrl: (f: string) => f };
+    const fromList = (id: string, name: string, list: string): Channel => ({ ...ch(id, name, 'Abertos'), list, url: `http://${list}/${id}` });
+
+    it('takes the channel of the list a source names, and the name in any list without one', () => {
+        const channels = [fromList('a1', 'BAND HD', 'a'), fromList('b1', 'BAND HD', 'b'), fromList('b2', 'GLOBO HD', 'b')];
+        const p = profile({
+            channels: [
+                { name: 'Band', sources: [{ match: 'BAND HD', list: 'b', label: 'From B' }] },
+                { name: 'Globo', sources: [{ match: 'GLOBO HD' }] },
+            ],
+            hideChannels: [],
+        });
+        const r = applyCuration(channels, ['Abertos'], p, opts);
+        const band = r.channels.filter(c => c.name === 'Band');
+        expect(band.map(c => c.id)).toEqual(['b1']);
+        expect(r.channels.find(c => c.id === 'a1')?.name).toBe('BAND HD');
+        expect(r.channels.find(c => c.id === 'b2')?.name).toBe('Globo');
+        expect(r.report.unmatched).toEqual([]);
+    });
+
+    it('reports a source whose list has no such channel', () => {
+        const p = profile({ channels: [{ name: 'Band', sources: [{ match: 'BAND HD', list: 'c' }] }] });
+        const r = applyCuration([fromList('a1', 'BAND HD', 'a')], ['Abertos'], p, opts);
+        expect(r.report.unmatched).toEqual(['Channel "Band": no channel "BAND HD" in list c']);
+    });
+});
