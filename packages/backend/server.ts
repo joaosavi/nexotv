@@ -8,6 +8,7 @@ import apiRouter from './src/routes/api';
 import pagesRouter from './src/routes/pages';
 import stremioRouter from './src/routes/stremio';
 import { mountCuration } from './src/routes/curation';
+import { mountCustomize } from './src/routes/customize';
 import * as sqliteCache from './src/utils/sqliteCache';
 import { buildPromiseCache } from './src/addon/M3UEPGAddon';
 import { startWatchdog, getSnapshot } from './src/utils/metrics';
@@ -72,6 +73,7 @@ app.get('/favicon.ico', (req, res) => {
 app.use(apiRouter);
 app.use(pagesRouter);
 mountCuration(app); // no-op without CURATION_DIR
+mountCustomize(app); // no-op without CUSTOMIZE_ENABLED and CONFIG_SECRET
 app.use(stremioRouter);
 
 app.use('*', (req, res) => res.status(404).json({ error: 'Not found' }));
