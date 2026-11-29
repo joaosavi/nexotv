@@ -221,6 +221,8 @@ function api(limiters: Limiters): Router {
             matched,
             withoutGuide,
             matches,
+            // Every channel id of the guide, for the channel panel's guide picker
+            ids: Object.keys(epgData).slice(0, 5000),
         });
     });
 

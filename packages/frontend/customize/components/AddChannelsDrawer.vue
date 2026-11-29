@@ -64,7 +64,7 @@
       <button type="button" class="btn quiet" @click="emit('close')">Cancel</button>
       <span class="gap"></span>
       <button type="button" class="btn primary" :disabled="!selected.size" @click="apply">
-        Add {{ fmt(selected.size) }} {{ selected.size === 1 ? 'stream' : 'streams' }}
+        {{ selected.size ? `Add ${fmt(selected.size)} ${selected.size === 1 ? 'stream' : 'streams'}` : 'Add streams' }}
       </button>
     </template>
   </Drawer>

@@ -32,7 +32,7 @@ import { normalizeName } from '../lib'
 
 /**
  * The rule's `guide`: the channel id in the provider guide or in one of the
- * configuration guides. Suggestions are the matches of each guide check.
+ * configuration guides. Suggestions are the matches of each guide check, then every other id of each guide.
  */
 const props = defineProps<{
   id: string
@@ -75,6 +75,15 @@ const all = computed<Option[]>(() => {
       out.push({ id: m.guideId, source: g.name, channel: m.channel, mine: mine.has(normalizeName(m.channel)) })
     }
   }
+  // Then every other channel id of each guide, so a channel the guide did not match can still pick one
+  for (const g of guides.value) {
+    for (const id of store.guideChecks[g.url]?.result?.ids ?? []) {
+      const key = `${g.id}|${id}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      out.push({ id, source: g.name, mine: false })
+    }
+  }
   if (!props.value && props.ownGuide && !out.some(o => o.id === props.ownGuide)) out.unshift({ id: props.ownGuide, source: LIST_GUIDE, mine: true })
   // The matches of this channel first, then the rest in guide order
   return out.sort((a, b) => Number(b.mine) - Number(a.mine))
@@ -90,7 +99,8 @@ const options = computed(() => {
 const sourceOf = (id: string) => {
   if (!id) return ''
   for (const g of guides.value) {
-    if (store.guideChecks[g.url]?.result?.matches.some(m => m.guideId === id)) return g.name
+    const r = store.guideChecks[g.url]?.result
+    if (r?.matches.some(m => m.guideId === id) || r?.ids?.includes(id)) return g.name
   }
   return LIST_GUIDE
 }

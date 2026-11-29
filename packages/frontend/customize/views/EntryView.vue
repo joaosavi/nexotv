@@ -18,7 +18,7 @@
         </div>
         <div class="opt" :style="openForm ? 'border-bottom:0' : ''">
           <span class="tile"><Icon name="key" /></span>
-          <span class="t" id="open-title">Open configuration</span>
+          <span class="t" id="open-title" style="cursor:pointer" @click="toggle">Open configuration</span>
           <button type="button" class="btn quiet icon" :aria-expanded="openForm" aria-controls="open-form"
             :aria-label="openForm ? 'Hide the open form' : 'Show the open form'" @click="toggle">
             <Icon name="chev" :style="openForm ? 'transform:rotate(180deg)' : ''" />

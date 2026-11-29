@@ -54,6 +54,7 @@ export interface GuideCheck {
   matched: number
   withoutGuide: number
   matches: Array<{ channel: string; guideId: string }>
+  ids?: string[]
 }
 
 export interface ProviderChannel { id: string; name: string; logo?: string }

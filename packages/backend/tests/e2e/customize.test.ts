@@ -300,7 +300,7 @@ describe('Customize API', () => {
         const { token } = await create();
         await authed(request(app).put('/customize/api/config'), token).send({ name: 'Casa', data: { lists: lists() } });
         const res = await authed(request(app).post('/customize/api/guides/check'), token).send({ url: `${base}/epg.xml` });
-        expect(res.body).toEqual({ status: 'ok', channels: 4, matched: 1, withoutGuide: 3, matches: [{ channel: 'Globo SP HD', guideId: 'globo.br' }] });
+        expect(res.body).toEqual({ status: 'ok', channels: 4, matched: 1, withoutGuide: 3, matches: [{ channel: 'Globo SP HD', guideId: 'globo.br' }], ids: expect.arrayContaining(['globo.br']) });
         const missing = await authed(request(app).post('/customize/api/guides/check'), token).send({ url: `${base}/nope.xml` });
         expect(missing.body.status).toBe('error');
     });
