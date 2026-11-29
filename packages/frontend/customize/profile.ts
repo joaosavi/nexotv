@@ -107,3 +107,19 @@ export function addSources(profile: Profile, opts: { target?: PreviewChannel; ne
   showNames(profile, opts.sources.map(s => s.match))
   return rule
 }
+
+/**
+ * Moves a channel inside a catalog. The backend lists a catalog as its ruled
+ * channels in rule order, then the rest in provider order, so the rows from the
+ * top down to the lowest one the move touches all get a rule, and those rules
+ * take, in the new order, the slots in `profile.channels` they already hold.
+ * Rows below the move keep no rule and stay below.
+ */
+export function reorderCatalog(profile: Profile, rows: PreviewChannel[], from: number, to: number, catalog: string) {
+  if (from === to || from < 0 || to < 0 || from >= rows.length || to >= rows.length) return
+  const head = rows.slice(0, Math.max(from, to) + 1)
+  const rules = head.map(ch => ensureRule(profile, ch, catalog))
+  move(rules, from, to)
+  const slots = rules.map(r => profile.channels.indexOf(r)).sort((a, b) => a - b)
+  slots.forEach((slot, i) => { profile.channels[slot] = rules[i] })
+}

@@ -178,7 +178,7 @@ import ChannelLogo from '../components/ChannelLogo.vue'
 import type { PreviewChannel } from '../api'
 import { edit, listName, schedulePreview, store } from '../store'
 import { fmt, normalizeName } from '../lib'
-import { categoryExists, deleteCategory, ensureRule, move, renameCategory, ruleFor } from '../profile'
+import { categoryExists, deleteCategory, move, renameCategory, reorderCatalog, ruleFor } from '../profile'
 import { useSortable } from '../sortable'
 
 type Current = { kind: 'cat'; name: string } | { kind: 'other' } | { kind: 'hidden' }
@@ -316,19 +316,10 @@ function setOther(v: 'keep' | 'hide') {
 
 // Channel order inside a catalog: the rules keep the order set here
 const chSort = useSortable((from, to) => {
-  if (current.value.kind !== 'cat') return
+  if (current.value.kind !== 'cat' || query.value) return
   const cat = current.value.name
   const rows = channelRows.value
-  const a = rows[from]
-  const b = rows[to]
-  if (!a || !b) return
-  edit(d => {
-    const ra = ensureRule(d.profile, a, cat)
-    const rb = ensureRule(d.profile, b, cat)
-    const ia = d.profile.channels.indexOf(ra)
-    const ib = d.profile.channels.indexOf(rb)
-    move(d.profile.channels, ia, ib)
-  })
+  edit(d => reorderCatalog(d.profile, rows, from, to, cat))
 })
 
 // ---------- Side panel ----------
