@@ -55,6 +55,13 @@ describe('without CUSTOMIZE_ENABLED', () => {
         }
     });
 
+    it('tells the configure page that Customize is off, with a 200', async () => {
+        const app = await makeApp();
+        const res = await request(app).get('/api/customize');
+        expect(res.status).toBe(200);
+        expect(res.body).toEqual({ enabled: false });
+    });
+
     it('has no /customize routes and opens no database', async () => {
         const app = await makeApp();
         for (const p of ['/customize/api/info', '/customize/api/config', '/customize/assets/index.js']) {

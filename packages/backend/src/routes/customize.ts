@@ -198,16 +198,30 @@ function api(limiters: Limiters): Router {
         const guide = parseGuide({ id: 'check', name: 'check', url });
         if ('errors' in guide) return sendErrors(res, ['url must be an http(s) URL.']);
         const record = req.customize as store.ConfigRecord;
-        const [{ epgData, error }, collected] = await Promise.all([
+        const others = record.data.guides.filter(g => g.url !== guide.value.url);
+        const [{ epgData, error }, collected, otherGuides] = await Promise.all([
             fetchGuide(guide.value.url),
             collectLists(record.data.lists),
+            Promise.all(others.map(g => fetchGuide(g.url))),
         ]);
+        // The guide id a channel's rule sets, by the rule's sources (list and name, or name in any list)
+        const ruleGuide = new Map<string, string>();
+        for (const rule of record.data.profile.channels) {
+            if (!rule.guide) continue;
+            for (const s of rule.sources) {
+                const key = `${s.list ?? ''}\u0000${normalizeName(s.match)}`;
+                if (!ruleGuide.has(key)) ruleGuide.set(key, rule.guide);
+            }
+        }
+        const has = (epg: Record<string, any[]>, id?: string) => !!id && Array.isArray(epg[id]) && epg[id].length > 0;
         const matches: Array<{ channel: string; guideId: string }> = [];
         let matched = 0;
         let withoutGuide = 0;
         for (const c of collected.channels) {
-            const own = guideIdOf(c, collected.epgData);
-            const hit = guideIdOf(c, epgData);
+            const name = normalizeName(String(c.name ?? ''));
+            const wanted = ruleGuide.get(`${c.list ?? ''}\u0000${name}`) ?? ruleGuide.get(`\u0000${name}`);
+            const hit = (wanted && has(epgData, wanted) ? wanted : undefined) ?? guideIdOf(c, epgData);
+            const own = guideIdOf(c, collected.epgData) ?? (wanted && (has(collected.epgData, wanted) || otherGuides.some(g => has(g.epgData, wanted))) ? wanted : undefined);
             if (hit) {
                 matched++;
                 if (matches.length < 50) matches.push({ channel: String(c.name ?? ''), guideId: hit });
@@ -217,7 +231,9 @@ function api(limiters: Limiters): Router {
         res.json({
             status: error ? 'error' : 'ok',
             ...(error ? { message: error } : {}),
-            channels: collected.channels.length,
+            // Channels in this guide, and the configuration's channels it covers
+            channels: Object.keys(epgData).length,
+            listChannels: collected.channels.length,
             matched,
             withoutGuide,
             matches,
@@ -235,7 +251,10 @@ function api(limiters: Limiters): Router {
     r.get('/export', (req: any, res) => {
         const { data } = req.customize as store.ConfigRecord;
         res.setHeader('Content-Disposition', 'attachment; filename="nexotv-customize.json"');
-        res.json({ nexotv: 'customize', version: 1, profile: data.profile, guides: data.guides });
+        // A guide URL can carry a login (user:pass@, ?token=, xmltv.php?username=&password=): the file is meant to be shared
+        const profile = { ...data.profile, guides: (data.profile.guides ?? []).map(withoutCredentials) };
+        const guides = data.guides.map(g => ({ ...g, url: withoutCredentials(g.url) }));
+        res.json({ nexotv: 'customize', version: 1, profile, guides });
     });
 
     r.post('/import/preview', (req: any, res) => {
@@ -247,6 +266,20 @@ function api(limiters: Limiters): Router {
     });
 
     return r;
+}
+
+/** The URL without user, password and query string, the places a login travels in a guide URL. */
+export function withoutCredentials(raw: string): string {
+    try {
+        const u = new URL(raw);
+        u.username = '';
+        u.password = '';
+        u.search = '';
+        u.hash = '';
+        return u.toString();
+    } catch {
+        return raw.split(/[?#]/)[0];
+    }
 }
 
 function groupOf(c: any): string {
@@ -336,7 +369,7 @@ function importPreview(file: unknown, mode: 'replace' | 'add', current: ConfigDa
     if (isExport && file.version !== 1) return { errors: ['This export comes from a newer version of NexoTV.'] };
     const rawProfile = isExport ? file.profile : file;
     const rawGuides = isExport && Array.isArray(file.guides) ? file.guides : [];
-    const skipped: string[] = [];
+    const skipped: Array<{ name: string; reason: string }> = [];
 
     // Logo file names (curation profiles) cannot be served by Customize
     let profileInput: unknown = rawProfile;
@@ -345,7 +378,7 @@ function importPreview(file: unknown, mode: 'replace' | 'add', current: ConfigDa
             ...rawProfile,
             channels: rawProfile.channels.map((c: unknown) => {
                 if (isRecord(c) && typeof c.logo === 'string' && !/^https?:\/\//i.test(c.logo.trim())) {
-                    skipped.push(`Channel "${String(c.name ?? '')}": logo file "${c.logo}" is not a URL`);
+                    skipped.push({ name: String(c.name ?? ''), reason: `Logo is a file (${c.logo}); Customize takes logo URLs` });
                     const { logo: _logo, ...rest } = c;
                     return rest;
                 }
@@ -360,7 +393,7 @@ function importPreview(file: unknown, mode: 'replace' | 'add', current: ConfigDa
     const guides: GuideConfig[] = [];
     rawGuides.forEach((g: unknown, i: number) => {
         const r = parseGuide(g, `guides[${i}]`);
-        if ('errors' in r) skipped.push(...r.errors);
+        if ('errors' in r) skipped.push({ name: isRecord(g) && typeof g.name === 'string' ? g.name : `Guide ${i + 1}`, reason: r.errors.join(' ') });
         else guides.push(r.value);
     });
 
@@ -372,12 +405,13 @@ function importPreview(file: unknown, mode: 'replace' | 'add', current: ConfigDa
         profile = imported;
         nextGuides = guides;
         removed = { catalogs: current.profile.categories.length, channelEdits: current.profile.channels.length };
-        added = { catalogs: imported.categories.length, merged: imported.channels.filter(c => c.sources.length > 1).length };
+        added = { catalogs: imported.categories.length, merged: 0 };
     } else {
         const categories = current.profile.categories.map(c => ({ ...c, groups: [...c.groups] }));
         for (const cat of imported.categories) {
             const same = categories.find(c => normalizeName(c.name) === normalizeName(cat.name));
             if (same) {
+                added.merged++;
                 for (const g of cat.groups) if (!same.groups.some(x => normalizeName(x) === normalizeName(g))) same.groups.push(g);
             } else {
                 categories.push(cat);
@@ -387,11 +421,10 @@ function importPreview(file: unknown, mode: 'replace' | 'add', current: ConfigDa
         const channels = [...current.profile.channels];
         for (const rule of imported.channels) {
             if (channels.some(c => normalizeName(c.name) === normalizeName(rule.name))) {
-                skipped.push(`Channel "${rule.name}" already exists`);
+                skipped.push({ name: rule.name, reason: 'A channel with this name is already in your configuration' });
                 continue;
             }
             channels.push(rule);
-            if (rule.sources.length > 1) added.merged++;
         }
         const union = (a: string[], b: string[]) => [...a, ...b.filter(x => !a.some(y => normalizeName(y) === normalizeName(x)))];
         profile = {

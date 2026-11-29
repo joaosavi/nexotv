@@ -224,15 +224,22 @@ describe('Customize API', () => {
         const { token } = await create();
         const data = {
             lists: [{ id: 'x', name: 'Panel', provider: 'xtream', xtreamUrl: 'http://panel.example', xtreamUsername: 'joe', xtreamPassword: 'PanelSecretPw1' }],
-            guides: [{ id: 'g', name: 'Guide', url: `${base}/epg.xml` }],
-            profile: PROFILE,
+            guides: [
+                { id: 'g', name: 'Guide', url: `${base}/epg.xml` },
+                { id: 't', name: 'Token guide', url: 'http://guideuser:GuidePass9@guides.example/guide.xml?token=GUIDESECRET' },
+                { id: 'x', name: 'Panel guide', url: 'http://iptv.example/xmltv.php?username=joe&password=PanelSecretPw1' },
+            ],
+            profile: { ...PROFILE, guides: ['http://guides.example/epg.xml?key=PROFILESECRET'] },
         };
         expect((await authed(request(app).put('/customize/api/config'), token).send({ name: 'Casa', data })).status).toBe(200);
         const res = await authed(request(app).get('/customize/api/export'), token);
+        expect(res.body.guides.map((g: any) => g.url)).toEqual([`${base}/epg.xml`, 'http://guides.example/guide.xml', 'http://iptv.example/xmltv.php']);
+        expect(res.body.profile.guides).toEqual(['http://guides.example/epg.xml']);
+        for (const secret of ['GUIDESECRET', 'GuidePass9', 'guideuser', 'PROFILESECRET']) expect(res.text).not.toContain(secret);
         expect(res.status).toBe(200);
         expect(res.headers['content-disposition']).toMatch(/^attachment/);
         expect(Object.keys(res.body).sort()).toEqual(['guides', 'nexotv', 'profile', 'version']);
-        expect(res.body).toMatchObject({ nexotv: 'customize', version: 1, guides: data.guides });
+        expect(res.body).toMatchObject({ nexotv: 'customize', version: 1 });
         expect(res.text).not.toContain('PanelSecretPw1');
         expect(res.text).not.toContain('panel.example');
         expect(res.text).not.toContain('joe');
@@ -252,9 +259,9 @@ describe('Customize API', () => {
         expect(res.status).toBe(200);
         expect(res.body).toMatchObject({
             catalogs: 1, channels: 2, logoUrls: 1,
-            skipped: ['Channel "Band": logo file "band.png" is not a URL'],
+            skipped: [{ name: 'Band', reason: 'Logo is a file (band.png); Customize takes logo URLs' }],
             removed: { catalogs: 0, channelEdits: 0 },
-            added: { catalogs: 1, merged: 1 },
+            added: { catalogs: 1, merged: 0 },
         });
         expect(res.body.data.profile.channels[0]).toEqual({ name: 'Band', sources: [{ match: 'BAND HDTV' }] });
         expect(res.body.data.profile.hideGroups).toEqual(['⚡ ADULTOS / ULTRA']);
@@ -296,11 +303,28 @@ describe('Customize API', () => {
         expect(preview.body.unmatched).toEqual([]);
     });
 
+    it('counts the catalogs an added import merges by name', async () => {
+        const { token } = await create();
+        const saved = { lists: lists(), profile: { categories: [{ name: 'News', groups: ['News'] }], channels: [{ name: 'Globo', sources: [{ match: 'Globo SP HD' }] }] } };
+        expect((await authed(request(app).put('/customize/api/config'), token).send({ name: 'Casa', data: saved })).status).toBe(200);
+        const file = { nexotv: 'customize', version: 1, profile: { categories: [{ name: 'news', groups: [] }, { name: 'Sports', groups: ['Esportes'] }], channels: [{ name: 'Globo', sources: [{ match: 'Globo SP FHD' }] }] }, guides: [] };
+        const res = await authed(request(app).post('/customize/api/import/preview'), token).send({ file, mode: 'add' });
+        expect(res.status).toBe(200);
+        expect(res.body.added).toEqual({ catalogs: 1, merged: 1 });
+        expect(res.body.skipped).toEqual([{ name: 'Globo', reason: 'A channel with this name is already in your configuration' }]);
+    });
+
     it('checks an extra guide against the saved channels', async () => {
         const { token } = await create();
         await authed(request(app).put('/customize/api/config'), token).send({ name: 'Casa', data: { lists: lists() } });
         const res = await authed(request(app).post('/customize/api/guides/check'), token).send({ url: `${base}/epg.xml` });
-        expect(res.body).toEqual({ status: 'ok', channels: 4, matched: 1, withoutGuide: 3, matches: [{ channel: 'Globo SP HD', guideId: 'globo.br' }], ids: expect.arrayContaining(['globo.br']) });
+        expect(res.body).toEqual({ status: 'ok', channels: 1, listChannels: 4, matched: 1, withoutGuide: 3, matches: [{ channel: 'Globo SP HD', guideId: 'globo.br' }], ids: ['globo.br'] });
+        // A rule that points News 24 at globo.br takes it out of the channels without a guide
+        const withRule = { lists: lists(), profile: { channels: [{ name: 'News', guide: 'globo.br', sources: [{ match: 'News 24', list: 'b' }] }] } };
+        expect((await authed(request(app).put('/customize/api/config'), token).send({ name: 'Casa', data: withRule })).status).toBe(200);
+        const ruled = await authed(request(app).post('/customize/api/guides/check'), token).send({ url: `${base}/epg.xml` });
+        expect(ruled.body).toMatchObject({ channels: 1, matched: 2, withoutGuide: 2 });
+        expect(ruled.body.matches).toContainEqual({ channel: 'News 24', guideId: 'globo.br' });
         const missing = await authed(request(app).post('/customize/api/guides/check'), token).send({ url: `${base}/nope.xml` });
         expect(missing.body.status).toBe('error');
     });
