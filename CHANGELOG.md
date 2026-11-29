@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.3.1](https://github.com/joaosavi/nexotv/compare/v3.3.0...v3.3.1) (2026-11-29)
+
+
+### Bug Fixes
+
+* **epg:** download the guide again after a restart ([#73](https://github.com/joaosavi/nexotv/issues/73)) ([bc14611](https://github.com/joaosavi/nexotv/commit/bc14611a9cefceafa4666a96325615296ccb23e3))
+
 ## [3.3.0](https://github.com/joaosavi/nexotv/compare/v3.2.1...v3.3.0) (2026-11-29)
 
 
