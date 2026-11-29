@@ -277,17 +277,18 @@ describe('one channel with several qualities', () => {
         expect(streams.map((s: any) => [s.name, s.description, s.url.split('/').pop()])).toEqual([
             ['Band', 'Full HD (HEVC)', 'band4k.m3u8'], ['Band', 'HD', 'band.m3u8'], ['Band', 'HD backup', 'band2.m3u8'],
         ]);
+        for (const s of streams) expect(s).not.toHaveProperty('title');
         expect(streams[2].behaviorHints.proxyHeaders.request['User-Agent']).toBe('UA/2');
         expect(streams[0].behaviorHints.proxyHeaders).toBeUndefined();
         const globoStreams = (await get(`/${t}/stream/tv/${globo.id}.json`)).body.streams;
-        expect(globoStreams.map((s: any) => s.description)).toEqual(['HD', 'Full HD']);
+        expect(globoStreams.map((s: any) => s.description)).toEqual(['Full HD', 'HD']);
         expect((await get(`/${t}/meta/tv/${band.id}.json`)).body.meta.name).toBe('Band');
     });
 
     it('lists the merges in check.json', async () => {
         const check = (await get(`/${variants({ curation: 'merge' })}/check.json`)).body.curation;
         expect(check).toMatchObject({ channels: 2, mergedChannels: 2, mergedSources: 5 });
-        expect(check.merges).toEqual(['Band: BAND HDTV UHD, BAND HDTV, BAND HDTV+', 'GLOBO SP: GLOBO SP HD, GLOBO SP UHD']);
+        expect(check.merges).toEqual(['Band: BAND HDTV UHD, BAND HDTV, BAND HDTV+', 'GLOBO SP: GLOBO SP UHD, GLOBO SP HD']);
     });
 
     it('keeps the five provider channels on an install without the profile', async () => {

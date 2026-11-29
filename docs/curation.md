@@ -80,7 +80,7 @@ The editor writes it, and you can also edit it by hand.
 | `otherGroups` | `keep` shows the remaining provider groups after the categories, in the provider's order; `hide` hides them. |
 | `hideGroups`, `hideChannels` | Provider groups and channel names to leave out. |
 | `channels` | Per-channel changes. `sources[].match` is the provider's channel name; `name`, `category` and `logo` replace what the provider sends. `logo` is a file in the profile's `logos/` folder or an `http(s)` URL. With two or more sources, they become one channel whose streams are the sources in that order, each shown with its `label`. |
-| `mergeVariants` | Folds channels of one group whose names differ only by a quality marker at the end (`4K`, `UHD`, `FHD`, `HD+`, `HD`, `SD`, `H265`, `( Alter )` or a trailing `+`) into one channel. |
+| `mergeVariants` | Folds channels of one group whose names differ only by a quality marker at the end (`4K`, `UHD`, `FHD`, `HD+`, `HD`, `SD`, `H265`, `( Alter )` or a trailing `+`) into one channel. Its streams go best first, because Stremio's **Watch live** opens the first one: `4K`, `UHD`, `FHD`, `H265`, `HD+`, `HD`, no marker, `( Alter )` or `+`, `SD`. A channel merged by hand keeps the order of its `sources`. |
 | `variantLabels` | Stream label per marker (`4K`, `UHD`, `FHD`, `HD+`, `HD`, `SD`, `H265`, `ALT`, `NONE`); the marker itself otherwise. Markers often lie: measure the streams and label by what they are. |
 | `keepSeparate` | Provider channel names the automatic merge leaves alone, for channels that only look like variants. |
 

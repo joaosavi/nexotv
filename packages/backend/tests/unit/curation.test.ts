@@ -191,12 +191,26 @@ describe('merged channels', () => {
         const r = applyCuration(LIST, ['Abertos', 'Globos', 'Esportes', 'Outro grupo'], p, opts);
         const globo = r.channels.find(c => c.id === 'cuabc12345_globo-sp')!;
         expect(globo.name).toBe('GLOBO SP');
-        expect((globo.variants as Array<{ label: string }>).map(x => x.label)).toEqual(['HD', 'Full HD', 'HD+']);
+        expect((globo.variants as Array<{ label: string }>).map(x => x.label)).toEqual(['Full HD', 'HD+', 'HD']);
         expect(r.channels.find(c => c.name === 'BAND HDTV')!.variants).toHaveLength(3);
         // keepSeparate and a lone channel in another group stay as the provider sent them
         expect(r.channels.filter(c => c.name === 'Sportynet' || c.name === 'Sportynet+').map(c => c.id)).toEqual(['7', '8']);
         expect(r.channels.find(c => c.id === '9')!.name).toBe('GLOBO SP HD');
         expect(r.report.mergedChannels).toBe(2);
+    });
+
+    it('puts the best quality first, so Watch live opens it', () => {
+        const names = ['Canal SD', 'Canal HD', 'Canal', 'Canal HD+', 'Canal FHD', 'Canal UHD', 'Canal 4K', 'Canal ( Alter )', 'Canal H265'];
+        const list = names.map((n, i) => v(String(i + 1), n, 'A'));
+        const [canal] = applyCuration(list, ['A'], profile({ mergeVariants: true }), opts).channels;
+        expect((canal.variants as Array<{ label: string }>).map(x => x.label)).toEqual(['4K', 'UHD', 'FHD', 'H265', 'HD+', 'HD', 'Default', 'ALT', 'SD']);
+    });
+
+    it('keeps the order of a channel merged by hand', () => {
+        const list = [v('1', 'Canal HD', 'A'), v('2', 'Canal UHD', 'A')];
+        const p = profile({ channels: [{ name: 'Canal', sources: [{ match: 'Canal HD' }, { match: 'Canal UHD' }] }] });
+        const [canal] = applyCuration(list, ['A'], p, opts).channels;
+        expect((canal.variants as Array<{ url: string }>).map(x => x.url)).toEqual(['http://p/1', 'http://p/2']);
     });
 
     it('gives two merges with the same name different ids', () => {

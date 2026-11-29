@@ -87,7 +87,7 @@
   "path": "/<m3u>/stream/tv/m3b2f72826_5cc23410ff94.json",
   "status": 200,
   "type": "application/json; charset=utf-8",
-  "body": "{\"streams\":[{\"url\":\"http://127.0.0.1:47391/live/globo.m3u8\",\"name\":\"Globo HD\",\"description\":\"Live\",\"title\":\"Globo HD - Live\",\"behaviorHints\":{\"notWebReady\":true}}]}"
+  "body": "{\"streams\":[{\"url\":\"http://127.0.0.1:47391/live/globo.m3u8\",\"name\":\"Globo HD\",\"description\":\"Live\",\"behaviorHints\":{\"notWebReady\":true}}]}"
  },
  {
   "path": "/<m3u>/meta/tv/m3b2f72826_b9dbb69e1272.json",
@@ -99,7 +99,7 @@
   "path": "/<m3u>/stream/tv/m3b2f72826_b9dbb69e1272.json",
   "status": 200,
   "type": "application/json; charset=utf-8",
-  "body": "{\"streams\":[{\"url\":\"http://127.0.0.1:47391/live/espn.m3u8\",\"name\":\"ESPN Brasil\",\"description\":\"Live\",\"title\":\"ESPN Brasil - Live\",\"behaviorHints\":{\"notWebReady\":true,\"proxyHeaders\":{\"request\":{\"User-Agent\":\"TiviMate/5\"}}}}]}"
+  "body": "{\"streams\":[{\"url\":\"http://127.0.0.1:47391/live/espn.m3u8\",\"name\":\"ESPN Brasil\",\"description\":\"Live\",\"behaviorHints\":{\"notWebReady\":true,\"proxyHeaders\":{\"request\":{\"User-Agent\":\"TiviMate/5\"}}}}]}"
  },
  {
   "path": "/<m3u>/meta/tv/m3b2f72826_d51773c7e3b8.json",
@@ -111,7 +111,7 @@
   "path": "/<m3u>/stream/tv/m3b2f72826_d51773c7e3b8.json",
   "status": 200,
   "type": "application/json; charset=utf-8",
-  "body": "{\"streams\":[{\"url\":\"http://127.0.0.1:47391/live/sportv2.m3u8\",\"name\":\"SporTV 2\",\"description\":\"Live\",\"title\":\"SporTV 2 - Live\",\"behaviorHints\":{\"notWebReady\":true}}]}"
+  "body": "{\"streams\":[{\"url\":\"http://127.0.0.1:47391/live/sportv2.m3u8\",\"name\":\"SporTV 2\",\"description\":\"Live\",\"behaviorHints\":{\"notWebReady\":true}}]}"
  },
  {
   "path": "/<m3u>/meta/tv/m3b2f72826_1bdfa2d676da.json",
@@ -123,7 +123,7 @@
   "path": "/<m3u>/stream/tv/m3b2f72826_1bdfa2d676da.json",
   "status": 200,
   "type": "application/json; charset=utf-8",
-  "body": "{\"streams\":[{\"url\":\"http://127.0.0.1:47391/live/sportv2hd.m3u8\",\"name\":\"SporTV 2 HD\",\"description\":\"Live\",\"title\":\"SporTV 2 HD - Live\",\"behaviorHints\":{\"notWebReady\":true}}]}"
+  "body": "{\"streams\":[{\"url\":\"http://127.0.0.1:47391/live/sportv2hd.m3u8\",\"name\":\"SporTV 2 HD\",\"description\":\"Live\",\"behaviorHints\":{\"notWebReady\":true}}]}"
  },
  {
   "path": "/<m3u>/meta/tv/m3b2f72826_1d7c1ae23872.json",
@@ -135,7 +135,7 @@
   "path": "/<m3u>/stream/tv/m3b2f72826_1d7c1ae23872.json",
   "status": 200,
   "type": "application/json; charset=utf-8",
-  "body": "{\"streams\":[{\"url\":\"http://127.0.0.1:47391/live/x.m3u8\",\"name\":\"Hidden\",\"description\":\"Live\",\"title\":\"Hidden - Live\",\"behaviorHints\":{\"notWebReady\":true}}]}"
+  "body": "{\"streams\":[{\"url\":\"http://127.0.0.1:47391/live/x.m3u8\",\"name\":\"Hidden\",\"description\":\"Live\",\"behaviorHints\":{\"notWebReady\":true}}]}"
  },
  {
   "path": "/<m3u-square>/manifest.json",
@@ -189,7 +189,7 @@
   "path": "/<m3u-square>/stream/tv/m39745d4a1_5cc23410ff94.json",
   "status": 200,
   "type": "application/json; charset=utf-8",
-  "body": "{\"streams\":[{\"url\":\"http://127.0.0.1:47391/live/globo.m3u8\",\"name\":\"Globo HD\",\"description\":\"Live\",\"title\":\"Globo HD - Live\",\"behaviorHints\":{\"notWebReady\":true}}]}"
+  "body": "{\"streams\":[{\"url\":\"http://127.0.0.1:47391/live/globo.m3u8\",\"name\":\"Globo HD\",\"description\":\"Live\",\"behaviorHints\":{\"notWebReady\":true}}]}"
  },
  {
   "path": "/<m3u-square>/meta/tv/m39745d4a1_b9dbb69e1272.json",
@@ -201,7 +201,7 @@
   "path": "/<m3u-square>/stream/tv/m39745d4a1_b9dbb69e1272.json",
   "status": 200,
   "type": "application/json; charset=utf-8",
-  "body": "{\"streams\":[{\"url\":\"http://127.0.0.1:47391/live/espn.m3u8\",\"name\":\"ESPN Brasil\",\"description\":\"Live\",\"title\":\"ESPN Brasil - Live\",\"behaviorHints\":{\"notWebReady\":true,\"proxyHeaders\":{\"request\":{\"User-Agent\":\"TiviMate/5\"}}}}]}"
+  "body": "{\"streams\":[{\"url\":\"http://127.0.0.1:47391/live/espn.m3u8\",\"name\":\"ESPN Brasil\",\"description\":\"Live\",\"behaviorHints\":{\"notWebReady\":true,\"proxyHeaders\":{\"request\":{\"User-Agent\":\"TiviMate/5\"}}}}]}"
  },
  {
   "path": "/<m3u-square>/meta/tv/m39745d4a1_d51773c7e3b8.json",
@@ -213,7 +213,7 @@
   "path": "/<m3u-square>/stream/tv/m39745d4a1_d51773c7e3b8.json",
   "status": 200,
   "type": "application/json; charset=utf-8",
-  "body": "{\"streams\":[{\"url\":\"http://127.0.0.1:47391/live/sportv2.m3u8\",\"name\":\"SporTV 2\",\"description\":\"Live\",\"title\":\"SporTV 2 - Live\",\"behaviorHints\":{\"notWebReady\":true}}]}"
+  "body": "{\"streams\":[{\"url\":\"http://127.0.0.1:47391/live/sportv2.m3u8\",\"name\":\"SporTV 2\",\"description\":\"Live\",\"behaviorHints\":{\"notWebReady\":true}}]}"
  },
  {
   "path": "/<m3u-square>/meta/tv/m39745d4a1_1bdfa2d676da.json",
@@ -225,7 +225,7 @@
   "path": "/<m3u-square>/stream/tv/m39745d4a1_1bdfa2d676da.json",
   "status": 200,
   "type": "application/json; charset=utf-8",
-  "body": "{\"streams\":[{\"url\":\"http://127.0.0.1:47391/live/sportv2hd.m3u8\",\"name\":\"SporTV 2 HD\",\"description\":\"Live\",\"title\":\"SporTV 2 HD - Live\",\"behaviorHints\":{\"notWebReady\":true}}]}"
+  "body": "{\"streams\":[{\"url\":\"http://127.0.0.1:47391/live/sportv2hd.m3u8\",\"name\":\"SporTV 2 HD\",\"description\":\"Live\",\"behaviorHints\":{\"notWebReady\":true}}]}"
  },
  {
   "path": "/<m3u-square>/meta/tv/m39745d4a1_1d7c1ae23872.json",
@@ -237,7 +237,7 @@
   "path": "/<m3u-square>/stream/tv/m39745d4a1_1d7c1ae23872.json",
   "status": 200,
   "type": "application/json; charset=utf-8",
-  "body": "{\"streams\":[{\"url\":\"http://127.0.0.1:47391/live/x.m3u8\",\"name\":\"Hidden\",\"description\":\"Live\",\"title\":\"Hidden - Live\",\"behaviorHints\":{\"notWebReady\":true}}]}"
+  "body": "{\"streams\":[{\"url\":\"http://127.0.0.1:47391/live/x.m3u8\",\"name\":\"Hidden\",\"description\":\"Live\",\"behaviorHints\":{\"notWebReady\":true}}]}"
  },
  {
   "path": "/<xtream>/manifest.json",
@@ -285,7 +285,7 @@
   "path": "/<xtream>/stream/tv/xc69543e3e_101.json",
   "status": 200,
   "type": "application/json; charset=utf-8",
-  "body": "{\"streams\":[{\"url\":\"http://127.0.0.1:47391/live/user/secret/101.m3u8\",\"name\":\"Globo HD\",\"description\":\"Live\",\"title\":\"Globo HD - Live\",\"behaviorHints\":{\"notWebReady\":true}}]}"
+  "body": "{\"streams\":[{\"url\":\"http://127.0.0.1:47391/live/user/secret/101.m3u8\",\"name\":\"Globo HD\",\"description\":\"Live\",\"behaviorHints\":{\"notWebReady\":true}}]}"
  },
  {
   "path": "/<xtream>/meta/tv/xc69543e3e_102.json",
@@ -297,7 +297,7 @@
   "path": "/<xtream>/stream/tv/xc69543e3e_102.json",
   "status": 200,
   "type": "application/json; charset=utf-8",
-  "body": "{\"streams\":[{\"url\":\"http://127.0.0.1:47391/live/user/secret/102.m3u8\",\"name\":\"Globo HD+\",\"description\":\"Live\",\"title\":\"Globo HD+ - Live\",\"behaviorHints\":{\"notWebReady\":true}}]}"
+  "body": "{\"streams\":[{\"url\":\"http://127.0.0.1:47391/live/user/secret/102.m3u8\",\"name\":\"Globo HD+\",\"description\":\"Live\",\"behaviorHints\":{\"notWebReady\":true}}]}"
  },
  {
   "path": "/<xtream>/meta/tv/xc69543e3e_103.json",
@@ -309,7 +309,7 @@
   "path": "/<xtream>/stream/tv/xc69543e3e_103.json",
   "status": 200,
   "type": "application/json; charset=utf-8",
-  "body": "{\"streams\":[{\"url\":\"http://127.0.0.1:47391/live/user/secret/103.m3u8\",\"name\":\"GloboNews\",\"description\":\"Live\",\"title\":\"GloboNews - Live\",\"behaviorHints\":{\"notWebReady\":true}}]}"
+  "body": "{\"streams\":[{\"url\":\"http://127.0.0.1:47391/live/user/secret/103.m3u8\",\"name\":\"GloboNews\",\"description\":\"Live\",\"behaviorHints\":{\"notWebReady\":true}}]}"
  },
  {
   "path": "/<m3u-native>/manifest.json",
@@ -363,7 +363,7 @@
   "path": "/<m3u-native>/stream/tv/m3b2f72826_5cc23410ff94.json",
   "status": 200,
   "type": "application/json; charset=utf-8",
-  "body": "{\"streams\":[{\"url\":\"http://127.0.0.1:47391/live/globo.m3u8\",\"name\":\"Globo HD\",\"description\":\"Live\",\"title\":\"Globo HD - Live\",\"behaviorHints\":{\"notWebReady\":true}}]}"
+  "body": "{\"streams\":[{\"url\":\"http://127.0.0.1:47391/live/globo.m3u8\",\"name\":\"Globo HD\",\"description\":\"Live\",\"behaviorHints\":{\"notWebReady\":true}}]}"
  },
  {
   "path": "/<m3u-native>/meta/tv/m3b2f72826_b9dbb69e1272.json",
@@ -375,7 +375,7 @@
   "path": "/<m3u-native>/stream/tv/m3b2f72826_b9dbb69e1272.json",
   "status": 200,
   "type": "application/json; charset=utf-8",
-  "body": "{\"streams\":[{\"url\":\"http://127.0.0.1:47391/live/espn.m3u8\",\"name\":\"ESPN Brasil\",\"description\":\"Live\",\"title\":\"ESPN Brasil - Live\",\"behaviorHints\":{\"notWebReady\":true,\"proxyHeaders\":{\"request\":{\"User-Agent\":\"TiviMate/5\"}}}}]}"
+  "body": "{\"streams\":[{\"url\":\"http://127.0.0.1:47391/live/espn.m3u8\",\"name\":\"ESPN Brasil\",\"description\":\"Live\",\"behaviorHints\":{\"notWebReady\":true,\"proxyHeaders\":{\"request\":{\"User-Agent\":\"TiviMate/5\"}}}}]}"
  },
  {
   "path": "/<m3u-native>/meta/tv/m3b2f72826_d51773c7e3b8.json",
@@ -387,7 +387,7 @@
   "path": "/<m3u-native>/stream/tv/m3b2f72826_d51773c7e3b8.json",
   "status": 200,
   "type": "application/json; charset=utf-8",
-  "body": "{\"streams\":[{\"url\":\"http://127.0.0.1:47391/live/sportv2.m3u8\",\"name\":\"SporTV 2\",\"description\":\"Live\",\"title\":\"SporTV 2 - Live\",\"behaviorHints\":{\"notWebReady\":true}}]}"
+  "body": "{\"streams\":[{\"url\":\"http://127.0.0.1:47391/live/sportv2.m3u8\",\"name\":\"SporTV 2\",\"description\":\"Live\",\"behaviorHints\":{\"notWebReady\":true}}]}"
  },
  {
   "path": "/<m3u-native>/meta/tv/m3b2f72826_1bdfa2d676da.json",
@@ -399,7 +399,7 @@
   "path": "/<m3u-native>/stream/tv/m3b2f72826_1bdfa2d676da.json",
   "status": 200,
   "type": "application/json; charset=utf-8",
-  "body": "{\"streams\":[{\"url\":\"http://127.0.0.1:47391/live/sportv2hd.m3u8\",\"name\":\"SporTV 2 HD\",\"description\":\"Live\",\"title\":\"SporTV 2 HD - Live\",\"behaviorHints\":{\"notWebReady\":true}}]}"
+  "body": "{\"streams\":[{\"url\":\"http://127.0.0.1:47391/live/sportv2hd.m3u8\",\"name\":\"SporTV 2 HD\",\"description\":\"Live\",\"behaviorHints\":{\"notWebReady\":true}}]}"
  },
  {
   "path": "/<m3u-native>/meta/tv/m3b2f72826_1d7c1ae23872.json",
@@ -411,7 +411,7 @@
   "path": "/<m3u-native>/stream/tv/m3b2f72826_1d7c1ae23872.json",
   "status": 200,
   "type": "application/json; charset=utf-8",
-  "body": "{\"streams\":[{\"url\":\"http://127.0.0.1:47391/live/x.m3u8\",\"name\":\"Hidden\",\"description\":\"Live\",\"title\":\"Hidden - Live\",\"behaviorHints\":{\"notWebReady\":true}}]}"
+  "body": "{\"streams\":[{\"url\":\"http://127.0.0.1:47391/live/x.m3u8\",\"name\":\"Hidden\",\"description\":\"Live\",\"behaviorHints\":{\"notWebReady\":true}}]}"
  },
  {
   "path": "/<m3u-native>/catalog/tv/iptv_channels/date=2026-11-28.json",

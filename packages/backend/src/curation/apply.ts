@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import { ChannelRule, Profile, VariantToken, normalizeName, splitVariant } from './schema';
+import { ChannelRule, Profile, VARIANT_ORDER, VariantToken, normalizeName, splitVariant } from './schema';
 
 /** A provider channel as the providers build it (only the fields curation reads or writes). */
 export interface Channel {
@@ -213,7 +213,10 @@ export function applyCuration(
             name,
             category: set.slot.category,
             id: mergeId(name, key),
-            members: set.members.map((m, order) => ({ c: m.c, label: profile.variantLabels[m.token] ?? (m.token === 'NONE' ? 'Default' : m.token), order })),
+            // Best quality first; the provider's order breaks ties
+            members: [...set.members]
+                .sort((a, b) => VARIANT_ORDER.indexOf(a.token) - VARIANT_ORDER.indexOf(b.token))
+                .map((m, order) => ({ c: m.c, label: profile.variantLabels[m.token] ?? (m.token === 'NONE' ? 'Default' : m.token), order })),
         };
     }
 

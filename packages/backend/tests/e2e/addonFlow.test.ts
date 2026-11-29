@@ -428,13 +428,13 @@ describe('live TV details for Stremio, end to end', () => {
         expect(meta.logo).toBe('https://example.com/globo.png');
     });
 
-    it('labels each stream with name and description and keeps the old title', async () => {
+    // stremio-core drops a stream that has both `title` and `description`
+    it('labels each stream with name and description only', async () => {
         const t = token({ provider: 'xtream', xtreamUrl: base, xtreamUsername: 'user', xtreamPassword: 'secret' });
         const [globo] = await metas(t);
-        const list = await streams(t, globo.id) as Array<Stream & { name: string; description: string; title: string }>;
-        expect(list.map(s => [s.name, s.description, s.title])).toEqual([
-            ['Globo HD', 'Live', 'Globo HD - Live'],
-        ]);
+        const list = await streams(t, globo.id) as Array<Stream & { name: string; description: string }>;
+        expect(list.map(s => [s.name, s.description])).toEqual([['Globo HD', 'Live']]);
+        for (const s of list) expect(s).not.toHaveProperty('title');
     });
 
     it('leaves the NOW and UPCOMING text out when the native guide is on', async () => {
