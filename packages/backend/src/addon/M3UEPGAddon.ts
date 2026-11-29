@@ -10,6 +10,7 @@ import * as m3uProvider from '../providers/m3uProvider';
 import { SourceReport, computeStats, formatCount } from './sourceReport';
 import { applyCuration, CuratedList } from '../curation/apply';
 import { loadProfile, logoVersion } from '../curation/store';
+import { extraProgrammes, loadExtraGuides } from '../curation/guides';
 import { Profile, isProfileName } from '../curation/schema';
 
 const CACHE_ENABLED = env.CACHE_ENABLED;
@@ -309,9 +310,42 @@ export class M3UEPGAddon {
     }
 
     async ensureEpgLoaded() {
+        await this.loadProfileGuides();
         if (this.epgData && Object.keys(this.epgData).length > 0) return;
         if (!CACHE_ENABLED) return;
         await this.loadEpgFromCache();
+    }
+
+    /** Guide URLs of this install's profile; empty without a profile. */
+    private profileGuides(): string[] {
+        if (!this.curationName) return [];
+        return loadProfile(this.curationName)?.guides ?? [];
+    }
+
+    get guideDays(): number | undefined {
+        return this.nativeEpg ? env.EPG_NATIVE_DAYS : undefined;
+    }
+
+    /** Downloads the profile's extra guides the first time; later calls refresh them in the background. */
+    async loadProfileGuides() {
+        const urls = this.profileGuides();
+        if (urls.length) await loadExtraGuides(urls, this.guideDays);
+    }
+
+    /**
+     * Programmes of a channel: its guide id in the provider guide. A channel whose
+     * profile rule sets `guide` also reads the profile's guides, then falls back to
+     * the id the provider sent, so a wrong `guide` never costs the provider guide.
+     */
+    programmesOf(item: any): any[] | undefined {
+        const epgId: string | undefined = item?.attributes?.['tvg-id'] || item?.attributes?.['tvg-name'];
+        const own = epgId ? this.epgData[epgId] : undefined;
+        if (!item?.profileGuide || (Array.isArray(own) && own.length > 0)) return own;
+        const urls = this.profileGuides();
+        const extra = epgId && urls.length ? extraProgrammes(urls, this.guideDays, epgId) : undefined;
+        if (extra) return extra;
+        const fallback = item.providerGuideId ? this.epgData[item.providerGuideId] : undefined;
+        return Array.isArray(fallback) && fallback.length > 0 ? fallback : own;
     }
 
     buildGenresInManifest() {
@@ -542,7 +576,7 @@ export class M3UEPGAddon {
 
     getProgrammeVideos(item: any, from = -Infinity, to = Infinity) {
         const epgId = item.attributes?.['tvg-id'] || item.attributes?.['tvg-name'];
-        const programmes = epgId ? this.epgData[epgId] : undefined;
+        const programmes = this.programmesOf(item);
         if (!programmes) return [];
         const offsetMs = (this.config.epgOffsetHours as number) * 3600000;
         const videos: any[] = [];
@@ -629,8 +663,10 @@ export class M3UEPGAddon {
         const item = this.findChannel(id);
         if (!item) return null;
         const epgId = item.attributes?.['tvg-id'] || item.attributes?.['tvg-name'];
-        const current = getCurrentProgram(this.epgData, epgId, this.config.epgOffsetHours as number);
-        const upcoming = getUpcomingPrograms(this.epgData, epgId, 3, this.config.epgOffsetHours as number);
+        const programmes = this.programmesOf(item);
+        const guide = epgId && programmes ? { [epgId]: programmes } : this.epgData;
+        const current = getCurrentProgram(guide, epgId, this.config.epgOffsetHours as number);
+        const upcoming = getUpcomingPrograms(guide, epgId, 3, this.config.epgOffsetHours as number);
         let description = `📺 CHANNEL: ${item.name}`;
         // With the native guide the client shows the schedule in the viewer's time zone;
         // the text below would repeat it in the server's.

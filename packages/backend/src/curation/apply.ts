@@ -83,7 +83,8 @@ function baseDisplayName(name: string, base: string): string {
  *
  * Genres come out as the profile's categories in the order written, then the
  * provider groups left as they are, in the provider's order. Channels follow the
- * genre order, keeping the provider order inside each genre.
+ * genre order. Inside a genre, channels with a rule come first in the order the
+ * rules are written, and the others keep the provider order.
  *
  * A channel rule with several sources, and each set of quality variants when
  * mergeVariants is on, becomes one channel with a stable id derived from its
@@ -107,6 +108,7 @@ export function applyCuration(
         }
     }
     const ruleBySource = new Map<string, { rule: ChannelRule; index: number }>();
+    const ruleIndex = new Map<ChannelRule, number>(profile.channels.map((r, i) => [r, i]));
     for (const rule of profile.channels) {
         rule.sources.forEach((s, index) => {
             const key = normalizeName(s.match);
@@ -119,8 +121,9 @@ export function applyCuration(
     let renamed = 0;
 
     // Slots keep the provider position of each output channel; a merge sits where its first source was
-    interface Slot { pos: number; category: string; channel?: Channel; merge?: Merge }
-    interface Merge { name: string; category: string; logo?: string; id: string; members: Array<{ c: Channel; label: string; order: number }> }
+    // `rule` is the index of the channel rule, so curated channels keep the order the profile writes
+    interface Slot { pos: number; category: string; rule?: number; channel?: Channel; merge?: Merge }
+    interface Merge { name: string; category: string; logo?: string; guide?: string; id: string; members: Array<{ c: Channel; label: string; order: number }> }
     const slots: Slot[] = [];
     const ruleMerges = new Map<ChannelRule, Merge>();
     const autoMerges = new Map<string, { slot: Slot; members: Array<{ c: Channel; token: VariantToken; base: string }> }>();
@@ -162,9 +165,9 @@ export function applyCuration(
         if (hit && hit.rule.sources.length > 1) {
             let merge = ruleMerges.get(hit.rule);
             if (!merge) {
-                merge = { name: hit.rule.name, category, logo: hit.rule.logo, id: mergeId(hit.rule.name, `rule:${hit.rule.name}`), members: [] };
+                merge = { name: hit.rule.name, category, logo: hit.rule.logo, guide: hit.rule.guide, id: mergeId(hit.rule.name, `rule:${hit.rule.name}`), members: [] };
                 ruleMerges.set(hit.rule, merge);
-                slots.push({ pos, category, merge });
+                slots.push({ pos, category, rule: ruleIndex.get(hit.rule), merge });
             }
             merge.members.push({ c, label: hit.rule.sources[hit.index].label ?? '', order: hit.index });
             return;
@@ -175,12 +178,18 @@ export function applyCuration(
             const logo = resolveLogo(rule.logo);
             if (rule.name !== c.name) renamed++;
             slots.push({
-                pos, category, channel: {
+                pos, category, rule: ruleIndex.get(rule), channel: {
                     ...c,
                     name: rule.name,
                     category,
                     ...(logo ? { logo, curatedLogo: true } : {}),
-                    attributes: { ...c.attributes, 'group-title': category, ...(logo ? { 'tvg-logo': logo } : {}) },
+                    ...(rule.guide ? { profileGuide: true, providerGuideId: c.attributes?.['tvg-id'] } : {}),
+                    attributes: {
+                        ...c.attributes,
+                        'group-title': category,
+                        ...(logo ? { 'tvg-logo': logo } : {}),
+                        ...(rule.guide ? { 'tvg-id': rule.guide } : {}),
+                    },
                 },
             });
             return;
@@ -223,10 +232,10 @@ export function applyCuration(
     const merges: string[] = [];
     let mergedChannels = 0;
     let mergedSources = 0;
-    const out: Array<{ pos: number; c: Channel }> = [];
+    const out: Array<{ pos: number; rule?: number; c: Channel }> = [];
     for (const slot of slots) {
         if (slot.channel) {
-            out.push({ pos: slot.pos, c: slot.channel });
+            out.push({ pos: slot.pos, rule: slot.rule, c: slot.channel });
             continue;
         }
         const m = slot.merge!;
@@ -244,12 +253,14 @@ export function applyCuration(
         }
         const lead = members[0].c;
         const logo = resolveLogo(m.logo) ?? members.map(x => x.c.attributes?.['tvg-logo'] || x.c.logo).find(Boolean);
-        const tvgId = members.map(x => x.c.attributes?.['tvg-id']).find(Boolean);
+        const providerTvgId = members.map(x => x.c.attributes?.['tvg-id']).find(Boolean);
+        const tvgId = m.guide ?? providerTvgId;
         mergedChannels++;
         mergedSources += members.length;
         if (merges.length < MAX_MERGE_LINES) merges.push(`${m.name}: ${members.map(x => x.c.name).join(', ')}`);
         out.push({
             pos: slot.pos,
+            rule: slot.rule,
             c: {
                 id: m.id,
                 name: m.name,
@@ -260,6 +271,7 @@ export function applyCuration(
                 variants,
                 ...(logo ? { logo } : {}),
                 ...(m.logo && logo ? { curatedLogo: true } : {}),
+                ...(m.guide ? { profileGuide: true, providerGuideId: providerTvgId } : {}),
                 attributes: {
                     ...lead.attributes,
                     'group-title': m.category,
@@ -281,8 +293,10 @@ export function applyCuration(
 
     const rank = new Map(genres.map((g, i) => [g, i]));
     const rankOf = (c: Channel) => rank.get(c.category as string) ?? genres.length;
+    // Inside a genre: channels with a rule first, in the profile's order, then the rest in the provider's
+    const ruleOrder = (x: { rule?: number }) => x.rule ?? Number.MAX_SAFE_INTEGER;
     const ordered = out
-        .sort((a, b) => (rankOf(a.c) - rankOf(b.c)) || a.pos - b.pos)
+        .sort((a, b) => (rankOf(a.c) - rankOf(b.c)) || (ruleOrder(a) - ruleOrder(b)) || a.pos - b.pos)
         .map(x => x.c);
 
     const unmatched: string[] = [];
