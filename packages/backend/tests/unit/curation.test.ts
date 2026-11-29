@@ -34,7 +34,7 @@ describe('parseProfile', () => {
     it('fills defaults for an empty object', () => {
         expect(profile({})).toEqual({
             categories: [], otherGroups: 'keep', hideGroups: [], hideChannels: [], channels: [],
-            mergeVariants: false, variantLabels: {}, keepSeparate: [],
+            mergeVariants: false, variantLabels: {}, keepSeparate: [], guides: [],
         });
     });
 
@@ -223,5 +223,61 @@ describe('merged channels', () => {
     it('rejects a label for a marker that does not exist', () => {
         const r = parseProfile({ variantLabels: { ULTRA: 'x' } });
         expect('errors' in r && r.errors[0]).toContain('variantLabels.ULTRA is not a marker');
+    });
+});
+
+describe('profile order and extra guides', () => {
+    const opts = { idPrefix: 'abc12345', logoUrl: (f: string) => `https://host/logos/${f}` };
+    const v = (id: string, name: string, group: string, tvgId?: string): Channel =>
+        ({ id, name, category: group, url: `http://p/${id}`, attributes: { 'group-title': group, ...(tvgId ? { 'tvg-id': tvgId } : {}) } });
+    // Provider order puts the event channels before the league channels
+    const LIST: Channel[] = [
+        v('1', 'Prime Video', 'VIVO'),
+        v('2', 'HBO MAX HD', 'PPV'),
+        v('3', 'SporTV HD', 'SPORTV', 'SporTV HD'),
+        v('4', 'PREMIERE 2 HD', 'PREMIERE'),
+        v('5', 'PREMIERE 2 UHD', 'PREMIERE'),
+        v('6', 'Canal sem regra', 'PPV'),
+    ];
+    const GROUPS = ['VIVO', 'PPV', 'SPORTV', 'PREMIERE'];
+
+    it('lists channels with a rule in the order the profile writes them, then the rest in provider order', () => {
+        const p = profile({
+            categories: [{ name: 'Futebol', groups: ['PPV'] }],
+            channels: [
+                { name: 'Premiere 2', category: 'Futebol', sources: [{ match: 'PREMIERE 2 UHD' }, { match: 'PREMIERE 2 HD' }] },
+                { name: 'SporTV', category: 'Futebol', sources: [{ match: 'SporTV HD' }] },
+                { name: 'HBO Max', category: 'Futebol', sources: [{ match: 'HBO MAX HD' }] },
+                { name: 'Prime Video', category: 'Futebol', sources: [{ match: 'Prime Video' }] },
+            ],
+        });
+        const r = applyCuration(LIST, GROUPS, p, opts);
+        expect(r.channels.map(c => c.name)).toEqual(['Premiere 2', 'SporTV', 'HBO Max', 'Prime Video', 'Canal sem regra']);
+    });
+
+    it('points a channel at another guide id, alone or merged, and keeps the provider id otherwise', () => {
+        const p = profile({
+            channels: [
+                { name: 'Premiere 2', guide: 'Premiere.2.br', sources: [{ match: 'PREMIERE 2 UHD' }, { match: 'PREMIERE 2 HD' }] },
+                { name: 'HBO Max', guide: 'HBO.Max.br', sources: [{ match: 'HBO MAX HD' }] },
+                { name: 'SporTV', sources: [{ match: 'SporTV HD' }] },
+            ],
+        });
+        const byName = new Map(applyCuration(LIST, GROUPS, p, opts).channels.map(c => [c.name, c]));
+        expect(byName.get('Premiere 2')!.attributes!['tvg-id']).toBe('Premiere.2.br');
+        expect(byName.get('HBO Max')!.attributes!['tvg-id']).toBe('HBO.Max.br');
+        expect(byName.get('SporTV')!.attributes!['tvg-id']).toBe('SporTV HD');
+    });
+
+    it('accepts up to three guide URLs and refuses anything else', () => {
+        expect(profile({ guides: ['https://epg.example/br.xml.gz'], channels: [{ name: 'A', guide: 'A.br', sources: [{ match: 'A' }] }] }))
+            .toMatchObject({ guides: ['https://epg.example/br.xml.gz'], channels: [{ guide: 'A.br' }] });
+        const r = parseProfile({ guides: ['file:///etc/passwd', 'https://a/1', 'https://a/2', 'https://a/3'] });
+        expect('errors' in r && r.errors).toEqual([
+            'guides[0] must be an http(s) URL.',
+            'guides has 4 URLs; the limit is 3.',
+        ]);
+        const bad = parseProfile({ guides: 'https://a/1', channels: [{ name: 'A', guide: '', sources: [{ match: 'A' }] }] });
+        expect('errors' in bad && bad.errors).toEqual(['channels[0].guide must be a non-empty text.', 'guides must be a list.']);
     });
 });

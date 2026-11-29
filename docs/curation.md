@@ -62,7 +62,7 @@ The editor writes it, and you can also edit it by hand.
   "hideGroups": ["ADULT"],
   "hideChannels": ["Test Channel"],
   "channels": [
-    { "name": "Channel One", "category": "News", "logo": "channel-one.png", "sources": [{ "match": "CHANNEL ONE HD" }] },
+    { "name": "Channel One", "category": "News", "logo": "channel-one.png", "guide": "ChannelOne.us", "sources": [{ "match": "CHANNEL ONE HD" }] },
     { "name": "Sports One", "sources": [
       { "match": "SPORTS ONE UHD", "label": "Full HD (HEVC)" },
       { "match": "SPORTS ONE HD", "label": "HD" }
@@ -70,7 +70,8 @@ The editor writes it, and you can also edit it by hand.
   ],
   "mergeVariants": true,
   "variantLabels": { "UHD": "Full HD", "HD+": "HD backup" },
-  "keepSeparate": ["Sportynet+"]
+  "keepSeparate": ["Sportynet+"],
+  "guides": ["https://epg.example.com/guide.xml.gz"]
 }
 ```
 
@@ -79,13 +80,14 @@ The editor writes it, and you can also edit it by hand.
 | `categories` | Categories in the order Stremio shows them, each with the provider groups it takes. A group belongs to the first category that lists it. |
 | `otherGroups` | `keep` shows the remaining provider groups after the categories, in the provider's order; `hide` hides them. |
 | `hideGroups`, `hideChannels` | Provider groups and channel names to leave out. |
-| `channels` | Per-channel changes. `sources[].match` is the provider's channel name; `name`, `category` and `logo` replace what the provider sends. `logo` is a file in the profile's `logos/` folder or an `http(s)` URL. With two or more sources, they become one channel whose streams are the sources in that order, each shown with its `label`. |
+| `channels` | Per-channel changes. `sources[].match` is the provider's channel name; `name`, `category` and `logo` replace what the provider sends. `logo` is a file in the profile's `logos/` folder or an `http(s)` URL. With two or more sources, they become one channel whose streams are the sources in that order, each shown with its `label`. Inside a category, channels with a rule come first, in the order the rules are written; the rest follow in the provider's order. `guide` is the channel id to read the guide from, in the provider guide or in `guides`, for a channel the provider sends without a guide id or with the wrong one. |
 | `mergeVariants` | Folds channels of one group whose names differ only by a quality marker at the end (`4K`, `UHD`, `FHD`, `HD+`, `HD`, `SD`, `H265`, `( Alter )` or a trailing `+`) into one channel. Its streams go best first, because Stremio's **Watch live** opens the first one: `4K`, `UHD`, `FHD`, `H265`, `HD+`, `HD`, no marker, `( Alter )` or `+`, `SD`. A channel merged by hand keeps the order of its `sources`. |
 | `variantLabels` | Stream label per marker (`4K`, `UHD`, `FHD`, `HD+`, `HD`, `SD`, `H265`, `ALT`, `NONE`); the marker itself otherwise. Markers often lie: measure the streams and label by what they are. |
 | `keepSeparate` | Provider channel names the automatic merge leaves alone, for channels that only look like variants. |
+| `guides` | Up to 3 extra XMLTV guides (`http(s)` URLs). A channel reads the provider guide first and these after it, in this order. Each URL downloads once for every install of the profile and refreshes on the same interval as the provider guide (`EPG_UPDATE_INTERVAL_MS`); a failed download keeps the last good copy and retries after 5 minutes. `check.json` lists each guide with its channel count or its error, and `curation.channelsWithGuide`. |
 
 Names match without case, accents or extra spaces: `"band hdtv"` matches `BAND HDTV`. There are no
-regular expressions. Limits: 256 KB per file, 2,000 entries, 200 KB per logo, 1,000 logos per profile.
+regular expressions. Limits: 256 KB per file, 2,000 entries, 3 guides, 200 KB per logo, 1,000 logos per profile.
 
 A file that stops parsing keeps the last good version in memory; the server log and the install's
 `check.json` (`curation.error`) say why. `check.json` also lists the merges it made and the rules that match nothing in the

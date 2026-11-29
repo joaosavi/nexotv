@@ -58,8 +58,43 @@ function provider(req: http.IncomingMessage, res: http.ServerResponse) {
             '#EXTINF:-1 group-title="Abertos",GLOBO SP UHD', `${base}/live/globo4k.m3u8`,
         ].join('\n'));
     }
+    if (req.url?.startsWith('/guided.m3u')) {
+        res.writeHead(200, { 'Content-Type': 'audio/x-mpegurl' });
+        return res.end([
+            '#EXTM3U',
+            '#EXTINF:-1 group-title="Esportes",Prime Video', `${base}/live/prime.m3u8`,
+            '#EXTINF:-1 tvg-id="globo.own" group-title="Abertos",GLOBO SP HD', `${base}/live/globo.m3u8`,
+            '#EXTINF:-1 group-title="Abertos",BAND HDTV', `${base}/live/band.m3u8`,
+            '#EXTINF:-1 group-title="Esportes",PREMIERE 2 HD', `${base}/live/p2.m3u8`,
+            '#EXTINF:-1 group-title="Esportes",PREMIERE 2 UHD', `${base}/live/p2uhd.m3u8`,
+            '#EXTINF:-1 tvg-id="espn.x" group-title="Esportes",ESPN', `${base}/live/espn.m3u8`,
+            '#EXTINF:-1 tvg-id="sbt.own" group-title="Abertos",SBT HD', `${base}/live/sbt.m3u8`,
+        ].join('\n'));
+    }
+    if (req.url?.startsWith('/own.xml')) return xmltv(res, [['globo.own', 'Jornal Nacional'], ['sbt.own', 'Programa do Ratinho']]);
+    if (req.url?.startsWith('/extra.xml')) {
+        extraHits++;
+        return xmltv(res, [['band.extra', 'Jornal da Band'], ['premiere.extra', 'Flamengo x Palmeiras'], ['globo.own', 'Programa errado'], ['espn.x', 'Jogo de outro país']]);
+    }
+    if (req.url?.startsWith('/broken.xml')) {
+        res.writeHead(500);
+        return res.end();
+    }
     res.writeHead(404);
     res.end();
+}
+
+let extraHits = 0;
+
+/** XMLTV with one programme per channel, airing now. */
+function xmltv(res: http.ServerResponse, shows: Array<[string, string]>) {
+    const t = (ms: number) => new Date(ms).toISOString().replace(/[-:T]/g, '').slice(0, 14) + ' +0000';
+    const now = Date.now();
+    res.writeHead(200, { 'Content-Type': 'application/xml' });
+    res.end('<?xml version="1.0"?><tv>' + shows.map(([id, title]) =>
+        `<channel id="${id}"><display-name>${id}</display-name></channel>` +
+        `<programme start="${t(now - 1800000)}" stop="${t(now + 1800000)}" channel="${id}"><title>${title}</title></programme>`,
+    ).join('') + '</tv>');
 }
 
 function writeProfile(name: string, profile: unknown) {
@@ -117,9 +152,10 @@ describe('curated install', () => {
     it('serves renamed channels with the curated logo from this host', async () => {
         const metas = (await get(`/${install({ curation: 'casa' })}/catalog/tv/iptv_channels.json`)).body.metas;
         expect(metas.map((m: any) => [m.name, m.genres[0]])).toEqual([
-            ['SporTV HD', 'Esportes'], ['GLOBO SP HD', 'Abertos'], ['Band', 'Abertos'],
+            // Band has a channel rule, so it leads its genre ahead of the provider order
+            ['SporTV HD', 'Esportes'], ['Band', 'Abertos'], ['GLOBO SP HD', 'Abertos'],
         ]);
-        const band = metas[2];
+        const band = metas[1];
         expect(band.logo).toMatch(/^http:\/\/tv\.example\/curation\/casa\/logos\/band\.png\?v=\d+$/);
         expect(band.poster).toBe(band.logo);
         const meta = (await get(`/${install({ curation: 'casa' })}/meta/tv/${band.id}.json`)).body.meta;
@@ -295,5 +331,72 @@ describe('one channel with several qualities', () => {
         const metas = (await get(`/${variants()}/catalog/tv/iptv_channels.json`)).body.metas;
         expect(metas).toHaveLength(5);
         expect(metas.every((m: any) => m.id.startsWith('m3'))).toBe(true);
+    });
+});
+
+describe('profile order and extra guides', () => {
+    const guided = (extra: Record<string, unknown> = {}) =>
+        token({ provider: 'm3u', m3uUrl: `${base}/guided.m3u`, enableEpg: true, epgUrl: `${base}/own.xml`, ...extra });
+
+    beforeAll(() => {
+        writeProfile('guias', {
+            guides: [`${base}/extra.xml`, `${base}/broken.xml`],
+            categories: [{ name: 'Futebol', groups: [] }, { name: 'TV aberta', groups: [] }],
+            otherGroups: 'hide',
+            channels: [
+                { name: 'Premiere 2', category: 'Futebol', guide: 'premiere.extra', sources: [{ match: 'PREMIERE 2 UHD', label: 'Full HD' }, { match: 'PREMIERE 2 HD', label: 'HD' }] },
+                { name: 'Prime Video', category: 'Futebol', sources: [{ match: 'Prime Video' }] },
+                { name: 'ESPN', category: 'Futebol', sources: [{ match: 'ESPN' }] },
+                { name: 'Globo SP', category: 'TV aberta', sources: [{ match: 'GLOBO SP HD' }] },
+                { name: 'Band', category: 'TV aberta', guide: 'band.extra', sources: [{ match: 'BAND HDTV' }] },
+                { name: 'SBT', category: 'TV aberta', guide: 'sbt.missing', sources: [{ match: 'SBT HD' }] },
+            ],
+        });
+    });
+
+    it('lists each category in the order the profile writes the channels', async () => {
+        const metas = (await get(`/${guided({ curation: 'guias' })}/catalog/tv/iptv_channels.json`)).body.metas;
+        expect(metas.map((m: any) => [m.name, m.genres[0]])).toEqual([
+            ['Premiere 2', 'Futebol'], ['Prime Video', 'Futebol'], ['ESPN', 'Futebol'],
+            ['Globo SP', 'TV aberta'], ['Band', 'TV aberta'], ['SBT', 'TV aberta'],
+        ]);
+    });
+
+    it('fills the guide of a channel the provider guide lacks from the profile guide, and keeps the provider guide first', async () => {
+        const t = guided({ curation: 'guias' });
+        const metas = (await get(`/${t}/catalog/tv/iptv_channels.json`)).body.metas;
+        const desc = async (name: string) =>
+            (await get(`/${t}/meta/tv/${metas.find((m: any) => m.name === name).id}.json`)).body.meta.description;
+        expect(await desc('Band')).toContain('NOW: Jornal da Band');
+        expect(await desc('Premiere 2')).toContain('NOW: Flamengo x Palmeiras');
+        expect(await desc('Globo SP')).toContain('NOW: Jornal Nacional');
+        expect(await desc('Prime Video')).not.toContain('NOW:');
+    });
+
+    it('reads the profile guides only for a channel whose rule sets guide, and falls back to the provider id', async () => {
+        const t = guided({ curation: 'guias' });
+        const metas = (await get(`/${t}/catalog/tv/iptv_channels.json`)).body.metas;
+        const desc = async (name: string) =>
+            (await get(`/${t}/meta/tv/${metas.find((m: any) => m.name === name).id}.json`)).body.meta.description;
+        // espn.x exists only in the extra guide, and the ESPN rule has no guide: no borrowed schedule
+        expect(await desc('ESPN')).not.toContain('NOW:');
+        // sbt.missing is in no guide: the provider id sbt.own still answers
+        expect(await desc('SBT')).toContain('NOW: Programa do Ratinho');
+    });
+
+    it('reports each extra guide and the channels with a guide in check.json', async () => {
+        const check = (await get(`/${guided({ curation: 'guias' })}/check.json`)).body.curation;
+        expect(check.channelsWithGuide).toBe(4);
+        expect(check.guides).toEqual([
+            { host: base.replace('http://', ''), channels: 4 },
+            { host: base.replace('http://', ''), channels: 0, error: 'HTTP 500' },
+        ]);
+    });
+
+    it('downloads a guide once for every install that uses the profile', async () => {
+        const before = extraHits;
+        expect(before).toBe(1);
+        await get(`/${guided({ curation: 'guias', posterShape: 'square' })}/check.json`);
+        expect(extraHits).toBe(before);
     });
 });
