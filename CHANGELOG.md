@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.2.1](https://github.com/joaosavi/nexotv/compare/v3.2.0...v3.2.1) (2026-11-29)
+
+
+### Bug Fixes
+
+* Stremio lists the streams and Watch live opens the best quality ([#69](https://github.com/joaosavi/nexotv/issues/69)) ([a0c25c7](https://github.com/joaosavi/nexotv/commit/a0c25c734e01af03e60098a13a3b0384e33d703b))
+
 ## [3.2.0](https://github.com/joaosavi/nexotv/compare/v3.1.0...v3.2.0) (2026-11-29)
 
 
