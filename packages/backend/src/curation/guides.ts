@@ -11,12 +11,16 @@ type Programmes = Record<string, any[]>;
 interface Entry {
     data: Programmes;
     fetchedAt: number;
+    /** Last time an install asked for this guide; unused guides leave memory. */
+    usedAt: number;
     pending: Promise<void> | null;
     error: string | null;
 }
 
 /** After a failed download, wait this long before trying the URL again. */
 const RETRY_AFTER_MS = 5 * 60 * 1000;
+/** Redirects followed, each one checked again as a public address. */
+const MAX_REDIRECTS = 3;
 
 /**
  * Extra XMLTV guides a curation profile lists in `guides`. One copy per URL and
@@ -28,9 +32,25 @@ const entries = new Map<string, Entry>();
 
 const keyOf = (url: string, nativeDays?: number) => `${nativeDays ?? 0} ${url}`;
 
+/**
+ * GET that follows redirects by hand, so a public URL that answers 302 to a
+ * private address is refused instead of fetched.
+ */
+async function fetchPublic(url: string, signal: AbortSignal): Promise<Response> {
+    let target = url;
+    for (let hop = 0; ; hop++) {
+        await validatePublicUrl(target);
+        const resp = await fetch(target, { signal, redirect: 'manual' });
+        const location = resp.headers.get('location');
+        if (resp.status < 300 || resp.status >= 400 || !location) return resp;
+        try { await resp.body?.cancel(); } catch { /* ignore */ }
+        if (hop >= MAX_REDIRECTS) throw new Error(`more than ${MAX_REDIRECTS} redirects`);
+        target = new URL(location, target).toString();
+    }
+}
+
 async function download(url: string, nativeDays?: number): Promise<Programmes> {
-    await validatePublicUrl(url);
-    const resp = await fetch(url, { signal: AbortSignal.timeout(env.EPG_FETCH_TIMEOUT_MS) });
+    const resp = await fetchPublic(url, AbortSignal.timeout(env.EPG_FETCH_TIMEOUT_MS));
     if (!resp.ok) {
         try { await resp.body?.cancel(); } catch { /* ignore */ }
         throw new Error(`HTTP ${resp.status}`);
@@ -46,14 +66,24 @@ async function download(url: string, nativeDays?: number): Promise<Programmes> {
     return data;
 }
 
+/** Drops the guides no install asked for in two refresh intervals. */
+function sweep(now: number) {
+    for (const [key, e] of entries) {
+        if (!e.pending && now - e.usedAt > 2 * env.EPG_UPDATE_INTERVAL_MS) entries.delete(key);
+    }
+}
+
 function refresh(url: string, nativeDays?: number): Promise<void> {
+    const now = Date.now();
+    sweep(now);
     const key = keyOf(url, nativeDays);
     let entry = entries.get(key);
     if (!entry) {
-        entry = { data: {}, fetchedAt: 0, pending: null, error: null };
+        entry = { data: {}, fetchedAt: 0, usedAt: now, pending: null, error: null };
         entries.set(key, entry);
     }
-    const age = Date.now() - entry.fetchedAt;
+    entry.usedAt = now;
+    const age = now - entry.fetchedAt;
     const wait = entry.error ? RETRY_AFTER_MS : env.EPG_UPDATE_INTERVAL_MS;
     if (age < wait) return Promise.resolve();
     if (!entry.pending) {

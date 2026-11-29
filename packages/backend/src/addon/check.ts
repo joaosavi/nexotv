@@ -85,7 +85,7 @@ async function curationSummary(addon: M3UEPGAddon): Promise<Pick<CheckResult, 'c
     if (urls.length) {
         await addon.ensureEpgLoaded();
         const channelsWithGuide = curated.list.channels.filter(c => {
-            const list = addon.programmesOf(c.attributes?.['tvg-id'] || c.attributes?.['tvg-name']);
+            const list = addon.programmesOf(c);
             return Array.isArray(list) && list.length > 0;
         }).length;
         guides = { guides: extraGuideStatus(urls, addon.guideDays), channelsWithGuide };

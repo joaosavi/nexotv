@@ -332,13 +332,20 @@ export class M3UEPGAddon {
         if (urls.length) await loadExtraGuides(urls, this.guideDays);
     }
 
-    /** Programmes of a guide channel id: the provider guide first, then the profile's guides. */
-    programmesOf(epgId: string | undefined): any[] | undefined {
-        if (!epgId) return undefined;
-        const own = this.epgData[epgId];
-        if (Array.isArray(own) && own.length > 0) return own;
+    /**
+     * Programmes of a channel: its guide id in the provider guide. A channel whose
+     * profile rule sets `guide` also reads the profile's guides, then falls back to
+     * the id the provider sent, so a wrong `guide` never costs the provider guide.
+     */
+    programmesOf(item: any): any[] | undefined {
+        const epgId: string | undefined = item?.attributes?.['tvg-id'] || item?.attributes?.['tvg-name'];
+        const own = epgId ? this.epgData[epgId] : undefined;
+        if (!item?.profileGuide || (Array.isArray(own) && own.length > 0)) return own;
         const urls = this.profileGuides();
-        return urls.length ? extraProgrammes(urls, this.guideDays, epgId) : own;
+        const extra = epgId && urls.length ? extraProgrammes(urls, this.guideDays, epgId) : undefined;
+        if (extra) return extra;
+        const fallback = item.providerGuideId ? this.epgData[item.providerGuideId] : undefined;
+        return Array.isArray(fallback) && fallback.length > 0 ? fallback : own;
     }
 
     buildGenresInManifest() {
@@ -569,7 +576,7 @@ export class M3UEPGAddon {
 
     getProgrammeVideos(item: any, from = -Infinity, to = Infinity) {
         const epgId = item.attributes?.['tvg-id'] || item.attributes?.['tvg-name'];
-        const programmes = this.programmesOf(epgId);
+        const programmes = this.programmesOf(item);
         if (!programmes) return [];
         const offsetMs = (this.config.epgOffsetHours as number) * 3600000;
         const videos: any[] = [];
@@ -656,7 +663,7 @@ export class M3UEPGAddon {
         const item = this.findChannel(id);
         if (!item) return null;
         const epgId = item.attributes?.['tvg-id'] || item.attributes?.['tvg-name'];
-        const programmes = this.programmesOf(epgId);
+        const programmes = this.programmesOf(item);
         const guide = epgId && programmes ? { [epgId]: programmes } : this.epgData;
         const current = getCurrentProgram(guide, epgId, this.config.epgOffsetHours as number);
         const upcoming = getUpcomingPrograms(guide, epgId, 3, this.config.epgOffsetHours as number);

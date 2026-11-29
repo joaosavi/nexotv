@@ -67,12 +67,14 @@ function provider(req: http.IncomingMessage, res: http.ServerResponse) {
             '#EXTINF:-1 group-title="Abertos",BAND HDTV', `${base}/live/band.m3u8`,
             '#EXTINF:-1 group-title="Esportes",PREMIERE 2 HD', `${base}/live/p2.m3u8`,
             '#EXTINF:-1 group-title="Esportes",PREMIERE 2 UHD', `${base}/live/p2uhd.m3u8`,
+            '#EXTINF:-1 tvg-id="espn.x" group-title="Esportes",ESPN', `${base}/live/espn.m3u8`,
+            '#EXTINF:-1 tvg-id="sbt.own" group-title="Abertos",SBT HD', `${base}/live/sbt.m3u8`,
         ].join('\n'));
     }
-    if (req.url?.startsWith('/own.xml')) return xmltv(res, [['globo.own', 'Jornal Nacional']]);
+    if (req.url?.startsWith('/own.xml')) return xmltv(res, [['globo.own', 'Jornal Nacional'], ['sbt.own', 'Programa do Ratinho']]);
     if (req.url?.startsWith('/extra.xml')) {
         extraHits++;
-        return xmltv(res, [['band.extra', 'Jornal da Band'], ['premiere.extra', 'Flamengo x Palmeiras'], ['globo.own', 'Programa errado']]);
+        return xmltv(res, [['band.extra', 'Jornal da Band'], ['premiere.extra', 'Flamengo x Palmeiras'], ['globo.own', 'Programa errado'], ['espn.x', 'Jogo de outro país']]);
     }
     if (req.url?.startsWith('/broken.xml')) {
         res.writeHead(500);
@@ -344,8 +346,10 @@ describe('profile order and extra guides', () => {
             channels: [
                 { name: 'Premiere 2', category: 'Futebol', guide: 'premiere.extra', sources: [{ match: 'PREMIERE 2 UHD', label: 'Full HD' }, { match: 'PREMIERE 2 HD', label: 'HD' }] },
                 { name: 'Prime Video', category: 'Futebol', sources: [{ match: 'Prime Video' }] },
+                { name: 'ESPN', category: 'Futebol', sources: [{ match: 'ESPN' }] },
                 { name: 'Globo SP', category: 'TV aberta', sources: [{ match: 'GLOBO SP HD' }] },
                 { name: 'Band', category: 'TV aberta', guide: 'band.extra', sources: [{ match: 'BAND HDTV' }] },
+                { name: 'SBT', category: 'TV aberta', guide: 'sbt.missing', sources: [{ match: 'SBT HD' }] },
             ],
         });
     });
@@ -353,7 +357,8 @@ describe('profile order and extra guides', () => {
     it('lists each category in the order the profile writes the channels', async () => {
         const metas = (await get(`/${guided({ curation: 'guias' })}/catalog/tv/iptv_channels.json`)).body.metas;
         expect(metas.map((m: any) => [m.name, m.genres[0]])).toEqual([
-            ['Premiere 2', 'Futebol'], ['Prime Video', 'Futebol'], ['Globo SP', 'TV aberta'], ['Band', 'TV aberta'],
+            ['Premiere 2', 'Futebol'], ['Prime Video', 'Futebol'], ['ESPN', 'Futebol'],
+            ['Globo SP', 'TV aberta'], ['Band', 'TV aberta'], ['SBT', 'TV aberta'],
         ]);
     });
 
@@ -368,11 +373,22 @@ describe('profile order and extra guides', () => {
         expect(await desc('Prime Video')).not.toContain('NOW:');
     });
 
+    it('reads the profile guides only for a channel whose rule sets guide, and falls back to the provider id', async () => {
+        const t = guided({ curation: 'guias' });
+        const metas = (await get(`/${t}/catalog/tv/iptv_channels.json`)).body.metas;
+        const desc = async (name: string) =>
+            (await get(`/${t}/meta/tv/${metas.find((m: any) => m.name === name).id}.json`)).body.meta.description;
+        // espn.x exists only in the extra guide, and the ESPN rule has no guide: no borrowed schedule
+        expect(await desc('ESPN')).not.toContain('NOW:');
+        // sbt.missing is in no guide: the provider id sbt.own still answers
+        expect(await desc('SBT')).toContain('NOW: Programa do Ratinho');
+    });
+
     it('reports each extra guide and the channels with a guide in check.json', async () => {
         const check = (await get(`/${guided({ curation: 'guias' })}/check.json`)).body.curation;
-        expect(check.channelsWithGuide).toBe(3);
+        expect(check.channelsWithGuide).toBe(4);
         expect(check.guides).toEqual([
-            { host: base.replace('http://', ''), channels: 3 },
+            { host: base.replace('http://', ''), channels: 4 },
             { host: base.replace('http://', ''), channels: 0, error: 'HTTP 500' },
         ]);
     });

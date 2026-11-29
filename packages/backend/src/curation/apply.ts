@@ -183,6 +183,7 @@ export function applyCuration(
                     name: rule.name,
                     category,
                     ...(logo ? { logo, curatedLogo: true } : {}),
+                    ...(rule.guide ? { profileGuide: true, providerGuideId: c.attributes?.['tvg-id'] } : {}),
                     attributes: {
                         ...c.attributes,
                         'group-title': category,
@@ -252,7 +253,8 @@ export function applyCuration(
         }
         const lead = members[0].c;
         const logo = resolveLogo(m.logo) ?? members.map(x => x.c.attributes?.['tvg-logo'] || x.c.logo).find(Boolean);
-        const tvgId = m.guide ?? members.map(x => x.c.attributes?.['tvg-id']).find(Boolean);
+        const providerTvgId = members.map(x => x.c.attributes?.['tvg-id']).find(Boolean);
+        const tvgId = m.guide ?? providerTvgId;
         mergedChannels++;
         mergedSources += members.length;
         if (merges.length < MAX_MERGE_LINES) merges.push(`${m.name}: ${members.map(x => x.c.name).join(', ')}`);
@@ -269,6 +271,7 @@ export function applyCuration(
                 variants,
                 ...(logo ? { logo } : {}),
                 ...(m.logo && logo ? { curatedLogo: true } : {}),
+                ...(m.guide ? { profileGuide: true, providerGuideId: providerTvgId } : {}),
                 attributes: {
                     ...lead.attributes,
                     'group-title': m.category,
