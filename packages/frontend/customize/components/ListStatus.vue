@@ -8,13 +8,16 @@ import { computed } from 'vue'
 const props = defineProps<{
   entry?: { state: string; result?: { status: 'ok' | 'error'; message?: string }; error?: string }
   okText?: string
+  /** A guide that answered with no channels. */
+  empty?: boolean
 }>()
 
 const cls = computed(() => {
   const e = props.entry
-  if (!e || e.state === 'loading') return 'run'
+  if (!e) return 'idle'
+  if (e.state === 'loading') return 'run'
   if (e.state === 'error' || e.result?.status === 'error') return 'err'
-  return 'ok'
+  return props.empty ? 'run' : 'ok'
 })
 
 const text = computed(() => {
@@ -23,6 +26,7 @@ const text = computed(() => {
   if (e.state === 'loading') return 'Checking'
   if (e.state === 'error') return e.error || 'Check failed'
   if (e.result?.status === 'error') return e.result.message || 'Not working'
+  if (props.empty) return 'No channels'
   return props.okText ?? 'Working'
 })
 </script>

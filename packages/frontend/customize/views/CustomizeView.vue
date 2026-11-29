@@ -411,7 +411,7 @@ tr.dragging td { opacity: .5; }
 .czt td.chcell { max-width: 0; width: 100%; }
 .rowbtn { background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; text-align: left; width: 100%; }
 @media (max-width: 760px) { .rowbtn { min-height: 44px; } }
-.rowbtn:hover .nm { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255, 255, 255, .3); }
+.rowbtn:hover .nm { color: var(--strong); }
 .czt tbody tr:hover td { background: rgba(255, 255, 255, .02); }
 tr.sel td { background: var(--sel) !important; }
 tr.sel td .nm { font-weight: 500; }

@@ -16,7 +16,7 @@
         </div>
         <p v-if="dirty" class="note"><span class="dot"></span>Save to send your changes to Stremio.</p>
         <div class="iactions">
-          <a class="btn primary" :href="stremioUrl" :aria-disabled="!id">Install in Stremio</a>
+          <a :class="['btn', { primary: !dirty }]" :href="stremioUrl" :aria-disabled="!id">Install in Stremio</a>
           <a class="btn" :href="webUrl" target="_blank" rel="noopener" :aria-disabled="!id"><Icon name="ext" />Open Stremio Web</a>
         </div>
       </div>

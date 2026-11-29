@@ -85,6 +85,7 @@ td svg.i { vertical-align: middle; }
 .st.ok i { background: var(--green); }
 .st.err i { background: var(--red); }
 .st.run i { background: var(--amber); }
+.st.idle i { background: #737373; }
 .grip { color: #6b6b6b; }
 
 /* Fields */

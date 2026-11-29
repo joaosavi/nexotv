@@ -1,5 +1,6 @@
 <template>
-  <span v-if="!entry || entry.state === 'loading'" class="sk" style="width:36px" aria-label="Loading"></span>
+  <span v-if="entry?.state === 'loading'" class="sk" style="width:36px" aria-label="Loading"></span>
+  <span v-else-if="!entry" class="faint">Not checked</span>
   <span v-else>{{ value }}</span>
 </template>
 

@@ -29,6 +29,7 @@
             <label class="cbwrap"><input type="checkbox" class="cbox" :aria-label="`Select all of ${g.name}`" :checked="g.state === 'all'" :indeterminate.prop="g.state === 'some'"
               :disabled="!g.selectable" @change="toggleAll(g)"></label>
             <span class="gt"><span class="nm ell">{{ g.name }}</span><span class="cnt ell">{{ g.listName }}</span></span>
+            <span v-if="!g.selectable" class="cnt">All in channels</span>
             <span class="num2">{{ fmt(g.total) }}</span>
           </div>
           <template v-if="g.expanded">
@@ -64,7 +65,7 @@
       <button type="button" class="btn quiet" @click="emit('close')">Cancel</button>
       <span class="gap"></span>
       <button type="button" class="btn primary" :disabled="!selected.size" @click="apply">
-        {{ selected.size ? `Add ${fmt(selected.size)} ${selected.size === 1 ? 'stream' : 'streams'}` : 'Add streams' }}
+        {{ selected.size ? `Add ${fmt(selected.size)} ${selected.size === 1 ? 'channel' : 'channels'}` : 'Add channels' }}
       </button>
     </template>
   </Drawer>

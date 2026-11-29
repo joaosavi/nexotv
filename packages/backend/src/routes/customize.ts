@@ -370,6 +370,8 @@ function importPreview(file: unknown, mode: 'replace' | 'add', current: ConfigDa
     const rawProfile = isExport ? file.profile : file;
     const rawGuides = isExport && Array.isArray(file.guides) ? file.guides : [];
     const skipped: Array<{ name: string; reason: string }> = [];
+    // Imported, with something to fix by hand
+    let warnings: Array<{ name: string; reason: string }> = [];
 
     // Logo file names (curation profiles) cannot be served by Customize
     let profileInput: unknown = rawProfile;
@@ -378,7 +380,7 @@ function importPreview(file: unknown, mode: 'replace' | 'add', current: ConfigDa
             ...rawProfile,
             channels: rawProfile.channels.map((c: unknown) => {
                 if (isRecord(c) && typeof c.logo === 'string' && !/^https?:\/\//i.test(c.logo.trim())) {
-                    skipped.push({ name: String(c.name ?? ''), reason: `Logo is a file (${c.logo}); Customize takes logo URLs` });
+                    warnings.push({ name: String(c.name ?? ''), reason: `Imported without its logo: ${c.logo} is a file, and Customize takes logo URLs.` });
                     const { logo: _logo, ...rest } = c;
                     return rest;
                 }
@@ -400,12 +402,12 @@ function importPreview(file: unknown, mode: 'replace' | 'add', current: ConfigDa
     let profile: Profile;
     let nextGuides: GuideConfig[];
     let removed = { catalogs: 0, channelEdits: 0 };
-    let added = { catalogs: 0, merged: 0 };
+    let added = { catalogs: 0, merged: 0, channels: 0 };
     if (mode === 'replace') {
         profile = imported;
         nextGuides = guides;
         removed = { catalogs: current.profile.categories.length, channelEdits: current.profile.channels.length };
-        added = { catalogs: imported.categories.length, merged: 0 };
+        added = { catalogs: imported.categories.length, merged: 0, channels: imported.channels.length };
     } else {
         const categories = current.profile.categories.map(c => ({ ...c, groups: [...c.groups] }));
         for (const cat of imported.categories) {
@@ -422,9 +424,12 @@ function importPreview(file: unknown, mode: 'replace' | 'add', current: ConfigDa
         for (const rule of imported.channels) {
             if (channels.some(c => normalizeName(c.name) === normalizeName(rule.name))) {
                 skipped.push({ name: rule.name, reason: 'A channel with this name is already in your configuration' });
+                // A channel left out has nothing left to fix
+                warnings = warnings.filter(w => normalizeName(w.name) !== normalizeName(rule.name));
                 continue;
             }
             channels.push(rule);
+            added.channels++;
         }
         const union = (a: string[], b: string[]) => [...a, ...b.filter(x => !a.some(y => normalizeName(y) === normalizeName(x)))];
         profile = {
@@ -451,6 +456,7 @@ function importPreview(file: unknown, mode: 'replace' | 'add', current: ConfigDa
         channels: imported.channels.length,
         logoUrls: imported.channels.filter(c => c.logo).length,
         skipped,
+        warnings,
         removed,
         added,
         data: data.value,

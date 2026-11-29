@@ -82,7 +82,7 @@
         <template v-else>
           <table class="tbl">
             <thead>
-              <tr><th>Name</th><th>Host</th><th class="r">Channels</th><th class="r">Matched</th><th>Status</th><th style="width:56px"><span class="sr-only">Actions</span></th></tr>
+              <tr><th>Name</th><th>Host</th><th class="r">In the guide</th><th class="r">Your channels</th><th>Status</th><th style="width:56px"><span class="sr-only">Actions</span></th></tr>
             </thead>
             <tbody v-if="!ready">
               <tr v-for="n in 2" :key="n">
@@ -97,7 +97,7 @@
                 <td class="muted hostcell"><span class="ell">{{ g.host }}</span></td>
                 <td class="r"><Num :entry="g.entry" :field="g.channelsField" /></td>
                 <td class="r"><Num :entry="g.entry" :field="g.matchedField" /></td>
-                <td class="statcell"><ListStatus :entry="g.entry" /></td>
+                <td class="statcell"><ListStatus :entry="g.entry" :empty="g.entry?.result?.[g.channelsField] === 0" /></td>
                 <td>
                   <ListMenu v-if="g.guide" :name="g.name" kind="guide" @edit="openGuide(g.guide)" @recheck="recheckGuide(g.guide)" @remove="removeGuide(g.guide)" />
                   <ListMenu v-else-if="g.list" :name="g.name" kind="from-list" @edit="openList(g.list)" @recheck="recheck(g.list)" />
@@ -109,12 +109,12 @@
             <div v-for="g in (ready ? guideRows : [])" :key="g.key" class="card">
               <span class="who">
                 <span class="tile"><Icon name="cal" /></span><span class="nm ell">{{ g.name }}</span>
-                <span class="gap"></span><ListStatus :entry="g.entry" />
+                <span class="gap"></span><ListStatus :entry="g.entry" :empty="g.entry?.result?.[g.channelsField] === 0" />
                 <ListMenu v-if="g.guide" :name="g.name" kind="guide" @edit="openGuide(g.guide)" @recheck="recheckGuide(g.guide)" @remove="removeGuide(g.guide)" />
               </span>
               <div class="kv"><span>Host</span><span class="ell">{{ g.host }}</span></div>
-              <div class="kv"><span>Channels</span><Num :entry="g.entry" :field="g.channelsField" /></div>
-              <div class="kv"><span>Matched</span><Num :entry="g.entry" :field="g.matchedField" /></div>
+              <div class="kv"><span>In the guide</span><Num :entry="g.entry" :field="g.channelsField" /></div>
+              <div class="kv"><span>Your channels</span><Num :entry="g.entry" :field="g.matchedField" /></div>
             </div>
           </div>
         </template>

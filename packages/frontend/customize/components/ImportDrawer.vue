@@ -23,7 +23,15 @@
       <div v-else class="check">
         <div class="kv"><span>Catalogs added</span><V :v="cur?.added.catalogs" /></div>
         <div class="kv"><span>Catalogs merged by name</span><V :v="cur?.added.merged" /></div>
+        <div class="kv"><span>Channels added</span><V :v="cur?.added.channels" /></div>
         <div class="kv"><span>Channel edits kept</span><V :v="cur ? keptEdits : undefined" /></div>
+      </div>
+      <div v-if="cur?.warnings.length" class="sec">
+        <h3>To check</h3>
+        <div class="check skip">
+          <div class="skip-row skip-head"><span>Item</span><span>What changed</span></div>
+          <div v-for="(w, i) in cur.warnings" :key="i" class="skip-row"><span class="strong">{{ w.name }}</span><span class="muted">{{ w.reason }}</span></div>
+        </div>
       </div>
       <div v-if="cur?.skipped.length" class="sec">
         <h3>Skipped</h3>

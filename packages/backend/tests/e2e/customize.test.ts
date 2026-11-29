@@ -259,9 +259,10 @@ describe('Customize API', () => {
         expect(res.status).toBe(200);
         expect(res.body).toMatchObject({
             catalogs: 1, channels: 2, logoUrls: 1,
-            skipped: [{ name: 'Band', reason: 'Logo is a file (band.png); Customize takes logo URLs' }],
+            skipped: [],
+            warnings: [{ name: 'Band', reason: 'Imported without its logo: band.png is a file, and Customize takes logo URLs.' }],
             removed: { catalogs: 0, channelEdits: 0 },
-            added: { catalogs: 1, merged: 0 },
+            added: { catalogs: 1, merged: 0, channels: 2 },
         });
         expect(res.body.data.profile.channels[0]).toEqual({ name: 'Band', sources: [{ match: 'BAND HDTV' }] });
         expect(res.body.data.profile.hideGroups).toEqual(['⚡ ADULTOS / ULTRA']);
@@ -270,7 +271,7 @@ describe('Customize API', () => {
 
         const exported = { nexotv: 'customize', version: 1, profile: { channels: [{ name: 'Band', sources: [{ match: 'BAND HDTV' }] }] }, guides: [] };
         const added = await authed(request(app).post('/customize/api/import/preview'), token).send({ file: exported, mode: 'add' });
-        expect(added.body.added).toEqual({ catalogs: 0, merged: 0 });
+        expect(added.body.added).toEqual({ catalogs: 0, merged: 0, channels: 1 });
         expect((await authed(request(app).post('/customize/api/import/preview'), token).send({ file, mode: 'merge' })).status).toBe(400);
     });
 
@@ -310,7 +311,8 @@ describe('Customize API', () => {
         const file = { nexotv: 'customize', version: 1, profile: { categories: [{ name: 'news', groups: [] }, { name: 'Sports', groups: ['Esportes'] }], channels: [{ name: 'Globo', sources: [{ match: 'Globo SP FHD' }] }] }, guides: [] };
         const res = await authed(request(app).post('/customize/api/import/preview'), token).send({ file, mode: 'add' });
         expect(res.status).toBe(200);
-        expect(res.body.added).toEqual({ catalogs: 1, merged: 1 });
+        expect(res.body.added).toEqual({ catalogs: 1, merged: 1, channels: 0 });
+        expect(res.body.warnings).toEqual([]);
         expect(res.body.skipped).toEqual([{ name: 'Globo', reason: 'A channel with this name is already in your configuration' }]);
     });
 
