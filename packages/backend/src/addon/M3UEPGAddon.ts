@@ -461,6 +461,10 @@ export class M3UEPGAddon {
             this.m3uLastModified = null;
             this.iptvOrgEtag = null;
             this.xtreamEtag = null;
+            // The guide cache goes away below, so the guide must download again; a
+            // lastEpgUpdate restored from the channel cache would skip it as recent and
+            // leave the install without a guide for EPG_UPDATE_INTERVAL_MS
+            this.lastEpgUpdate = null;
             if (CACHE_ENABLED) {
                 sqliteCache.del('addon:channels:' + this.storageKey);
                 sqliteCache.del(this.epgCacheKey());
