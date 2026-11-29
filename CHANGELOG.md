@@ -1,5 +1,17 @@
 # Changelog
 
+## [3.4.0](https://github.com/joaosavi/nexotv/compare/v3.3.1...v3.4.0) (2026-11-29)
+
+
+### Features
+
+* Customize, a saved configuration with several lists and your own catalogs ([#75](https://github.com/joaosavi/nexotv/issues/75)) ([60fde58](https://github.com/joaosavi/nexotv/commit/60fde58604d878b70268c7e5034fa88bbe20cb2f))
+
+
+### Bug Fixes
+
+* curated channels send no background, so the player does not stretch the logo ([#76](https://github.com/joaosavi/nexotv/issues/76)) ([26f5585](https://github.com/joaosavi/nexotv/commit/26f55852f749b6bb5da999ab460f921e6b1a8d8b))
+
 ## [3.3.1](https://github.com/joaosavi/nexotv/compare/v3.3.0...v3.3.1) (2026-11-29)
 
 
