@@ -1,5 +1,19 @@
 # Changelog
 
+## [3.2.0](https://github.com/joaosavi/nexotv/compare/v3.1.0...v3.2.0) (2026-11-29)
+
+
+### Features
+
+* channel curation and its editor for self-hosted instances ([5f0f0ce](https://github.com/joaosavi/nexotv/commit/5f0f0ced797d3e2675c82a85c8ab68e9d7646bb8))
+* **curation:** one channel with several qualities ([9006ec3](https://github.com/joaosavi/nexotv/commit/9006ec306cc87cbd6628ca06c3a6296b8a25ee69))
+* square artwork, channel logos in the TV guide, provider group order ([73cb8db](https://github.com/joaosavi/nexotv/commit/73cb8db5b63b2a31c5161b17867ac5743f08db7b))
+
+
+### Bug Fixes
+
+* **curation:** keep ungrouped channels, free the curated copy on eviction, version logo URLs ([156521a](https://github.com/joaosavi/nexotv/commit/156521ae788b26d1095e2e1932af706aafb2062a))
+
 ## [3.1.0](https://github.com/joaosavi/nexotv/compare/v3.0.0...v3.1.0) (2026-10-16)
 
 ### Features
