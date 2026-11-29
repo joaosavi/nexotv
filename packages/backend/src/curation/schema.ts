@@ -15,6 +15,7 @@ export const LIMITS = {
     text: 200,
     logoBytes: 200 * 1024,
     logosPerProfile: 1000,
+    guides: 3,
 } as const;
 
 const PROFILE_NAME = /^[a-z0-9][a-z0-9-]{0,39}$/;
@@ -52,6 +53,11 @@ export interface ChannelRule {
     category?: string;
     /** A file in the profile's logos folder, or an http(s) URL. */
     logo?: string;
+    /**
+     * Channel id in the provider guide or in one of the profile's guides, for a
+     * channel the provider sends without a guide id or with the wrong one.
+     */
+    guide?: string;
     sources: ChannelSource[];
 }
 
@@ -82,6 +88,8 @@ export interface Profile {
     variantLabels: Partial<Record<VariantToken, string>>;
     /** Provider channel names the automatic merge leaves alone. */
     keepSeparate: string[];
+    /** Extra XMLTV guides (http(s) URLs), read after the provider guide for the channels it lacks. */
+    guides: string[];
 }
 
 export type ParseResult = { ok: true; profile: Profile } | { ok: false; errors: string[] };
@@ -176,14 +184,20 @@ export function parseProfile(input: unknown): ParseResult {
             const label = text(s.label, `${sw}.label`, false);
             return match ? { match, ...(label ? { label } : {}) } : null;
         }).filter((s): s is ChannelSource => s !== null);
+        const guide = text(raw.guide, `${where}.guide`, false);
         if (sources.length === 0) errors.push(`${where}.sources needs at least one provider channel.`);
         if (!name) return null;
-        return { name, ...(category ? { category } : {}), ...(logo ? { logo } : {}), sources };
+        return { name, ...(category ? { category } : {}), ...(logo ? { logo } : {}), ...(guide ? { guide } : {}), sources };
     }).filter((c): c is ChannelRule => c !== null);
 
     const hideGroups = textList(input.hideGroups, 'hideGroups');
     const hideChannels = textList(input.hideChannels, 'hideChannels');
     const keepSeparate = textList(input.keepSeparate, 'keepSeparate');
+    const guides = textList(input.guides, 'guides');
+    guides.forEach((url, i) => {
+        if (!HTTP_URL.test(url)) errors.push(`guides[${i}] must be an http(s) URL.`);
+    });
+    if (guides.length > LIMITS.guides) errors.push(`guides has ${guides.length} URLs; the limit is ${LIMITS.guides}.`);
 
     let mergeVariants = false;
     if (input.mergeVariants !== undefined) {
@@ -207,13 +221,13 @@ export function parseProfile(input: unknown): ParseResult {
 
     const entries = categories.length + categories.reduce((n, c) => n + c.groups.length, 0) +
         channels.length + channels.reduce((n, c) => n + c.sources.length, 0) +
-        hideGroups.length + hideChannels.length + keepSeparate.length;
+        hideGroups.length + hideChannels.length + keepSeparate.length + guides.length;
     if (entries > LIMITS.entries) errors.push(`The profile has ${entries} entries; the limit is ${LIMITS.entries}.`);
 
     if (errors.length) return { ok: false, errors };
     return {
         ok: true,
-        profile: { categories, otherGroups, hideGroups, hideChannels, channels, mergeVariants, variantLabels, keepSeparate },
+        profile: { categories, otherGroups, hideGroups, hideChannels, channels, mergeVariants, variantLabels, keepSeparate, guides },
     };
 }
 

@@ -1,7 +1,7 @@
 /** Typed calls to the curation editor API, with the password as a Bearer token. */
 
 export interface ChannelSource { match: string; label?: string }
-export interface ChannelRule { name: string; category?: string; logo?: string; sources: ChannelSource[] }
+export interface ChannelRule { name: string; category?: string; logo?: string; guide?: string; sources: ChannelSource[] }
 export interface CategoryRule { name: string; groups: string[] }
 export interface Profile {
   categories: CategoryRule[]
@@ -12,6 +12,8 @@ export interface Profile {
   mergeVariants: boolean
   variantLabels: Partial<Record<VariantToken, string>>
   keepSeparate: string[]
+  /** Extra XMLTV guides; the editor keeps them as the file has them. */
+  guides: string[]
 }
 
 export const VARIANT_TOKENS = ['4K', 'UHD', 'FHD', 'HD+', 'HD', 'SD', 'H265', 'ALT', 'NONE'] as const
@@ -41,7 +43,7 @@ export class ApiError extends Error {
 export function emptyProfile(): Profile {
   return {
     categories: [], otherGroups: 'keep', hideGroups: [], hideChannels: [], channels: [],
-    mergeVariants: false, variantLabels: {}, keepSeparate: [],
+    mergeVariants: false, variantLabels: {}, keepSeparate: [], guides: [],
   }
 }
 
