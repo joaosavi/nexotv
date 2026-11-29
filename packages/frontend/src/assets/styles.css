@@ -29,18 +29,6 @@
 .check-notes .err-line svg { margin-top: 2px; }
 .lite-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 
-/* Multi-select (IPTV-org countries and categories) */
-.multi { position: relative; }
-.multi-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.tag { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 4px 0 9px; border-radius: 6px; background: var(--hover); border: 1px solid var(--line); color: var(--strong); font-size: 13px; }
-.tag-remove { width: 22px; height: 22px; border: 0; border-radius: 4px; background: none; color: var(--muted); font-size: 15px; line-height: 1; cursor: pointer; }
-.tag-remove:hover { background: var(--sel); color: var(--strong); }
-.multi-list { position: absolute; top: 40px; left: 0; right: 0; z-index: 10; max-height: 260px; overflow: auto; margin: 0; padding: 4px; list-style: none; background: var(--raised); border-radius: 10px; box-shadow: var(--lift-3); }
-.multi-list li { padding: 7px 10px; border-radius: 6px; cursor: pointer; }
-.multi-list li:hover, .multi-list li.highlighted { background: var(--hover); color: var(--strong); }
-.multi-list .multi-empty { color: var(--faint); cursor: default; }
-.multi-list .multi-empty:hover { background: none; }
-
 @media (max-width: 760px) {
   .lite-bar { padding: 0 16px; }
   .lite { width: 100%; }

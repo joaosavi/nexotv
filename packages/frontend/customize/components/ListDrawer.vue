@@ -53,13 +53,16 @@
         <div class="two">
           <div class="f">
             <label for="l-country">Countries</label>
-            <input id="l-country" v-model="f.iptvOrgCountry" class="inp" placeholder="All countries" autocapitalize="characters" autocomplete="off">
+            <MultiSelect id="l-country" v-model="countries" :items="iptvOrg.countries"
+              placeholder="All countries" placeholder-more="Add a country" :empty-text="iptvOrgError ? 'No list' : 'Loading'" />
           </div>
           <div class="f">
             <label for="l-cat">Categories</label>
-            <input id="l-cat" v-model="f.iptvOrgCategory" class="inp" placeholder="All categories" autocapitalize="off" autocomplete="off">
+            <MultiSelect id="l-cat" v-model="categories" :items="iptvOrg.categories"
+              placeholder="All categories" placeholder-more="Add a category" :empty-text="iptvOrgError ? 'No list' : 'Loading'" />
           </div>
         </div>
+        <p v-if="iptvOrgError" class="err-line"><Icon name="x" />{{ iptvOrgError }}</p>
       </template>
 
       <template v-if="f.provider !== 'iptv-org'">
@@ -103,8 +106,10 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, ref, shallowRef, watch } from 'vue'
+import { computed, reactive, ref, shallowRef, watch } from 'vue'
 import Icon from '../../shared/Icon.vue'
+import MultiSelect from '../../shared/MultiSelect.vue'
+import { loadIptvOrgOptions, type IptvOrgOptions } from '../../shared/iptvOrg'
 import Drawer from './Drawer.vue'
 import ListStatus from './ListStatus.vue'
 import Num from './Num.vue'
@@ -164,6 +169,30 @@ watch(() => props.open, open => {
     guideOpen.value = false
   }
 })
+
+// The stored value stays a comma-separated list of codes, as in a Lite install
+const splitCodes = (s: string) => s.split(',').map(x => x.trim()).filter(Boolean)
+const countries = computed({
+  get: () => splitCodes(f.iptvOrgCountry).map(x => x.toUpperCase()),
+  set: (v: string[]) => { f.iptvOrgCountry = v.join(',') },
+})
+const categories = computed({
+  get: () => splitCodes(f.iptvOrgCategory).map(x => x.toLowerCase()),
+  set: (v: string[]) => { f.iptvOrgCategory = v.join(',') },
+})
+
+const iptvOrg = shallowRef<IptvOrgOptions>({ countries: [], categories: [] })
+const iptvOrgError = ref('')
+
+watch(() => props.open && f.provider === 'iptv-org', async need => {
+  if (!need || iptvOrg.value.countries.length) return
+  iptvOrgError.value = ''
+  try {
+    iptvOrg.value = await loadIptvOrgOptions()
+  } catch {
+    iptvOrgError.value = 'Cannot load the country and category lists from iptv-org. Saved choices stay; try again later to change them.'
+  }
+}, { immediate: true })
 
 function setProvider(p: ListProvider) {
   if (f.provider === p) return
