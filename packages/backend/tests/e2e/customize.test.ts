@@ -365,10 +365,9 @@ describe('Customize API', () => {
         expect(res.body.lists).toBe(2);
 
         // Same address, other ids: no login is guessed, both are listed to fix
-        const other = await create();
         const swapped = { lists: lists(), guides: [{ id: 'g1', name: 'One', url: ana }, { id: 'g2', name: 'Two', url: bia }], profile: { channels: [] } };
-        expect((await authed(request(app).put('/customize/api/config'), other.token).send({ name: 'Casa', data: swapped })).status).toBe(200);
-        const guessed = await authed(request(app).post('/customize/api/import/preview'), other.token).send({ file, mode: 'replace' });
+        expect((await authed(request(app).put('/customize/api/config'), token).send({ name: 'Casa', data: swapped })).status).toBe(200);
+        const guessed = await authed(request(app).post('/customize/api/import/preview'), token).send({ file, mode: 'replace' });
         expect(guessed.body.data.guides.map((g: any) => g.url)).toEqual(['http://iptv.example/xmltv.php', 'http://iptv.example/xmltv.php']);
         expect(guessed.body.warnings.map((w: any) => w.name)).toEqual(['Xtream ana', 'Xtream bia']);
     });
@@ -386,6 +385,19 @@ describe('Customize API', () => {
         expect(added.body.data.guides).toEqual(saved.guides);
         expect(added.body.skipped).toEqual([{ name: 'Theirs', reason: 'A guide at this address is already in your configuration' }]);
         expect(added.body.added.guides).toBe(0);
+    });
+
+    it('keeps the To check line of a guide Add imports when another guide has the same name', async () => {
+        const { token } = await create();
+        const both = { lists: lists(), guides: [{ id: 'n1', name: 'EPG', url: 'http://new.example/epg.xml?token=NEWTOK' }, { id: 'x1', name: 'EPG', url: 'http://iptv.example/xmltv.php?username=ana&password=pwana' }], profile: { channels: [] } };
+        expect((await authed(request(app).put('/customize/api/config'), token).send({ name: 'Casa', data: both })).status).toBe(200);
+        const file = (await authed(request(app).get('/customize/api/export'), token)).body;
+        const bia = { lists: lists(), guides: [{ id: 'b1', name: 'Bia', url: 'http://iptv.example/xmltv.php?username=bia&password=pwbia' }], profile: { channels: [] } };
+        expect((await authed(request(app).put('/customize/api/config'), token).send({ name: 'Casa', data: bia })).status).toBe(200);
+        const res = await authed(request(app).post('/customize/api/import/preview'), token).send({ file, mode: 'add' });
+        expect(res.body.data.guides.map((g: any) => g.url)).toEqual([bia.guides[0].url, 'http://new.example/epg.xml']);
+        expect(res.body.skipped).toEqual([{ name: 'EPG', reason: 'A guide at this address is already in your configuration' }]);
+        expect(res.body.warnings).toEqual([{ name: 'EPG', reason: 'The export left out its login. Add it in Lists, Guides.' }]);
     });
 
     it('counts the catalogs an added import merges by name', async () => {

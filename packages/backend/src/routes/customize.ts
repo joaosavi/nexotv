@@ -410,6 +410,8 @@ function importPreview(file: unknown, mode: 'replace' | 'add', current: ConfigDa
     // one address (xmltv.php) can serve several logins, so the address alone would pick one at random.
     const LOGIN_MISSING = 'The export left out its login. Add it in Lists, Guides.';
     const guides: GuideConfig[] = [];
+    // The To check line of each guide, by its index in guides: two guides can share a name
+    const guideWarnings = new Map<number, { name: string; reason: string }>();
     rawGuides.forEach((g: unknown, i: number) => {
         const r = parseGuide(g, `guides[${i}]`);
         if ('errors' in r) {
@@ -421,7 +423,11 @@ function importPreview(file: unknown, mode: 'replace' | 'add', current: ConfigDa
             return;
         }
         const own = current.guides.find(x => x.id === r.value.id && addressOf(x.url) === addressOf(r.value.url));
-        if (!own) warnings.push({ name: r.value.name, reason: LOGIN_MISSING });
+        if (!own) {
+            const warning = { name: r.value.name, reason: LOGIN_MISSING };
+            guideWarnings.set(guides.length, warning);
+            warnings.push(warning);
+        }
         guides.push({ ...r.value, url: own?.url ?? r.value.url });
     });
     // Profile guides are bare URLs: a clean one takes back the login only from a single known URL at its address
@@ -478,10 +484,10 @@ function importPreview(file: unknown, mode: 'replace' | 'add', current: ConfigDa
             keepSeparate: union(current.profile.keepSeparate, imported.keepSeparate),
         };
         nextGuides = [...current.guides];
-        for (const g of guides) {
+        for (const [i, g] of guides.entries()) {
             if (nextGuides.some(x => addressOf(x.url) === addressOf(g.url))) {
                 skipped.push({ name: g.name, reason: 'A guide at this address is already in your configuration' });
-                warnings = warnings.filter(w => w.name !== g.name);
+                warnings = warnings.filter(w => w !== guideWarnings.get(i));
                 continue;
             }
             let id = g.id;
