@@ -590,7 +590,8 @@ export class M3UEPGAddon {
             name: item.name,
             description: '📡 Live Channel',
             poster: logoUrl,
-            background: logoUrl,
+            // Stremio stretches the background to cover the player; a curated logo there is blown up and cropped
+            ...(item.curatedLogo ? {} : { background: logoUrl }),
             ...(logo ? { logo } : {}),
             posterShape: this.posterShape,
             genres: item.category
@@ -716,7 +717,8 @@ export class M3UEPGAddon {
             type: 'tv',
             name: item.name,
             poster: logoUrl,
-            background: logoUrl,
+            // Stremio stretches the background to cover the player; a curated logo there is blown up and cropped
+            ...(item.curatedLogo ? {} : { background: logoUrl }),
             ...(logo ? { logo } : {}),
             posterShape: this.posterShape,
             description,
