@@ -22,7 +22,7 @@ export interface ListConfig {
 export interface GuideConfig { id: string; name: string; url: string }
 
 export interface ChannelSource { match: string; label?: string; list?: string }
-export interface ChannelRule { name: string; category?: string; logo?: string; sources: ChannelSource[] }
+export interface ChannelRule { name: string; category?: string; logo?: string; guide?: string; sources: ChannelSource[] }
 export interface CategoryRule { name: string; groups: string[] }
 export interface Profile {
   categories: CategoryRule[]

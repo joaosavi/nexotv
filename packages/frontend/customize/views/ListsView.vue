@@ -70,7 +70,9 @@
       <div class="ph" style="margin-top:12px">
         <h2>Guides</h2>
         <span class="gap"></span>
-        <button type="button" class="btn" :disabled="!ready || guides.length >= MAX" @click="openGuide(null)"><Icon name="plus" />Add guide</button>
+        <span v-if="guidesFull" id="guides-full" class="muted limit">Up to {{ MAX_GUIDES }} guides</span>
+        <button type="button" class="btn" :disabled="!ready || guidesFull" :title="guidesFull ? `A configuration holds up to ${MAX_GUIDES} guides` : undefined"
+          :aria-describedby="guidesFull ? 'guides-full' : undefined" @click="openGuide(null)"><Icon name="plus" />Add guide</button>
       </div>
       <div class="panel">
         <div v-if="ready && !guideRows.length" class="empty small">
@@ -137,9 +139,12 @@ import { checkGuide, checkList, edit, listKey, store } from '../store'
 import { hostOf, PROVIDER_ICON, PROVIDER_LABEL } from '../lib'
 
 const MAX = 10
+// Each guide is a full XMLTV download on every refresh: the backend takes 3
+const MAX_GUIDES = 3
 const ready = computed(() => store.phase === 'ready')
 const lists = computed(() => store.data.lists)
 const guides = computed(() => store.data.guides)
+const guidesFull = computed(() => guides.value.length >= MAX_GUIDES)
 
 const listDrawer = reactive({ open: false, list: null as ListConfig | null })
 const guideDrawer = reactive({ open: false, guide: null as GuideConfig | null })
@@ -191,5 +196,6 @@ function removeGuide(g: GuideConfig) { edit(d => { d.guides = d.guides.filter(x 
 .hostcell .ell { display: block; }
 .statcell { max-width: 200px; }
 .empty.small { padding: 32px 20px; }
+.limit { font-size: 13px; }
 .card .kv > span:last-child { max-width: 60%; }
 </style>

@@ -26,15 +26,7 @@
       <p v-if="nameError" class="err-line"><Icon name="x" />{{ nameError }}</p>
 
       <template v-if="!hidden">
-        <div class="f">
-          <span class="lbl" id="cp-guide-l">Guide</span>
-          <div class="inp guide" role="group" aria-labelledby="cp-guide-l" aria-readonly="true">
-            <span class="res2 ell" style="flex:1">
-              <span v-if="channel.guide" class="strong ell">{{ channel.guide }}</span>
-              <span v-else class="faint">No guide</span>
-            </span>
-          </div>
-        </div>
+        <GuideField id="cp-guide" :value="rule?.guide ?? ''" :own-guide="channel.guide ?? ''" :channel-names="streamNames" @commit="setGuide" />
         <div class="f">
           <label for="cp-logo">Logo URL</label>
           <input id="cp-logo" v-model="logoDraft" class="inp" type="url" placeholder="https://" :aria-invalid="!!logoError" aria-describedby="cp-logo-err"
@@ -84,6 +76,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import Icon from '../../shared/Icon.vue'
 import ChannelLogo from './ChannelLogo.vue'
+import GuideField from './GuideField.vue'
 import type { PreviewChannel } from '../api'
 import { edit, listName, store } from '../store'
 import { isHttpUrl, normalizeName } from '../lib'
@@ -162,6 +155,16 @@ function commitLogo() {
   withRule(r => { if (v) r.logo = v; else delete r.logo })
 }
 
+const streamNames = computed(() => [props.channel.name, ...streams.value.map(s => s.match)])
+
+function setGuide(v: string) {
+  if (!v) {
+    if (rule.value?.guide) edit(d => { const r = ruleFor(d.profile, props.channel.name); if (r) delete r.guide })
+    return
+  }
+  withRule(r => { r.guide = v })
+}
+
 function setCatalog(v: string) {
   if (v === catalogValue.value) return
   if (props.hidden) {
@@ -220,8 +223,6 @@ function show() {
 .poster { display: flex; gap: 16px; align-items: flex-end; }
 .sq { width: 61px; height: 61px; border-radius: 10px; background: #1a1a1a; border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--muted); overflow: hidden; }
 .sq img { width: 40px; height: 40px; object-fit: contain; }
-.guide { height: auto; min-height: 44px; padding: 6px 11px; color: var(--strong); }
-.res2 { display: flex; flex-direction: column; line-height: 1.3; }
 .sec { display: flex; flex-direction: column; gap: 10px; }
 .sec .h { display: flex; align-items: center; justify-content: space-between; }
 .streams { border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
