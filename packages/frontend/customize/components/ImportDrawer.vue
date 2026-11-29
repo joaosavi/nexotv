@@ -6,11 +6,10 @@
       <button type="button" class="btn primary" @click="run">Try again</button>
     </div>
     <template v-else>
-      <div class="check">
+      <div class="check summary">
         <div class="kv"><span>Catalogs</span><V :v="cur?.catalogs" /></div>
         <div class="kv"><span>Channels</span><V :v="cur?.channels" /></div>
         <div class="kv"><span>Logo URLs</span><V :v="cur?.logoUrls" /></div>
-        <div class="kv"><span>Skipped</span><span :style="cur?.skipped.length ? 'color:var(--amber)' : ''"><V :v="cur?.skipped.length" /></span></div>
       </div>
       <div class="seg" role="radiogroup" aria-label="Import mode">
         <button type="button" role="radio" :aria-checked="mode === 'replace'" :class="{ on: mode === 'replace' }" @click="mode = 'replace'">Replace current</button>
@@ -19,11 +18,13 @@
       <div v-if="mode === 'replace'" class="check">
         <div class="kv"><span>Catalogs removed</span><V :v="cur?.removed.catalogs" /></div>
         <div class="kv"><span>Channel edits removed</span><V :v="cur?.removed.channelEdits" /></div>
+        <div class="kv"><span>Skipped</span><span :style="cur?.skipped.length ? 'color:var(--amber)' : ''"><V :v="cur?.skipped.length" /></span></div>
       </div>
       <div v-else class="check">
         <div class="kv"><span>Catalogs added</span><V :v="cur?.added.catalogs" /></div>
         <div class="kv"><span>Catalogs merged by name</span><V :v="cur?.added.merged" /></div>
         <div class="kv"><span>Channels added</span><V :v="cur?.added.channels" /></div>
+        <div class="kv"><span>Skipped</span><span :style="cur?.skipped.length ? 'color:var(--amber)' : ''"><V :v="cur?.skipped.length" /></span></div>
         <div class="kv"><span>Channel edits kept</span><V :v="cur ? keptEdits : undefined" /></div>
       </div>
       <div v-if="cur?.warnings.length" class="sec">
@@ -96,6 +97,10 @@ function apply() {
 </script>
 
 <style scoped>
+.summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 16px; }
+.summary .kv + .kv { border-top: 0; }
+@media (max-width: 760px) { .summary { grid-template-columns: 1fr; } .summary .kv + .kv { border-top: 1px solid var(--line); } }
+
 .skip { padding: 0 16px; }
 .skip-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 12px; padding: 9px 0; overflow-wrap: anywhere; }
 .skip-row + .skip-row { border-top: 1px solid var(--line); }

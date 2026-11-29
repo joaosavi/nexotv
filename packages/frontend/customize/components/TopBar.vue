@@ -1,7 +1,7 @@
 <template>
   <header class="bar topbar">
     <a class="brandmark" href="/customize/"><LogoMark />NexoTV</a>
-    <span class="crumb hide-m">/ <b>{{ crumb }}</b></span>
+    <span v-if="crumb" class="crumb hide-m">/ <b>{{ crumb }}</b></span>
     <span class="gap"></span>
     <a class="btn quiet hide-m" :href="DOCS_URL" target="_blank" rel="noopener">Docs</a>
   </header>
@@ -11,7 +11,7 @@
 import LogoMark from '../../shared/LogoMark.vue'
 import { DOCS_URL } from '../meta'
 
-defineProps<{ crumb: string }>()
+defineProps<{ crumb?: string }>()
 </script>
 
 <style scoped>

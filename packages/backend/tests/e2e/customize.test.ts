@@ -205,6 +205,29 @@ describe('Customize API', () => {
         ]);
     });
 
+    it('lets the install link read the addon and nothing else', async () => {
+        const { id, token } = await create();
+        const data = { lists: lists(), profile: PROFILE };
+        expect((await authed(request(app).put('/customize/api/config'), token).send({ name: 'Casa', data })).status).toBe(200);
+        // What the link carries (the id, or the cfg_ token) never opens the API, for reading or writing
+        const writes: Array<[string, string, object]> = [
+            ['put', '/customize/api/config', { name: 'Taken', data: { lists: [] } }],
+            ['put', '/customize/api/password', { current: 'x', next: 'a brand new password' }],
+            ['post', '/customize/api/import/preview', { file: {}, mode: 'replace' }],
+            ['get', '/customize/api/config', {}],
+            ['get', '/customize/api/export', {}],
+        ];
+        for (const bearer of [id, `cfg_${id}`]) {
+            for (const [method, path, body] of writes) {
+                const res = await (request(app) as any)[method](path).set('Authorization', `Bearer ${bearer}`).send(body);
+                expect(res.status, `${method} ${path} with ${bearer.slice(0, 4)}`).toBe(401);
+            }
+        }
+        // The addon routes under the link only read, and the configuration is unchanged
+        expect((await request(app).put(`/cfg_${id}/manifest.json`).send({})).status).not.toBe(200);
+        expect((await authed(request(app).get('/customize/api/config'), token)).body.name).toBe('Casa');
+    });
+
     it('changes the password only with the current one', async () => {
         const { id, token } = await create();
         const wrong = await authed(request(makeApp()).put('/customize/api/password'), token).send({ current: 'not the password', next: 'a brand new password' });
