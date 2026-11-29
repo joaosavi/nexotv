@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "vite",
-    "build": "vue-tsc && vite build && vite build --config vite.editor.config.ts",
+    "build": "vue-tsc && vite build && vite build --config vite.customize.config.ts",
     "preview": "vite preview"
   },
   "dependencies": {

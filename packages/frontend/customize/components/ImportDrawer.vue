@@ -1,0 +1,92 @@
+<template>
+  <Drawer :open="open" :title="`Import ${fileName}`" @close="emit('close')">
+    <div v-if="error" class="empty">
+      <h2>Cannot read this file</h2>
+      <p class="muted" style="margin:0;text-align:center">{{ error }}</p>
+      <button type="button" class="btn primary" @click="run">Try again</button>
+    </div>
+    <template v-else>
+      <div class="check">
+        <div class="kv"><span>Catalogs</span><V :v="cur?.catalogs" /></div>
+        <div class="kv"><span>Channels</span><V :v="cur?.channels" /></div>
+        <div class="kv"><span>Logo URLs</span><V :v="cur?.logoUrls" /></div>
+        <div class="kv"><span>Skipped, not in your lists</span><span :style="cur?.skipped.length ? 'color:var(--amber)' : ''"><V :v="cur?.skipped.length" /></span></div>
+      </div>
+      <div class="seg" role="radiogroup" aria-label="Import mode">
+        <button type="button" role="radio" :aria-checked="mode === 'replace'" :class="{ on: mode === 'replace' }" @click="mode = 'replace'">Replace current</button>
+        <button type="button" role="radio" :aria-checked="mode === 'add'" :class="{ on: mode === 'add' }" @click="mode = 'add'">Add to current</button>
+      </div>
+      <div v-if="mode === 'replace'" class="check">
+        <div class="kv"><span>Catalogs removed</span><V :v="cur?.removed.catalogs" /></div>
+        <div class="kv"><span>Channel edits removed</span><V :v="cur?.removed.channelEdits" /></div>
+      </div>
+      <div v-else class="check">
+        <div class="kv"><span>Catalogs added</span><V :v="cur?.added.catalogs" /></div>
+        <div class="kv"><span>Catalogs merged by name</span><V :v="cur?.added.merged" /></div>
+        <div class="kv"><span>Channel edits kept</span><V :v="cur ? keptEdits : undefined" /></div>
+      </div>
+      <div v-if="cur?.skipped.length" class="sec">
+        <h3>Skipped</h3>
+        <div class="check">
+          <div v-for="(s, i) in cur.skipped" :key="i" class="kv"><span class="ell">{{ s }}</span><span class="faint">Not found</span></div>
+        </div>
+      </div>
+    </template>
+    <template #footer>
+      <button type="button" class="btn quiet" @click="emit('close')">Cancel</button>
+      <span class="gap"></span>
+      <button type="button" class="btn primary" :disabled="!cur" @click="apply">{{ mode === 'replace' ? 'Replace current' : 'Add to current' }}</button>
+    </template>
+  </Drawer>
+</template>
+
+<script setup lang="ts">
+import { computed, defineComponent, h, ref, shallowRef, watch } from 'vue'
+import Drawer from './Drawer.vue'
+import { api, type ImportPreview } from '../api'
+import { replaceData, store } from '../store'
+import { fmt } from '../lib'
+
+const props = defineProps<{ open: boolean; fileName: string; file: unknown }>()
+const emit = defineEmits<{ close: [] }>()
+
+/** A number, or a skeleton while it loads. */
+const V = defineComponent({
+  props: { v: { type: Number, required: false } },
+  setup: p => () => (typeof p.v === 'number' ? h('span', fmt(p.v)) : h('span', { class: 'sk', style: 'width:28px' })),
+})
+
+const mode = ref<'replace' | 'add'>('replace')
+const results = shallowRef<{ replace?: ImportPreview; add?: ImportPreview }>({})
+const error = ref('')
+const cur = computed(() => results.value[mode.value])
+const keptEdits = computed(() => store.data.profile.channels.length)
+
+watch(() => props.open, open => {
+  if (!open) return
+  mode.value = 'replace'
+  run()
+})
+
+async function run() {
+  error.value = ''
+  results.value = {}
+  try {
+    const [replace, add] = await Promise.all([api.importPreview(props.file, 'replace'), api.importPreview(props.file, 'add')])
+    results.value = { replace, add }
+  } catch (err) {
+    error.value = (err as Error).message
+  }
+}
+
+function apply() {
+  if (!cur.value) return
+  replaceData(cur.value.data)
+  emit('close')
+}
+</script>
+
+<style scoped>
+.sec { display: flex; flex-direction: column; gap: 10px; }
+.empty { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 56px 20px; }
+</style>
