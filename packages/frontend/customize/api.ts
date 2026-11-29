@@ -76,7 +76,7 @@ export interface ImportPreview {
   catalogs: number
   channels: number
   logoUrls: number
-  skipped: string[]
+  skipped: Array<{ name: string; reason: string }>
   removed: { catalogs: number; channelEdits: number }
   added: { catalogs: number; merged: number }
   data: ConfigData

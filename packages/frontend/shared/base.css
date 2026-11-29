@@ -145,7 +145,13 @@ select.inp option { background: var(--raised); color: var(--text); }
   .two { grid-template-columns: 1fr; }
   .btn { height: 44px; }
   .btn.icon { width: 44px; }
-  .seg button { height: 38px; }
+  /* Touch targets of 44 px on a phone */
+  .seg button { height: 44px; }
+  .toggle { min-height: 44px; }
+  .mini { height: 44px; width: 44px; }
+  .rowbtn { min-height: 44px; }
+  .inp { height: 44px; }
+  .brandmark { min-height: 44px; }
   .seg button svg { display: none; }
   .entry-wrap { padding: 40px 16px; }
   h1 { font-size: 20px; }

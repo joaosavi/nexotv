@@ -10,7 +10,7 @@
         <div class="kv"><span>Catalogs</span><V :v="cur?.catalogs" /></div>
         <div class="kv"><span>Channels</span><V :v="cur?.channels" /></div>
         <div class="kv"><span>Logo URLs</span><V :v="cur?.logoUrls" /></div>
-        <div class="kv"><span>Skipped, not in your lists</span><span :style="cur?.skipped.length ? 'color:var(--amber)' : ''"><V :v="cur?.skipped.length" /></span></div>
+        <div class="kv"><span>Skipped</span><span :style="cur?.skipped.length ? 'color:var(--amber)' : ''"><V :v="cur?.skipped.length" /></span></div>
       </div>
       <div class="seg" role="radiogroup" aria-label="Import mode">
         <button type="button" role="radio" :aria-checked="mode === 'replace'" :class="{ on: mode === 'replace' }" @click="mode = 'replace'">Replace current</button>
@@ -27,8 +27,9 @@
       </div>
       <div v-if="cur?.skipped.length" class="sec">
         <h3>Skipped</h3>
-        <div class="check">
-          <div v-for="(s, i) in cur.skipped" :key="i" class="kv"><span class="ell">{{ s }}</span><span class="faint">Not found</span></div>
+        <div class="check skip">
+          <div class="skip-row skip-head"><span>Item</span><span>Reason</span></div>
+          <div v-for="(s, i) in cur.skipped" :key="i" class="skip-row"><span class="strong">{{ s.name }}</span><span class="muted">{{ s.reason }}</span></div>
         </div>
       </div>
     </template>
@@ -87,6 +88,12 @@ function apply() {
 </script>
 
 <style scoped>
+.skip { padding: 0 16px; }
+.skip-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 12px; padding: 9px 0; overflow-wrap: anywhere; }
+.skip-row + .skip-row { border-top: 1px solid var(--line); }
+.skip-head { font-size: 13px; color: var(--faint); padding: 8px 0 6px; }
+@media (max-width: 760px) { .skip-row { grid-template-columns: 1fr; gap: 2px; } .skip-head { display: none; } .skip-head + .skip-row { border-top: 0; } }
+
 .sec { display: flex; flex-direction: column; gap: 10px; }
 .empty { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 56px 20px; }
 </style>

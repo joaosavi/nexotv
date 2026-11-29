@@ -24,12 +24,11 @@
             </div>
           </div>
           <p v-if="errors.password" id="cfg-pass-err" class="err-line"><Icon name="x" />{{ errors.password }}</p>
-          <div class="f">
+          <div v-if="createdId" class="f">
             <span class="lbl" id="cfg-id-label">Configuration ID</span>
             <div class="idbox" aria-labelledby="cfg-id-label">
-              <span v-if="createdId" class="strong ell" style="flex:1">{{ createdId }}</span>
-              <span v-else class="faint" style="flex:1">Given when you create it</span>
-              <button type="button" class="btn quiet icon" :aria-label="copied ? 'ID copied' : 'Copy ID'" :disabled="!createdId" @click="copyId">
+              <span class="strong ell" style="flex:1">{{ createdId }}</span>
+              <button type="button" class="btn quiet icon" :aria-label="copied ? 'ID copied' : 'Copy ID'" @click="copyId">
                 <Icon :name="copied ? 'check' : 'copy'" />
               </button>
             </div>

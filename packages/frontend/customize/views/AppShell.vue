@@ -133,7 +133,7 @@ const NAV: Array<{ k: Route; label: string; icon: IconName; count?: () => number
 .page { padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 20px; max-width: 1180px; width: 100%; }
 .ph { display: flex; align-items: center; gap: 10px; min-height: 34px; }
 .mtabs { display: none; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 8px 16px; border-bottom: 1px solid var(--line); }
-.mtabs a { height: 40px; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 8px; color: var(--muted); }
+.mtabs a { height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 8px; color: var(--muted); }
 .mtabs a.on { background: var(--hover); color: var(--strong); }
 .mtabs a b { font-weight: 400; font-size: 13px; color: var(--faint); }
 .empty { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 56px 20px; }

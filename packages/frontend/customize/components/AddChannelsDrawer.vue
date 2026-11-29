@@ -26,8 +26,8 @@
             <button type="button" class="chev" :aria-label="g.expanded ? `Collapse ${g.name}` : `Expand ${g.name}`" @click="toggleGroup(g.key)">
               <Icon name="chev" class="faint" :style="g.expanded ? '' : 'transform:rotate(-90deg)'" />
             </button>
-            <input type="checkbox" class="cbox" :aria-label="`Select all of ${g.name}`" :checked="g.state === 'all'" :indeterminate.prop="g.state === 'some'"
-              :disabled="!g.selectable" @change="toggleAll(g)">
+            <label class="cbwrap"><input type="checkbox" class="cbox" :aria-label="`Select all of ${g.name}`" :checked="g.state === 'all'" :indeterminate.prop="g.state === 'some'"
+              :disabled="!g.selectable" @change="toggleAll(g)"></label>
             <span class="gt"><span class="nm ell">{{ g.name }}</span><span class="cnt ell">{{ g.listName }}</span></span>
             <span class="num2">{{ fmt(g.total) }}</span>
           </div>
@@ -226,6 +226,7 @@ function apply() {
 .filters .search { flex: 1; }
 .filters .lists { width: 140px; flex-shrink: 0; }
 .tree { flex: 1; overflow: auto; min-height: 0; }
+.cbwrap { display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
 .grp { display: flex; align-items: center; gap: 10px; height: 42px; padding: 0 20px; border-bottom: 1px solid var(--line); color: var(--strong); }
 .grp.child { padding-left: 50px; cursor: pointer; }
 .grp.child.dis { cursor: default; }
@@ -256,7 +257,9 @@ span.cbox { display: inline-block; }
   .filters .search, .filters .lists { height: 44px; }
   .gt { flex-direction: column; align-items: flex-start; gap: 0; line-height: 1.3; }
   .gt .cnt { margin-left: 0; max-width: 100%; }
-  .grp { height: auto; min-height: 48px; padding-top: 6px; padding-bottom: 6px; }
+  .grp { height: auto; min-height: 48px; padding-top: 2px; padding-bottom: 2px; }
+  .chev { width: 44px; height: 44px; }
+  .cbwrap { width: 44px; height: 44px; margin: 0 -14px; }
   .result .kv { flex-direction: column; align-items: flex-start; gap: 4px; padding: 6px 0; }
 }
 </style>

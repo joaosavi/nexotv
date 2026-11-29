@@ -196,6 +196,6 @@ function onKeydown(e: KeyboardEvent) {
 .gl .gl-empty { color: var(--faint); cursor: default; }
 .gl .gl-empty:hover { background: none; }
 @media (max-width: 760px) {
-  .clear, .chev { width: 40px; height: 40px; }
+  .clear, .chev { width: 44px; height: 44px; }
 }
 </style>

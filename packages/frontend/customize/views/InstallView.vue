@@ -32,11 +32,12 @@
       <div class="rowp">
         <span class="k">Import and export</span>
         <span class="v">
-          <button type="button" class="btn" :disabled="!ready || exporting" @click="exportJson"><Icon name="dl" />{{ exporting ? 'Exporting…' : 'Export JSON' }}</button>
+          <button type="button" class="btn" :disabled="!ready || exporting || dirty" :aria-describedby="dirty ? 'export-why' : undefined" @click="exportJson"><Icon name="dl" />{{ exporting ? 'Exporting…' : 'Export JSON' }}</button>
           <button type="button" class="btn" :disabled="!ready" @click="fileInput?.click()"><Icon name="up" />Import JSON</button>
           <input ref="fileInput" type="file" accept="application/json,.json" hidden @change="onFile">
         </span>
       </div>
+      <p v-if="dirty" id="export-why" class="note io-err">Save first: Export JSON writes the saved configuration.</p>
       <p v-if="ioError" class="err-line io-err" role="alert"><Icon name="x" />{{ ioError }}</p>
       <div class="rowp">
         <span class="k">Configuration ID</span>
@@ -154,6 +155,7 @@ function onPwChanged() {
 .ilink { display: flex; flex-direction: column; gap: 16px; padding: 20px; }
 .iactions { display: flex; gap: 10px; flex-wrap: wrap; }
 .mini { height: 28px; width: 28px; }
+@media (max-width: 760px) { .mini { height: 44px; width: 44px; } }
 .note { margin: 0; display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
 .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--amber); }
 .rowp { display: grid; grid-template-columns: 200px 1fr; gap: 16px; align-items: center; padding: 16px 20px; border-top: 1px solid var(--line); }
