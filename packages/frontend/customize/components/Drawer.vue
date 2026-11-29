@@ -20,7 +20,7 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, ref, watch } from 'vue'
+import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import Icon from '../../shared/Icon.vue'
 
 const props = defineProps<{ open: boolean; title: string; bare?: boolean }>()
@@ -31,18 +31,44 @@ const titleId = `drawer-${Math.random().toString(36).slice(2, 8)}-${seq++}`
 const panel = ref<HTMLElement | null>(null)
 let returnFocus: HTMLElement | null = null
 
+const FOCUSABLE = 'a[href], button, input:not([type=hidden]), select, textarea, [tabindex]:not([tabindex="-1"])'
+
+/** Tab and Shift+Tab cycle inside the open drawer: the page behind it is inert for the keyboard. */
+function trapTab(e: KeyboardEvent) {
+  if (e.key !== 'Tab') return
+  const root = panel.value
+  if (!root) return
+  const items = Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE))
+    .filter(el => !(el as HTMLButtonElement).disabled && el.tabIndex >= 0 && el.getClientRects().length > 0
+      && !(el instanceof HTMLInputElement && el.type === 'radio' && !el.checked))
+  if (!items.length) { e.preventDefault(); root.focus(); return }
+  const first = items[0]
+  const last = items[items.length - 1]
+  const active = document.activeElement as HTMLElement | null
+  const inside = !!active && root.contains(active)
+  if (e.shiftKey && (!inside || active === first || active === root)) { e.preventDefault(); last.focus() }
+  else if (!e.shiftKey && (!inside || active === last)) { e.preventDefault(); first.focus() }
+}
+
 watch(() => props.open, async open => {
   if (open) {
     returnFocus = document.activeElement as HTMLElement | null
+    // A menu item that opens the drawer is gone once the menu closes: focus goes back to the menu's trigger
+    const menu = returnFocus?.closest<HTMLElement>('[role="menu"]')
+    if (menu?.id) returnFocus = document.querySelector<HTMLElement>(`[aria-controls="${menu.id}"]`) ?? returnFocus
+    document.addEventListener('keydown', trapTab)
     document.documentElement.style.overflow = 'hidden'
     await nextTick()
     const first = panel.value?.querySelector<HTMLElement>('input:not([type=hidden]), select, textarea')
     ;(first ?? panel.value)?.focus()
   } else {
+    document.removeEventListener('keydown', trapTab)
     document.documentElement.style.overflow = ''
     returnFocus?.focus?.()
   }
 }, { immediate: true })
+
+onBeforeUnmount(() => document.removeEventListener('keydown', trapTab))
 </script>
 
 <style>
