@@ -434,7 +434,7 @@ tr.sel td .nm { font-weight: 500; }
   .czt td.r { color: var(--muted); }
   .czt td.r::before { content: "Streams "; color: var(--faint); }
   .rowp { grid-template-columns: 1fr; gap: 10px; }
-  .grip-btn { width: 32px; height: 44px; }
+  .grip-btn { width: 44px; height: 44px; margin-left: -8px; }
   .mrow-form .inp { height: 44px; }
 }
 </style>

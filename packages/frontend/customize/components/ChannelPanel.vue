@@ -247,8 +247,8 @@ function show() {
 @media (max-width: 760px) {
   .sidepanel { position: fixed; inset: 0; width: auto; height: auto; border-radius: 0; z-index: 15; border-left: 0; background: var(--raised); }
   .poster { align-items: center; }
-  .srow { grid-template-columns: 16px 92px minmax(0, 1fr) 36px; grid-template-areas: "g lab ch x"; column-gap: 10px; padding: 8px 4px 8px 10px; }
-  .srow .grip-btn { grid-area: g; height: 44px; }
+  .srow { grid-template-columns: 44px 92px minmax(0, 1fr) 36px; grid-template-areas: "g lab ch x"; column-gap: 6px; padding: 8px 4px 8px 0; }
+  .srow .grip-btn { grid-area: g; height: 44px; width: 44px; }
   .srow .lab { grid-area: lab; height: 44px; }
   .srow .x { grid-area: x; height: 44px; }
   .srow .chl { grid-area: ch; display: flex; flex-direction: column; gap: 2px; min-width: 0; }

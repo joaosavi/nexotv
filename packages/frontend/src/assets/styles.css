@@ -36,3 +36,10 @@
   .chip { height: 44px; }
   .lite-actions .btn.primary { flex: 1; }
 }
+
+/* Touch targets of 44 px on a phone */
+@media (max-width: 760px) {
+  .cbx { min-height: 44px; display: flex; align-items: center; }
+  .input-action { height: 44px; min-width: 44px; margin-right: -11px; }
+  .chip { height: 44px; }
+}
