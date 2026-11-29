@@ -39,7 +39,7 @@
 
 ### Use the public instance
 
-Open the [configure page](https://263f84288ddb-nexotv.baby-beamup.club/configure), pick your source, and click **Check and install**. When the check passes, click **Open in Stremio**.
+Open the [configure page](https://263f84288ddb-nexotv.baby-beamup.club/configure), pick your source, and click **Check and install**. When the check passes, click **Install in Stremio**.
 
 Stremio saves addons to your account, so the addon also appears on your TV and phone after you sign in there.
 

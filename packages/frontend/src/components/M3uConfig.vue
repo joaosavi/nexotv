@@ -1,76 +1,70 @@
 <template>
   <form class="config-form" autocomplete="off" novalidate @submit.prevent="handleSubmit">
-    <StepBlock :n="2" title="Playlist" :done="!!form.m3uUrl.trim()">
-      <div class="field">
-        <label for="m3uUrl">Playlist URL</label>
-        <input type="url" id="m3uUrl" class="mono" v-model="form.m3uUrl"
-          placeholder="http://provider.com/get.php?username=X&password=Y&type=m3u_plus"
-          :aria-invalid="!!errors.m3uUrl" aria-describedby="m3uUrl-error" @input="delete errors.m3uUrl">
-        <p v-if="errors.m3uUrl" id="m3uUrl-error" class="field-error">{{ errors.m3uUrl }}</p>
+    <div class="f">
+      <label for="m3uUrl">Playlist URL</label>
+      <input type="url" id="m3uUrl" class="inp" v-model="form.m3uUrl"
+        placeholder="http://provider.com/get.php?username=X&password=Y&type=m3u_plus"
+        :aria-invalid="!!errors.m3uUrl" aria-describedby="m3uUrl-error" @input="delete errors.m3uUrl">
+      <p v-if="errors.m3uUrl" id="m3uUrl-error" class="err-line">{{ errors.m3uUrl }}</p>
+    </div>
+    <div v-if="playlists.length" class="f">
+      <span class="lbl" id="m3uPublic-label">Public playlists, third-party</span>
+      <div class="chips" role="group" aria-labelledby="m3uPublic-label">
+        <button v-for="pl in playlists" :key="pl.url" type="button" class="chip"
+          :class="{ on: form.m3uUrl === pl.url }" :aria-pressed="form.m3uUrl === pl.url" :title="pl.url" @click="usePlaylist(pl.url)">
+          {{ pl.label }}<span v-if="pl.note" class="chip-note">{{ pl.note }}</span>
+        </button>
       </div>
-      <div v-if="playlists.length" class="field">
-        <span class="field-label" id="m3uPublic-label">Public playlists, third-party</span>
-        <div class="chips" role="group" aria-labelledby="m3uPublic-label">
-          <button v-for="pl in playlists" :key="pl.url" type="button" class="chip"
-            :class="{ active: form.m3uUrl === pl.url }" :title="pl.url" @click="usePlaylist(pl.url)">
-            {{ pl.label }}<span v-if="pl.note" class="chip-note">{{ pl.note }}</span>
-          </button>
-        </div>
-      </div>
-    </StepBlock>
+    </div>
+    <div class="f">
+      <label for="m3uCatalogName">Catalog name</label>
+      <input type="text" id="m3uCatalogName" class="inp" v-model="form.catalogName" :placeholder="addonName">
+    </div>
 
-    <StepBlock :n="3" title="Options" :done="check.state.phase === 'passed'">
+    <AdvancedPanel id="m3u-guide" label="Guide options" v-model:open="advancedOpen">
       <CheckBox id="m3uEnableEpg" v-model="form.enableEpg">Load the program guide</CheckBox>
-      <AdvancedPanel id="m3u-advanced" v-model:open="advancedOpen">
-        <div class="field">
-          <label for="m3uCatalogName">Catalog name</label>
-          <input type="text" id="m3uCatalogName" v-model="form.catalogName" :placeholder="addonName">
-        </div>
-        <PosterShapeField id="m3uPosterShape" v-model="form.posterShape" />
-        <div class="field">
+      <div class="two">
+        <div class="f">
           <label for="m3uEpgOffsetHours">Guide time offset (hours)</label>
-          <input type="number" step="0.25" min="-48" max="48" id="m3uEpgOffsetHours" class="mono" v-model.number="form.epgOffsetHours"
+          <input type="number" step="0.25" min="-48" max="48" id="m3uEpgOffsetHours" class="inp" v-model.number="form.epgOffsetHours"
             :disabled="!form.enableEpg" :aria-invalid="!!errors.m3uEpgOffsetHours" aria-describedby="m3uEpgOffsetHours-error"
             @input="delete errors.m3uEpgOffsetHours">
-          <p v-if="errors.m3uEpgOffsetHours" id="m3uEpgOffsetHours-error" class="field-error">{{ errors.m3uEpgOffsetHours }}</p>
+          <p v-if="errors.m3uEpgOffsetHours" id="m3uEpgOffsetHours-error" class="err-line">{{ errors.m3uEpgOffsetHours }}</p>
         </div>
-        <div class="field field-wide">
+        <div class="f">
           <label for="m3uCustomEpgUrl">Custom guide URL</label>
-          <input type="url" id="m3uCustomEpgUrl" class="mono" v-model="form.customEpgUrl" placeholder="Use the playlist's url-tvg"
+          <input type="url" id="m3uCustomEpgUrl" class="inp" v-model="form.customEpgUrl" placeholder="Use the playlist's url-tvg"
             :disabled="!form.enableEpg" :aria-invalid="!!errors.m3uCustomEpgUrl" aria-describedby="m3uCustomEpgUrl-error"
             @input="delete errors.m3uCustomEpgUrl">
-          <p v-if="errors.m3uCustomEpgUrl" id="m3uCustomEpgUrl-error" class="field-error">{{ errors.m3uCustomEpgUrl }}</p>
+          <p v-if="errors.m3uCustomEpgUrl" id="m3uCustomEpgUrl-error" class="err-line">{{ errors.m3uCustomEpgUrl }}</p>
         </div>
-        <div class="field field-wide">
-          <span class="field-label" id="m3uUa-label">User-Agent</span>
-          <div class="chips" role="group" aria-labelledby="m3uUa-label">
-            <button v-for="p in USER_AGENT_PRESETS" :key="p.value" type="button" class="chip"
-              :class="{ active: form.userAgentPreset === p.value }" :aria-pressed="form.userAgentPreset === p.value"
-              @click="selectPreset(p.value)">{{ p.label }}</button>
-            <button type="button" class="chip" :class="{ active: form.userAgentPreset === 'custom' }"
-              :aria-pressed="form.userAgentPreset === 'custom'" @click="selectPreset('custom')">Custom</button>
-          </div>
-          <input v-if="form.userAgentPreset === 'custom'" type="text" id="m3uGlobalUserAgent" class="mono"
-            v-model="form.globalUserAgent" placeholder="MyPlayer/1.0" aria-label="Custom User-Agent">
-        </div>
-        <div class="field-wide">
-          <CheckBox id="m3uReformatLogos" v-model="form.reformatLogos">Reformat channel logos</CheckBox>
-        </div>
-      </AdvancedPanel>
-    </StepBlock>
+      </div>
+    </AdvancedPanel>
 
-    <div class="form-actions">
-      <button type="submit" class="btn btn-primary" :disabled="check.state.phase === 'running'">
-        {{ check.state.phase === 'running' ? 'Checking…' : 'Check and install' }}
-      </button>
-      <button type="button" class="btn" @click="resetForm">Reset</button>
-    </div>
+    <AdvancedPanel id="m3u-more" v-model:open="moreOpen">
+      <PosterShapeField id="m3uPosterShape" v-model="form.posterShape" />
+      <div class="f">
+        <span class="lbl" id="m3uUa-label">User-Agent</span>
+        <div class="chips" role="group" aria-labelledby="m3uUa-label">
+          <button v-for="p in USER_AGENT_PRESETS" :key="p.value" type="button" class="chip"
+            :class="{ on: form.userAgentPreset === p.value }" :aria-pressed="form.userAgentPreset === p.value"
+            @click="selectPreset(p.value)">{{ p.label }}</button>
+          <button type="button" class="chip" :class="{ on: form.userAgentPreset === 'custom' }"
+            :aria-pressed="form.userAgentPreset === 'custom'" @click="selectPreset('custom')">Custom</button>
+        </div>
+        <input v-if="form.userAgentPreset === 'custom'" type="text" id="m3uGlobalUserAgent" class="inp"
+          v-model="form.globalUserAgent" placeholder="MyPlayer/1.0" aria-label="Custom User-Agent">
+      </div>
+      <CheckBox id="m3uReformatLogos" v-model="form.reformatLogos">Reformat channel logos</CheckBox>
+    </AdvancedPanel>
+
+    <CheckPanel @reset="resetForm" />
   </form>
 </template>
 
 <script setup lang="ts">
 import { reactive, ref, computed, onMounted } from 'vue'
-import StepBlock from './StepBlock.vue'
+import CheckPanel from './CheckPanel.vue'
 import CheckBox from './CheckBox.vue'
 import AdvancedPanel from './AdvancedPanel.vue'
 import PosterShapeField from './PosterShapeField.vue'
@@ -99,6 +93,7 @@ const { info: addonInfo } = useAddonInfo()
 const addonName = computed(() => addonInfo.value?.name ?? 'NexoTV')
 const { errors, clear, set, has, focusFirst, applyResult } = useFieldErrors<FieldId>()
 const advancedOpen = ref(false)
+const moreOpen = ref(false)
 
 const defaults = () => ({
   m3uUrl: '',
@@ -145,7 +140,8 @@ onMounted(() => {
     form.userAgentPreset = match ? match.value : 'custom'
     form.globalUserAgent = savedUa
   }
-  advancedOpen.value = !!(d.epgUrl || d.epgOffsetHours || d.reformatLogos || savedUa || decodedConfig.catalogName || form.posterShape !== 'poster')
+  advancedOpen.value = !!(d.epgUrl || d.epgOffsetHours)
+  moreOpen.value = !!(d.reformatLogos || savedUa || form.posterShape !== 'poster')
 })
 
 function validate() {
@@ -200,6 +196,7 @@ async function handleSubmit() {
 function resetForm() {
   Object.assign(form, defaults())
   advancedOpen.value = false
+  moreOpen.value = false
   clear()
   check.reset()
 }

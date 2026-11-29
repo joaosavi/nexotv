@@ -1,11 +1,10 @@
 <template>
   <form class="config-form" autocomplete="off" novalidate @submit.prevent="handleSubmit">
-    <StepBlock :n="2" title="Channels" :done="true">
-      <div class="field-row">
-        <div class="field">
+    <div class="two">
+        <div class="f">
           <label for="iptvCountry">Countries</label>
           <div class="multi" :class="{ open: countryOpen }">
-            <input type="text" id="iptvCountry" class="multi-input" v-model="countrySearch"
+            <input type="text" id="iptvCountry" class="inp multi-input" v-model="countrySearch"
               :placeholder="selectedCountries.length ? 'Add a country' : 'All countries'" autocomplete="off"
               role="combobox" :aria-expanded="countryOpen" aria-controls="iptvCountry-list"
               @focus="countryOpen = true" @blur="onCountryBlur" @input="countryOpen = true"
@@ -26,10 +25,10 @@
             </div>
           </div>
         </div>
-        <div class="field">
+        <div class="f">
           <label for="iptvCategory">Categories</label>
           <div class="multi" :class="{ open: categoryOpen }">
-            <input type="text" id="iptvCategory" class="multi-input" v-model="categorySearch"
+            <input type="text" id="iptvCategory" class="inp multi-input" v-model="categorySearch"
               :placeholder="selectedCategories.length ? 'Add a category' : 'All categories'" autocomplete="off"
               role="combobox" :aria-expanded="categoryOpen" aria-controls="iptvCategory-list"
               @focus="categoryOpen = true" @blur="onCategoryBlur" @input="categoryOpen = true"
@@ -50,32 +49,23 @@
             </div>
           </div>
         </div>
-      </div>
-      <p v-if="listError" class="field-error">{{ listError }}</p>
-    </StepBlock>
-
-    <StepBlock :n="3" title="Options" :done="check.state.phase === 'passed'">
-      <AdvancedPanel id="iptv-advanced" v-model:open="advancedOpen">
-        <div class="field">
-          <label for="iptvCatalogName">Catalog name</label>
-          <input type="text" id="iptvCatalogName" v-model="catalogName" :placeholder="addonName">
-        </div>
-        <PosterShapeField id="iptvPosterShape" v-model="posterShape" />
-      </AdvancedPanel>
-    </StepBlock>
-
-    <div class="form-actions">
-      <button type="submit" class="btn btn-primary" id="iptv-org-submit" :disabled="check.state.phase === 'running'">
-        {{ check.state.phase === 'running' ? 'Checking…' : 'Check and install' }}
-      </button>
-      <button type="button" class="btn" @click="resetForm">Reset</button>
     </div>
+    <p v-if="listError" class="err-line">{{ listError }}</p>
+    <div class="f">
+      <label for="iptvCatalogName">Catalog name</label>
+      <input type="text" id="iptvCatalogName" class="inp" v-model="catalogName" :placeholder="addonName">
+    </div>
+    <AdvancedPanel id="iptv-advanced" v-model:open="advancedOpen">
+      <PosterShapeField id="iptvPosterShape" v-model="posterShape" />
+    </AdvancedPanel>
+
+    <CheckPanel submit-id="iptv-org-submit" @reset="resetForm" />
   </form>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import StepBlock from './StepBlock.vue'
+import CheckPanel from './CheckPanel.vue'
 import AdvancedPanel from './AdvancedPanel.vue'
 import PosterShapeField from './PosterShapeField.vue'
 import { useDecodedToken } from '../composables/useDecodedToken'
@@ -226,7 +216,7 @@ onMounted(async () => {
       }
       catalogName.value = decodedConfig.catalogName || ''
       posterShape.value = decodedConfig.posterShape === 'landscape' || decodedConfig.posterShape === 'square' ? decodedConfig.posterShape : 'poster'
-      advancedOpen.value = !!catalogName.value || posterShape.value !== 'poster'
+      advancedOpen.value = posterShape.value !== 'poster'
     }
   } catch (err) {
     console.error('[IPTV-ORG] Failed to load countries/categories', err)
