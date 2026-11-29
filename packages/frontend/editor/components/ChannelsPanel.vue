@@ -133,12 +133,10 @@ function toggleSelected(c: SourceChannel) {
 function mergeSelected() {
   const names = [...selected.value]
   const keys = new Set(names.map(normalizeName))
-  // A channel already renamed alone joins the merge, and its guide id goes with it
-  const joining = props.profile.channels.filter(r => r.sources.length === 1 && keys.has(normalizeName(r.sources[0].match)))
-  const guide = joining.map(r => r.guide).find(Boolean)
-  props.profile.channels = props.profile.channels.filter(r => !joining.includes(r))
+  // A channel already renamed alone joins the merge
+  props.profile.channels = props.profile.channels.filter(r => !(r.sources.length === 1 && keys.has(normalizeName(r.sources[0].match))))
   const first = names[0].replace(/\s+(4k|uhd|fhd|hd\s*\+|hd|sd)$/i, '').replace(/\+$/, '').trim() || names[0]
-  props.profile.channels.push({ name: first, ...(guide ? { guide } : {}), sources: names.map(match => ({ match })) })
+  props.profile.channels.push({ name: first, sources: names.map(match => ({ match })) })
   selected.value = []
   emit('merged')
 }
@@ -153,7 +151,7 @@ function ensureRule(c: SourceChannel): ChannelRule {
 
 /** A rule that changes nothing is removed, so the file only lists real edits. */
 function prune(rule: ChannelRule) {
-  if (rule.sources.length === 1 && rule.name === rule.sources[0].match && !rule.category && !rule.logo && !rule.guide && !rule.sources[0].label) {
+  if (rule.sources.length === 1 && rule.name === rule.sources[0].match && !rule.category && !rule.logo && !rule.sources[0].label) {
     props.profile.channels.splice(props.profile.channels.indexOf(rule), 1)
   }
 }
