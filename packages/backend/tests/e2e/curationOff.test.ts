@@ -8,7 +8,8 @@
  *
  * The clock is frozen (Date only, timers stay real) so guide times and step
  * durations are fixed. The fake provider listens on a fixed port, because the
- * playlist URL seeds the channel ids, and requests carry a fixed Host.
+ * playlist URL seeds the channel ids, and requests carry a fixed Host. The
+ * manifest's version field reads X.Y.Z, since releases change it on purpose.
  */
 import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
 import fs from 'fs';
@@ -131,7 +132,8 @@ async function shot(p: string): Promise<Shot> {
         path: p,
         status: res.status,
         type: String(res.headers['content-type'] ?? ''),
-        body: res.text ?? '',
+        // The manifest carries the package version, which every release changes
+        body: (res.text ?? '').replace(/"version":"\d+\.\d+\.\d+"/g, '"version":"X.Y.Z"'),
     };
 }
 
