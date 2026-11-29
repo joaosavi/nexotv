@@ -277,6 +277,7 @@ describe('one channel with several qualities', () => {
         expect(streams.map((s: any) => [s.name, s.description, s.url.split('/').pop()])).toEqual([
             ['Band', 'Full HD (HEVC)', 'band4k.m3u8'], ['Band', 'HD', 'band.m3u8'], ['Band', 'HD backup', 'band2.m3u8'],
         ]);
+        for (const s of streams) expect(s).not.toHaveProperty('title');
         expect(streams[2].behaviorHints.proxyHeaders.request['User-Agent']).toBe('UA/2');
         expect(streams[0].behaviorHints.proxyHeaders).toBeUndefined();
         const globoStreams = (await get(`/${t}/stream/tv/${globo.id}.json`)).body.streams;

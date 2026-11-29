@@ -596,17 +596,15 @@ export class M3UEPGAddon {
                 url: v.url,
                 name: item.name,
                 description: v.label,
-                title: `${item.name} - ${v.label}`,
                 behaviorHints: hintsFor(v),
             }));
         }
 
-        // `title` is deprecated in the SDK; clients that read name and description get both
+        // No `title`: stremio-core drops a stream that has both `title` and `description`
         const stream = (url: string, label: string) => ({
             url,
             name: item.name,
             description: label,
-            title: `${item.name} - ${label}`,
             behaviorHints,
         });
 
