@@ -134,6 +134,12 @@ export function extraGuideStatus(urls: string[], nativeDays?: number): ExtraGuid
     });
 }
 
+/** Every channel of one extra guide, and the error of its last download. Empty until loadExtraGuides ran. */
+export function extraGuideData(url: string, nativeDays?: number): { data: Programmes; error: string | null } {
+    const entry = entries.get(keyOf(url, nativeDays));
+    return { data: entry?.data ?? {}, error: entry?.error ?? null };
+}
+
 /** Test hook: forget every downloaded guide. */
 export function clearExtraGuides() {
     entries.clear();

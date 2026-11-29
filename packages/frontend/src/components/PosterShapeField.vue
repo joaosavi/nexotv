@@ -1,9 +1,9 @@
 <template>
-  <div class="field field-wide">
-    <span class="field-label" :id="`${id}-label`">Channel artwork</span>
-    <div class="chips" role="group" :aria-labelledby="`${id}-label`">
-      <button v-for="s in SHAPES" :key="s.value" type="button" class="chip"
-        :class="{ active: modelValue === s.value }" :aria-pressed="modelValue === s.value"
+  <div class="f">
+    <span class="lbl" :id="`${id}-label`">Channel artwork</span>
+    <div class="seg" role="radiogroup" :aria-labelledby="`${id}-label`">
+      <button v-for="s in SHAPES" :key="s.value" type="button" role="radio"
+        :class="{ on: modelValue === s.value }" :aria-checked="modelValue === s.value"
         @click="emit('update:modelValue', s.value)">{{ s.label }}</button>
     </div>
   </div>

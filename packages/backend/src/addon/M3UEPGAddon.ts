@@ -7,6 +7,8 @@ import env from '../config/env';
 import * as xtreamProvider from '../providers/xtreamProvider';
 import * as iptvOrgProvider from '../providers/iptvOrgProvider';
 import * as m3uProvider from '../providers/m3uProvider';
+import * as multiProvider from '../providers/multiProvider';
+import type { MultiSpec } from '../providers/multiProvider';
 import { SourceReport, computeStats, formatCount } from './sourceReport';
 import { applyCuration, CuratedList } from '../curation/apply';
 import { loadProfile, logoVersion } from '../curation/store';
@@ -27,6 +29,7 @@ const PROVIDER_MAP: Record<string, { fetchData: (addon: any) => Promise<void> }>
     'xtream': xtreamProvider,
     'iptv-org': iptvOrgProvider,
     'm3u': m3uProvider,
+    'multi': multiProvider,
 };
 
 export interface AddonConfig {
@@ -48,6 +51,8 @@ export interface AddonConfig {
     globalUserAgent?: string;
     /** Curation profile name; read only when the host sets CURATION_DIR. */
     curation?: string;
+    /** The lists, guides and profile of a Customize configuration (provider 'multi'). */
+    multi?: MultiSpec;
 }
 
 /**
@@ -119,6 +124,10 @@ function stableStringify(obj: any) {
 
 export function createCacheKey(config: AddonConfig) {
     const provider = config.provider || 'xtream';
+    // A configuration keeps its merged channel ids while its lists and artwork change
+    if (provider === 'multi') {
+        return crypto.createHash('md5').update(stableStringify({ provider, configId: config.multi?.configId ?? null })).digest('hex');
+    }
     let minimal: any;
     if (provider === 'iptv-org') {
         minimal = {
@@ -159,6 +168,8 @@ export function createCacheKey(config: AddonConfig) {
  * stream URLs with that password, so it must never be served to another one.
  */
 export function createStorageKey(config: AddonConfig, cacheKey = createCacheKey(config)) {
+    // Combined data of a configuration is valid only for the lists it was built from
+    if (config.provider === 'multi') return `${cacheKey}:${config.multi?.fingerprint ?? ''}`;
     if ((config.provider || 'xtream') !== 'xtream') return cacheKey;
     const secret = crypto.createHash('sha256').update(String(config.xtreamPassword ?? '')).digest('hex').slice(0, 16);
     return `${cacheKey}:${secret}`;
@@ -318,6 +329,7 @@ export class M3UEPGAddon {
 
     /** Guide URLs of this install's profile; empty without a profile. */
     private profileGuides(): string[] {
+        if (this.config.multi) return this.config.multi.guides.map(g => g.url);
         if (!this.curationName) return [];
         return loadProfile(this.curationName)?.guides ?? [];
     }
@@ -495,8 +507,8 @@ export class M3UEPGAddon {
      * request origin change. Null when the install has no profile.
      */
     curated(): CuratedState | null {
-        if (!this.curationName) return null;
-        const profile = loadProfile(this.curationName);
+        if (!this.isCurated) return null;
+        const profile = this.curationProfile();
         if (!profile) return null;
         const hit = this._curated;
         if (hit && hit.channels === this.channels && hit.profile === profile && hit.base === this.publicBaseUrl) return hit;
@@ -508,17 +520,27 @@ export class M3UEPGAddon {
             profile,
             {
                 idPrefix: this.idPrefix,
-                logoUrl: logo => /^https?:\/\//i.test(logo) ? logo : base ? `${base}/curation/${name}/logos/${encodeURIComponent(logo)}${logoVersion(name, logo)}` : undefined,
+                logoUrl: logo => /^https?:\/\//i.test(logo) ? logo : base && name ? `${base}/curation/${name}/logos/${encodeURIComponent(logo)}${logoVersion(name, logo)}` : undefined,
             },
         );
         this._curated = { channels: this.channels, profile, base, list, map: new Map(list.channels.map(c => [c.id, c])) };
         return this._curated;
     }
 
-    /** Rebuilds the manifest genres after the profile file changed. No-op without a profile. */
+    /** A profile file (CURATION_DIR) or the profile of a Customize configuration. */
+    get isCurated(): boolean {
+        return !!this.curationName || !!this.config.multi;
+    }
+
+    private curationProfile(): Profile | null {
+        if (this.config.multi) return this.config.multi.profile();
+        return this.curationName ? loadProfile(this.curationName) : null;
+    }
+
+    /** Rebuilds the manifest genres after the profile changed. No-op without a profile. */
     async refreshCuratedGenres() {
-        if (!this.curationName) return;
-        const profile = loadProfile(this.curationName);
+        if (!this.isCurated) return;
+        const profile = this.curationProfile();
         if (!profile || profile === this._genresProfile) return;
         await this.ensureDataLoaded();
         if (this.channels.length) this.buildGenresInManifest();
@@ -549,7 +571,8 @@ export class M3UEPGAddon {
             finalUrl = `https://placehold.co/${w}x${h}/2b2b2b/FFFFFF.png?text=${encodeURIComponent(item.name || 'TV')}`;
         }
 
-        if (this.config.reformatLogos && !item.curatedLogo && finalUrl.startsWith('http') && !finalUrl.includes('wsrv.nl') && !finalUrl.includes('placehold.co')) {
+        // Channels of a Customize configuration carry their own list's setting
+        if ((item.reformatLogos ?? this.config.reformatLogos) && !item.curatedLogo && finalUrl.startsWith('http') && !finalUrl.includes('wsrv.nl') && !finalUrl.includes('placehold.co')) {
             if (finalUrl.includes('imgur.com')) {
                 finalUrl = `https://proxy.duckduckgo.com/iu/?u=${encodeURIComponent(finalUrl)}`;
             }
@@ -768,7 +791,7 @@ export class M3UEPGAddon {
 
     async getChannelsForCatalog() {
         await this.ensureDataLoaded();
-        if (!this.curationName) return this.channels;
+        if (!this.isCurated) return this.channels;
         await this.refreshCuratedGenres();
         return this.curated()?.list.channels ?? this.channels;
     }

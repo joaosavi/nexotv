@@ -6,6 +6,7 @@ import env from '../config/env';
 import { encryptConfig } from '../utils/cryptoConfig';
 import * as sqliteCache from '../utils/sqliteCache';
 import { buildPromiseCache } from '../addon/M3UEPGAddon';
+import { isCustomizeActive } from '../customize/store';
 
 const router = Router();
 
@@ -32,6 +33,11 @@ router.get('/api/addon-info', (req, res) => {
         description: env.ADDON_DESCRIPTION,
         logoUrl: env.ADDON_LOGO_URL
     });
+});
+
+// The configure page shows its Customize link from this; it answers on every instance
+router.get('/api/customize', (req, res) => {
+    res.json({ enabled: isCustomizeActive() });
 });
 
 router.get('/api/capabilities', (req, res) => {

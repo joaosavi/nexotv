@@ -11,6 +11,6 @@
     "noEmit": true,
     "types": ["vite/client"]
   },
-  "include": ["src/**/*.ts", "src/**/*.vue", "editor/**/*.ts", "editor/**/*.vue"],
-  "exclude": ["node_modules", "dist", "dist-editor"]
+  "include": ["src/**/*.ts", "src/**/*.vue", "customize/**/*.ts", "customize/**/*.vue", "shared/**/*.ts", "shared/**/*.vue"],
+  "exclude": ["node_modules", "dist", "dist-customize"]
 }
