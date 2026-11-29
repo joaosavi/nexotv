@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.3.0](https://github.com/joaosavi/nexotv/compare/v3.2.1...v3.3.0) (2026-11-29)
+
+
+### Features
+
+* **curation:** profile order inside a category and extra guides per channel ([#71](https://github.com/joaosavi/nexotv/issues/71)) ([753d2e9](https://github.com/joaosavi/nexotv/commit/753d2e952983864db9c3c666dd9733a792ad1964))
+
 ## [3.2.1](https://github.com/joaosavi/nexotv/compare/v3.2.0...v3.2.1) (2026-11-29)
 
 
