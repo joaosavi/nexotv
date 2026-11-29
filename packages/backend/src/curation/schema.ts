@@ -59,6 +59,13 @@ export interface ChannelRule {
 export const VARIANT_TOKENS = ['4K', 'UHD', 'FHD', 'HD+', 'HD', 'SD', 'H265', 'ALT'] as const;
 export type VariantToken = typeof VARIANT_TOKENS[number] | 'NONE';
 
+/**
+ * Stream order inside an automatic merge, best first: Stremio's Watch live opens
+ * the first stream. A name with no marker sits after HD, and a backup ("+",
+ * "( Alter )") after it.
+ */
+export const VARIANT_ORDER: readonly VariantToken[] = ['4K', 'UHD', 'FHD', 'H265', 'HD+', 'HD', 'NONE', 'ALT', 'SD'];
+
 export interface Profile {
     categories: CategoryRule[];
     /** What happens to provider groups no category takes: kept as they come, or hidden. */
