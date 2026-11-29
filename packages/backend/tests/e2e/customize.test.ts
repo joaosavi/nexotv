@@ -304,6 +304,29 @@ describe('Customize API', () => {
         expect(preview.body.unmatched).toEqual([]);
     });
 
+    it('brings an exported guide back with its login, and says so when it cannot', async () => {
+        const { token } = await create();
+        const secretUrl = 'http://guideuser:GuidePass9@guides.example/guide.xml?token=GUIDESECRET';
+        const saved = { lists: lists(), guides: [{ id: 'g', name: 'Token guide', url: secretUrl }], profile: { channels: [] } };
+        expect((await authed(request(app).put('/customize/api/config'), token).send({ name: 'Casa', data: saved })).status).toBe(200);
+        const file = (await authed(request(app).get('/customize/api/export'), token)).body;
+        expect(file.guides[0].url).toBe('http://guides.example/guide.xml');
+
+        // Same address as a guide of this configuration: its login stays, in both modes, with no second copy
+        for (const mode of ['replace', 'add']) {
+            const res = await authed(request(app).post('/customize/api/import/preview'), token).send({ file, mode });
+            expect(res.status, mode).toBe(200);
+            expect(res.body.data.guides, mode).toEqual([{ id: 'g', name: 'Token guide', url: secretUrl }]);
+            expect(res.body.warnings, mode).toEqual([]);
+        }
+
+        // A configuration without that guide gets the address without the login, listed to fix
+        const other = await create();
+        const res = await authed(request(app).post('/customize/api/import/preview'), other.token).send({ file, mode: 'replace' });
+        expect(res.body.data.guides).toEqual([{ id: 'g', name: 'Token guide', url: 'http://guides.example/guide.xml' }]);
+        expect(res.body.warnings).toEqual([{ name: 'Token guide', reason: 'The export left out its login. Add it in Lists, Guides.' }]);
+    });
+
     it('counts the catalogs an added import merges by name', async () => {
         const { token } = await create();
         const saved = { lists: lists(), profile: { categories: [{ name: 'News', groups: ['News'] }], channels: [{ name: 'Globo', sources: [{ match: 'Globo SP HD' }] }] } };

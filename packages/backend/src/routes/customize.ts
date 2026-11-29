@@ -253,7 +253,11 @@ function api(limiters: Limiters): Router {
         res.setHeader('Content-Disposition', 'attachment; filename="nexotv-customize.json"');
         // A guide URL can carry a login (user:pass@, ?token=, xmltv.php?username=&password=): the file is meant to be shared
         const profile = { ...data.profile, guides: (data.profile.guides ?? []).map(withoutCredentials) };
-        const guides = data.guides.map(g => ({ ...g, url: withoutCredentials(g.url) }));
+        // loginRemoved tells the import of this file that the address lost a login on the way out
+        const guides = data.guides.map(g => {
+            const url = withoutCredentials(g.url);
+            return { ...g, url, ...(url !== g.url ? { loginRemoved: true } : {}) };
+        });
         res.json({ nexotv: 'customize', version: 1, profile, guides });
     });
 
@@ -277,6 +281,16 @@ export function withoutCredentials(raw: string): string {
         u.search = '';
         u.hash = '';
         return u.toString();
+    } catch {
+        return raw.split(/[?#]/)[0];
+    }
+}
+
+/** Host and path of a URL: the same guide with or without its login. */
+function addressOf(raw: string): string {
+    try {
+        const u = new URL(raw);
+        return `${u.host.toLowerCase()}${u.pathname}`;
     } catch {
         return raw.split(/[?#]/)[0];
     }
@@ -392,12 +406,23 @@ function importPreview(file: unknown, mode: 'replace' | 'add', current: ConfigDa
     if ('errors' in parsed) return { errors: parsed.errors };
     const imported = parsed.value;
 
+    // An exported guide has no login: the configuration's own guide at the same address lends its URL back
+    const knownUrls = [...current.guides.map(g => g.url), ...(current.profile.guides ?? [])];
+    const withLogin = (url: string) => knownUrls.find(k => addressOf(k) === addressOf(url)) ?? url;
     const guides: GuideConfig[] = [];
     rawGuides.forEach((g: unknown, i: number) => {
         const r = parseGuide(g, `guides[${i}]`);
-        if ('errors' in r) skipped.push({ name: isRecord(g) && typeof g.name === 'string' ? g.name : `Guide ${i + 1}`, reason: r.errors.join(' ') });
-        else guides.push(r.value);
+        if ('errors' in r) {
+            skipped.push({ name: isRecord(g) && typeof g.name === 'string' ? g.name : `Guide ${i + 1}`, reason: r.errors.join(' ') });
+            return;
+        }
+        const url = withLogin(r.value.url);
+        if (url === r.value.url && isRecord(g) && g.loginRemoved === true) {
+            warnings.push({ name: r.value.name, reason: 'The export left out its login. Add it in Lists, Guides.' });
+        }
+        guides.push({ ...r.value, url });
     });
+    if (imported.guides?.length) imported.guides = imported.guides.map(withLogin);
 
     let profile: Profile;
     let nextGuides: GuideConfig[];
@@ -442,7 +467,7 @@ function importPreview(file: unknown, mode: 'replace' | 'add', current: ConfigDa
         };
         nextGuides = [...current.guides];
         for (const g of guides) {
-            if (nextGuides.some(x => x.url === g.url)) continue;
+            if (nextGuides.some(x => addressOf(x.url) === addressOf(g.url))) continue;
             let id = g.id;
             for (let n = 2; nextGuides.some(x => x.id === id); n++) id = `${g.id.slice(0, 10)}${n}`;
             nextGuides.push({ ...g, id });
