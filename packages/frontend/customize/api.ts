@@ -21,7 +21,7 @@ export interface ListConfig {
 
 export interface GuideConfig { id: string; name: string; url: string }
 
-export interface ChannelSource { match: string; label?: string }
+export interface ChannelSource { match: string; label?: string; list?: string }
 export interface ChannelRule { name: string; category?: string; logo?: string; sources: ChannelSource[] }
 export interface CategoryRule { name: string; groups: string[] }
 export interface Profile {
@@ -159,7 +159,7 @@ export const api = {
     call<{ token: string }>('POST', '/session', { id, password }, { auth: false }),
   getConfig: () => call<SavedConfig>('GET', '/config'),
   saveConfig: (name: string, data: ConfigData) => call<{ updatedAt: number | string }>('PUT', '/config', { name, data }),
-  changePassword: (current: string, next: string) => call<void>('PUT', '/password', { current, next }),
+  changePassword: (current: string, next: string) => call<{ token: string }>('PUT', '/password', { current, next }),
   checkList: (list: ListConfig, signal?: AbortSignal) => call<ListCheck>('POST', '/lists/check', { list }, { signal }),
   channels: (data: ConfigData, signal?: AbortSignal) => call<ChannelsResponse>('POST', '/channels', { data }, { signal }),
   checkGuide: (url: string, signal?: AbortSignal) => call<GuideCheck>('POST', '/guides/check', { url }, { signal }),

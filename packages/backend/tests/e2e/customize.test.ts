@@ -213,8 +213,11 @@ describe('Customize API', () => {
         const short = await authed(request(app).put('/customize/api/password'), token).send({ current: PASSWORD, next: 'short' });
         expect(short.status).toBe(400);
         const ok = await authed(request(app).put('/customize/api/password'), token).send({ current: PASSWORD, next: 'a brand new password' });
-        expect(ok.status).toBe(204);
+        expect(ok.status).toBe(200);
         expect((await request(app).post('/customize/api/session').send({ id, password: 'a brand new password' })).status).toBe(200);
+        // A token from before the change no longer opens the configuration; the one the change returned does
+        expect((await authed(request(app).get('/customize/api/config'), token)).status).toBe(401);
+        expect((await authed(request(app).get('/customize/api/config'), ok.body.token)).status).toBe(200);
     });
 
     it('exports the profile and guides without any list or credential', async () => {

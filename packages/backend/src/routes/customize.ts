@@ -146,7 +146,8 @@ function api(limiters: Limiters): Router {
         const bad = passwordError(req.body?.next, 'next');
         if (bad) return sendErrors(res, [bad]);
         await store.setPassword(req.customize.id, req.body.next);
-        res.status(204).end();
+        // Sessions opened with the old password end; this one continues with a new token
+        res.json({ token: store.signSession(req.customize.id) });
     });
 
     // The same build and check as /:token/check.json, for one list of the draft
@@ -198,7 +199,7 @@ function api(limiters: Limiters): Router {
         if ('errors' in guide) return sendErrors(res, ['url must be an http(s) URL.']);
         const record = req.customize as store.ConfigRecord;
         const [{ epgData, error }, collected] = await Promise.all([
-            fetchGuide(guide.value.url, true),
+            fetchGuide(guide.value.url),
             collectLists(record.data.lists),
         ]);
         const matches: Array<{ channel: string; guideId: string }> = [];

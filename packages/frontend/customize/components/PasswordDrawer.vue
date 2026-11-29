@@ -29,7 +29,7 @@
 import { reactive, ref, watch } from 'vue'
 import Icon from '../../shared/Icon.vue'
 import Drawer from './Drawer.vue'
-import { api, ApiError } from '../api'
+import { api, ApiError, session } from '../api'
 
 const props = defineProps<{ open: boolean }>()
 const emit = defineEmits<{ close: []; changed: [] }>()
@@ -54,7 +54,8 @@ async function submit() {
   if (errors.current || errors.next) return
   busy.value = true
   try {
-    await api.changePassword(current.value, next.value)
+    const { token } = await api.changePassword(current.value, next.value)
+    session.set(token)
     emit('changed')
   } catch (err) {
     const e = err as ApiError

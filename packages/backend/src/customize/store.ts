@@ -187,10 +187,19 @@ function hmac(payload: string): Buffer {
     return crypto.createHmac('sha256', key('nexotv-customize-session')).update(payload).digest();
 }
 
-/** `<id>.<expMs>.<hmac>`, valid for 12 hours. */
+/**
+ * The password salt of a configuration goes into the session MAC, so a password
+ * change (new salt) ends every session opened with the old password.
+ */
+function passwordStamp(id: string): string | null {
+    const row = open().prepare('SELECT pass_salt FROM configs WHERE id = ?').get(id) as { pass_salt: Buffer } | undefined;
+    return row ? row.pass_salt.toString('base64url') : null;
+}
+
+/** `<id>.<expMs>.<hmac>`, valid for 12 hours or until the password changes. */
 export function signSession(id: string, now = Date.now()): string {
     const exp = now + SESSION_TTL_MS;
-    return `${id}.${exp}.${hmac(`${id}.${exp}`).toString('base64url')}`;
+    return `${id}.${exp}.${hmac(`${id}.${exp}.${passwordStamp(id) ?? ''}`).toString('base64url')}`;
 }
 
 /** The configuration id of a valid, unexpired session token, or null. */
@@ -201,7 +210,9 @@ export function verifySession(token: string, now = Date.now()): string | null {
     if (!ID_PATTERN.test(id) || !/^\d{1,15}$/.test(expText)) return null;
     const exp = Number(expText);
     if (exp <= now || exp > now + SESSION_TTL_MS) return null;
-    const want = hmac(`${id}.${expText}`);
+    const stamp = passwordStamp(id);
+    if (stamp === null) return null;
+    const want = hmac(`${id}.${expText}.${stamp}`);
     const given = Buffer.from(mac, 'base64url');
     if (given.length !== want.length || !crypto.timingSafeEqual(given, want)) return null;
     return id;
