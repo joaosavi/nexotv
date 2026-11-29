@@ -13,8 +13,7 @@ import createAddon from '../addon/builder';
 import { AddonConfig, createCacheKey, orderGroups } from '../addon/M3UEPGAddon';
 import { createManifest } from '../addon/manifest';
 import { SourceReport } from '../addon/sourceReport';
-import LRUCache from '../utils/lruCache';
-import { loadGuide } from './guide';
+import { extraGuideData, loadExtraGuides } from '../curation/guides';
 import type { Profile } from '../curation/schema';
 import type { ConfigRecord } from '../customize/store';
 import type { GuideConfig, ListConfig } from '../customize/schema';
@@ -127,25 +126,16 @@ export async function collectLists(lists: ListConfig[], report?: SourceReport): 
     return out;
 }
 
-/** Parsed extra guides by URL, so a preview does not download them again. */
-const guideCache = new LRUCache({ max: 10, ttl: env.EPG_UPDATE_INTERVAL_MS });
-
 /**
- * Downloads one XMLTV guide (or takes it from the cache unless `fresh`).
+ * One extra XMLTV guide, from the same shared copy the curation profiles use, so a
+ * guide listed by several configurations and profiles downloads once.
  * Never throws: a failure comes back as `error`, with a message safe to show.
  */
-export async function fetchGuide(url: string, fresh = false, log?: any): Promise<{ epgData: Record<string, any[]>; error?: string }> {
-    if (!fresh) {
-        const hit = guideCache.get(url);
-        if (hit) return { epgData: hit };
-    }
-    const holder: any = { lastEpgUpdate: null, nativeEpg: false, epgData: {}, log };
-    const report = new SourceReport();
-    await loadGuide(holder, report, { url, custom: true });
-    const failed = report.steps.find(s => s.status === 'fail');
-    if (failed) return { epgData: {}, error: failed.detail };
-    guideCache.set(url, holder.epgData);
-    return { epgData: holder.epgData };
+export async function fetchGuide(url: string): Promise<{ epgData: Record<string, any[]>; error?: string }> {
+    await loadExtraGuides([url]);
+    const { data, error } = extraGuideData(url);
+    if (Object.keys(data).length === 0) return { epgData: {}, error: error ?? 'The guide has no current or upcoming programmes.' };
+    return { epgData: data };
 }
 
 /** Provider entry point, called by M3UEPGAddon.updateData(). */
@@ -158,7 +148,7 @@ export async function fetchData(addonInstance: any) {
     const collected = await collectLists(spec.lists, report);
     for (const guide of spec.guides) {
         const guideStarted = Date.now();
-        const { epgData, error } = await fetchGuide(guide.url, false, addonInstance.log);
+        const { epgData, error } = await fetchGuide(guide.url);
         // Step id 'guide': a failed guide leaves the addon usable
         if (error) report.fail('guide', `Guide ${guide.name}`, guideStarted, error);
         else report.ok('guide', `Guide ${guide.name}`, guideStarted, `${Object.keys(epgData).length} channels`);

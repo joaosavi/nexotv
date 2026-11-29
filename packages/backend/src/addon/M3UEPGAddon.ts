@@ -329,6 +329,7 @@ export class M3UEPGAddon {
 
     /** Guide URLs of this install's profile; empty without a profile. */
     private profileGuides(): string[] {
+        if (this.config.multi) return this.config.multi.guides.map(g => g.url);
         if (!this.curationName) return [];
         return loadProfile(this.curationName)?.guides ?? [];
     }

@@ -40,7 +40,8 @@ export interface ConfigData {
 
 export const CUSTOMIZE_LIMITS = {
     lists: 10,
-    guides: 10,
+    // The same limit as a curation profile: each guide is a full XMLTV download
+    guides: 3,
     name: 80,
     url: 2048,
     field: 500,
