@@ -34,7 +34,7 @@
           </div>
           <template v-if="g.expanded">
             <label v-for="c in g.shown" :key="c.key" class="grp child" role="treeitem" :aria-level="2" :class="{ dis: !!c.usedIn }">
-              <input type="checkbox" class="cbox" :checked="!!c.usedIn || selected.has(c.key)" :disabled="!!c.usedIn" @change="toggleOne(c)">
+              <input type="checkbox" class="cbox" :checked="!c.usedIn && selected.has(c.key)" :disabled="!!c.usedIn" @change="toggleOne(c)">
               <span class="ell" :class="{ faint: !!c.usedIn }">{{ c.name }}</span>
               <span v-if="c.usedIn" class="cnt ell">In {{ c.usedIn }}</span>
             </label>

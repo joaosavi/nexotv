@@ -8,11 +8,11 @@
       <p v-if="errors.m3uUrl" id="m3uUrl-error" class="err-line">{{ errors.m3uUrl }}</p>
     </div>
     <div v-if="playlists.length" class="f">
-      <span class="lbl" id="m3uPublic-label">Public playlists, third-party</span>
+      <span class="lbl" id="m3uPublic-label">Public playlists</span>
       <div class="chips" role="group" aria-labelledby="m3uPublic-label">
         <button v-for="pl in playlists" :key="pl.url" type="button" class="chip"
           :class="{ on: form.m3uUrl === pl.url }" :aria-pressed="form.m3uUrl === pl.url" :title="pl.url" @click="usePlaylist(pl.url)">
-          {{ pl.label }}<span v-if="pl.note" class="chip-note">{{ pl.note }}</span>
+          {{ pl.note ? `${pl.label} (${pl.note})` : pl.label }}
         </button>
       </div>
     </div>

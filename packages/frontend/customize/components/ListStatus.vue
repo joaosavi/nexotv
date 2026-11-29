@@ -26,7 +26,7 @@ const text = computed(() => {
   if (e.state === 'loading') return 'Checking'
   if (e.state === 'error') return e.error || 'Check failed'
   if (e.result?.status === 'error') return e.result.message || 'Not working'
-  if (props.empty) return 'No channels'
+  if (props.empty) return 'Empty guide'
   return props.okText ?? 'Working'
 })
 </script>

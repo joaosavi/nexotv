@@ -39,7 +39,7 @@
         </MenuButton>
         <span class="crumb"><template v-if="ready">{{ store.name }} / </template><b>{{ TITLES[route] }}</b></span>
         <span class="gap"></span>
-        <span class="unsaved" role="status">
+        <span class="unsaved" :class="{ clean: !dirty }" role="status">
           <template v-if="ready && dirty"><i></i>Unsaved {{ fmt(unsavedCount) }}</template>
           <template v-else-if="ready">Saved</template>
         </span>
@@ -151,7 +151,7 @@ const NAV: Array<{ k: Route; label: string; icon: IconName; count?: () => number
   .page { padding: 20px 16px 40px; }
   .mtabs { display: grid; }
   .only-m { display: flex; }
-  .unsaved { display: none; }
+  .unsaved:not(.clean) { display: none; }
   .save-errors { padding: 12px 16px 0; }
   .tbl { display: none; }
   .cards { display: flex; flex-direction: column; }

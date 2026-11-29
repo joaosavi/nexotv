@@ -6,7 +6,7 @@
       <button type="button" class="btn primary" @click="run">Try again</button>
     </div>
     <template v-else>
-      <div class="check summary">
+      <div class="check">
         <div class="kv"><span>Catalogs</span><V :v="cur?.catalogs" /></div>
         <div class="kv"><span>Channels</span><V :v="cur?.channels" /></div>
         <div class="kv"><span>Logo URLs</span><V :v="cur?.logoUrls" /></div>

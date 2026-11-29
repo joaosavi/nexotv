@@ -1,8 +1,10 @@
 <template>
   <div class="check" aria-live="polite">
     <div class="kv"><span>Status</span><span class="st" :class="statusClass" role="status"><i></i>{{ statusText }}</span></div>
-    <div class="kv"><span>Channels</span><span>{{ count(state.result?.channels) }}</span></div>
-    <div class="kv"><span>With guide</span><span>{{ count(state.result?.channelsWithGuide) }}</span></div>
+    <template v-if="state.result">
+      <div class="kv"><span>Channels</span><span>{{ count(state.result.channels) }}</span></div>
+      <div class="kv"><span>With guide</span><span>{{ count(state.result.channelsWithGuide) }}</span></div>
+    </template>
   </div>
   <ul v-if="notes.length" class="check-notes">
     <li v-for="row in notes" :key="row.key" :class="row.status === 'fail' ? 'err-line' : 'muted'">
