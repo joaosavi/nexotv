@@ -284,8 +284,8 @@ describe('Customize API', () => {
             catalogs: 1, channels: 2, logoUrls: 1,
             skipped: [],
             warnings: [{ name: 'Band', reason: 'Imported without its logo: band.png is a file, and Customize takes logo URLs.' }],
-            removed: { catalogs: 0, channelEdits: 0 },
-            added: { catalogs: 1, merged: 0, channels: 2 },
+            removed: { catalogs: 0, channelEdits: 0, guides: 0 },
+            added: { catalogs: 1, merged: 0, channels: 2, guides: 0 },
         });
         expect(res.body.data.profile.channels[0]).toEqual({ name: 'Band', sources: [{ match: 'BAND HDTV' }] });
         expect(res.body.data.profile.hideGroups).toEqual(['⚡ ADULTOS / ULTRA']);
@@ -294,7 +294,7 @@ describe('Customize API', () => {
 
         const exported = { nexotv: 'customize', version: 1, profile: { channels: [{ name: 'Band', sources: [{ match: 'BAND HDTV' }] }] }, guides: [] };
         const added = await authed(request(app).post('/customize/api/import/preview'), token).send({ file: exported, mode: 'add' });
-        expect(added.body.added).toEqual({ catalogs: 0, merged: 0, channels: 1 });
+        expect(added.body.added).toEqual({ catalogs: 0, merged: 0, channels: 1, guides: 0 });
         expect((await authed(request(app).post('/customize/api/import/preview'), token).send({ file, mode: 'merge' })).status).toBe(400);
     });
 
@@ -350,6 +350,44 @@ describe('Customize API', () => {
         expect(res.body.warnings).toEqual([{ name: 'Token guide', reason: 'The export left out its login. Add it in Lists, Guides.' }]);
     });
 
+    it('gives each exported guide back its own login, matched by id and address', async () => {
+        const { token } = await create();
+        const ana = 'http://iptv.example/xmltv.php?username=ana&password=pwana';
+        const bia = 'http://iptv.example/xmltv.php?username=bia&password=pwbia';
+        const saved = { lists: lists(), guides: [{ id: 'xa', name: 'Xtream ana', url: ana }, { id: 'xb', name: 'Xtream bia', url: bia }], profile: { channels: [] } };
+        expect((await authed(request(app).put('/customize/api/config'), token).send({ name: 'Casa', data: saved })).status).toBe(200);
+        const file = (await authed(request(app).get('/customize/api/export'), token)).body;
+        const res = await authed(request(app).post('/customize/api/import/preview'), token).send({ file, mode: 'replace' });
+        expect(res.body.data.guides).toEqual(saved.guides);
+        expect(res.body.warnings).toEqual([]);
+        expect(res.body.guides).toBe(2);
+        expect(res.body.removed.guides).toBe(2);
+        expect(res.body.lists).toBe(2);
+
+        // Same address, other ids: no login is guessed, both are listed to fix
+        const other = await create();
+        const swapped = { lists: lists(), guides: [{ id: 'g1', name: 'One', url: ana }, { id: 'g2', name: 'Two', url: bia }], profile: { channels: [] } };
+        expect((await authed(request(app).put('/customize/api/config'), other.token).send({ name: 'Casa', data: swapped })).status).toBe(200);
+        const guessed = await authed(request(app).post('/customize/api/import/preview'), other.token).send({ file, mode: 'replace' });
+        expect(guessed.body.data.guides.map((g: any) => g.url)).toEqual(['http://iptv.example/xmltv.php', 'http://iptv.example/xmltv.php']);
+        expect(guessed.body.warnings.map((w: any) => w.name)).toEqual(['Xtream ana', 'Xtream bia']);
+    });
+
+    it('keeps the login an imported guide brings, and lists a guide Add leaves out', async () => {
+        const { token } = await create();
+        const mine = 'http://guideuser:Mine9@guides.example/guide.xml?token=MINE';
+        const saved = { lists: lists(), guides: [{ id: 'g', name: 'Mine', url: mine }], profile: { channels: [] } };
+        expect((await authed(request(app).put('/customize/api/config'), token).send({ name: 'Casa', data: saved })).status).toBe(200);
+        const theirs = 'http://other:Theirs9@guides.example/guide.xml?token=THEIRS';
+        const file = { nexotv: 'customize', version: 1, profile: { channels: [] }, guides: [{ id: 'g', name: 'Theirs', url: theirs }] };
+        const replaced = await authed(request(app).post('/customize/api/import/preview'), token).send({ file, mode: 'replace' });
+        expect(replaced.body.data.guides).toEqual([{ id: 'g', name: 'Theirs', url: theirs }]);
+        const added = await authed(request(app).post('/customize/api/import/preview'), token).send({ file, mode: 'add' });
+        expect(added.body.data.guides).toEqual(saved.guides);
+        expect(added.body.skipped).toEqual([{ name: 'Theirs', reason: 'A guide at this address is already in your configuration' }]);
+        expect(added.body.added.guides).toBe(0);
+    });
+
     it('counts the catalogs an added import merges by name', async () => {
         const { token } = await create();
         const saved = { lists: lists(), profile: { categories: [{ name: 'News', groups: ['News'] }], channels: [{ name: 'Globo', sources: [{ match: 'Globo SP HD' }] }] } };
@@ -357,7 +395,7 @@ describe('Customize API', () => {
         const file = { nexotv: 'customize', version: 1, profile: { categories: [{ name: 'news', groups: [] }, { name: 'Sports', groups: ['Esportes'] }], channels: [{ name: 'Globo', sources: [{ match: 'Globo SP FHD' }] }] }, guides: [] };
         const res = await authed(request(app).post('/customize/api/import/preview'), token).send({ file, mode: 'add' });
         expect(res.status).toBe(200);
-        expect(res.body.added).toEqual({ catalogs: 1, merged: 1, channels: 0 });
+        expect(res.body.added).toEqual({ catalogs: 1, merged: 1, channels: 0, guides: 0 });
         expect(res.body.warnings).toEqual([]);
         expect(res.body.skipped).toEqual([{ name: 'Globo', reason: 'A channel with this name is already in your configuration' }]);
     });

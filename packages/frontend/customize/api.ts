@@ -76,11 +76,14 @@ export interface ImportPreview {
   catalogs: number
   channels: number
   logoUrls: number
+  guides: number
+  /** Lists stay as they are: a file never carries them. */
+  lists: number
   skipped: Array<{ name: string; reason: string }>
   /** Imported, with something to fix by hand. */
   warnings: Array<{ name: string; reason: string }>
-  removed: { catalogs: number; channelEdits: number }
-  added: { catalogs: number; merged: number; channels: number }
+  removed: { catalogs: number; channelEdits: number; guides: number }
+  added: { catalogs: number; merged: number; channels: number; guides: number }
   data: ConfigData
 }
 

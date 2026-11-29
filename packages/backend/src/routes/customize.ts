@@ -406,9 +406,9 @@ function importPreview(file: unknown, mode: 'replace' | 'add', current: ConfigDa
     if ('errors' in parsed) return { errors: parsed.errors };
     const imported = parsed.value;
 
-    // An exported guide has no login: the configuration's own guide at the same address lends its URL back
-    const knownUrls = [...current.guides.map(g => g.url), ...(current.profile.guides ?? [])];
-    const withLogin = (url: string) => knownUrls.find(k => addressOf(k) === addressOf(url)) ?? url;
+    // The export left out a guide's login. Only the guide with the same id and address gets it back:
+    // one address (xmltv.php) can serve several logins, so the address alone would pick one at random.
+    const LOGIN_MISSING = 'The export left out its login. Add it in Lists, Guides.';
     const guides: GuideConfig[] = [];
     rawGuides.forEach((g: unknown, i: number) => {
         const r = parseGuide(g, `guides[${i}]`);
@@ -416,23 +416,35 @@ function importPreview(file: unknown, mode: 'replace' | 'add', current: ConfigDa
             skipped.push({ name: isRecord(g) && typeof g.name === 'string' ? g.name : `Guide ${i + 1}`, reason: r.errors.join(' ') });
             return;
         }
-        const url = withLogin(r.value.url);
-        if (url === r.value.url && isRecord(g) && g.loginRemoved === true) {
-            warnings.push({ name: r.value.name, reason: 'The export left out its login. Add it in Lists, Guides.' });
+        if (!isRecord(g) || g.loginRemoved !== true) {
+            guides.push(r.value);
+            return;
         }
-        guides.push({ ...r.value, url });
+        const own = current.guides.find(x => x.id === r.value.id && addressOf(x.url) === addressOf(r.value.url));
+        if (!own) warnings.push({ name: r.value.name, reason: LOGIN_MISSING });
+        guides.push({ ...r.value, url: own?.url ?? r.value.url });
     });
-    if (imported.guides?.length) imported.guides = imported.guides.map(withLogin);
+    // Profile guides are bare URLs: a clean one takes back the login only from a single known URL at its address
+    if (imported.guides?.length) {
+        const known = [...new Set([...current.guides.map(g => g.url), ...(current.profile.guides ?? [])])];
+        imported.guides = imported.guides.map(url => {
+            if (withoutCredentials(url) !== url) return url;
+            const logins = known.filter(k => k !== url && addressOf(k) === addressOf(url));
+            if (logins.length === 1) return logins[0];
+            if (logins.length > 1) warnings.push({ name: url, reason: LOGIN_MISSING });
+            return url;
+        });
+    }
 
     let profile: Profile;
     let nextGuides: GuideConfig[];
-    let removed = { catalogs: 0, channelEdits: 0 };
-    let added = { catalogs: 0, merged: 0, channels: 0 };
+    let removed = { catalogs: 0, channelEdits: 0, guides: 0 };
+    let added = { catalogs: 0, merged: 0, channels: 0, guides: 0 };
     if (mode === 'replace') {
         profile = imported;
         nextGuides = guides;
-        removed = { catalogs: current.profile.categories.length, channelEdits: current.profile.channels.length };
-        added = { catalogs: imported.categories.length, merged: 0, channels: imported.channels.length };
+        removed = { catalogs: current.profile.categories.length, channelEdits: current.profile.channels.length, guides: current.guides.length };
+        added = { catalogs: imported.categories.length, merged: 0, channels: imported.channels.length, guides: guides.length };
     } else {
         const categories = current.profile.categories.map(c => ({ ...c, groups: [...c.groups] }));
         for (const cat of imported.categories) {
@@ -467,10 +479,15 @@ function importPreview(file: unknown, mode: 'replace' | 'add', current: ConfigDa
         };
         nextGuides = [...current.guides];
         for (const g of guides) {
-            if (nextGuides.some(x => addressOf(x.url) === addressOf(g.url))) continue;
+            if (nextGuides.some(x => addressOf(x.url) === addressOf(g.url))) {
+                skipped.push({ name: g.name, reason: 'A guide at this address is already in your configuration' });
+                warnings = warnings.filter(w => w.name !== g.name);
+                continue;
+            }
             let id = g.id;
             for (let n = 2; nextGuides.some(x => x.id === id); n++) id = `${g.id.slice(0, 10)}${n}`;
             nextGuides.push({ ...g, id });
+            added.guides++;
         }
     }
 
@@ -480,6 +497,9 @@ function importPreview(file: unknown, mode: 'replace' | 'add', current: ConfigDa
         catalogs: imported.categories.length,
         channels: imported.channels.length,
         logoUrls: imported.channels.filter(c => c.logo).length,
+        guides: guides.length,
+        // Lists never come from a file: the configuration keeps its own
+        lists: current.lists.length,
         skipped,
         warnings,
         removed,

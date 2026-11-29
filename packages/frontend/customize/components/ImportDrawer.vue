@@ -10,6 +10,7 @@
         <div class="kv"><span>Catalogs</span><V :v="cur?.catalogs" /></div>
         <div class="kv"><span>Channels</span><V :v="cur?.channels" /></div>
         <div class="kv"><span>Logo URLs</span><V :v="cur?.logoUrls" /></div>
+        <div class="kv"><span>Guides</span><V :v="cur?.guides" /></div>
       </div>
       <div class="seg" role="radiogroup" aria-label="Import mode">
         <button type="button" role="radio" :aria-checked="mode === 'replace'" :class="{ on: mode === 'replace' }" @click="mode = 'replace'">Replace current</button>
@@ -18,14 +19,18 @@
       <div v-if="mode === 'replace'" class="check">
         <div class="kv"><span>Catalogs removed</span><V :v="cur?.removed.catalogs" /></div>
         <div class="kv"><span>Channel edits removed</span><V :v="cur?.removed.channelEdits" /></div>
+        <div class="kv"><span>Guides removed</span><V :v="cur?.removed.guides" /></div>
+        <div class="kv"><span>Lists kept</span><V :v="cur?.lists" /></div>
         <div class="kv"><span>Skipped</span><span :style="cur?.skipped.length ? 'color:var(--amber)' : ''"><V :v="cur?.skipped.length" /></span></div>
       </div>
       <div v-else class="check">
         <div class="kv"><span>Catalogs added</span><V :v="cur?.added.catalogs" /></div>
         <div class="kv"><span>Catalogs merged by name</span><V :v="cur?.added.merged" /></div>
         <div class="kv"><span>Channels added</span><V :v="cur?.added.channels" /></div>
+        <div class="kv"><span>Guides added</span><V :v="cur?.added.guides" /></div>
         <div class="kv"><span>Skipped</span><span :style="cur?.skipped.length ? 'color:var(--amber)' : ''"><V :v="cur?.skipped.length" /></span></div>
         <div class="kv"><span>Channel edits kept</span><V :v="cur ? keptEdits : undefined" /></div>
+        <div class="kv"><span>Lists kept</span><V :v="cur?.lists" /></div>
       </div>
       <div v-if="cur?.warnings.length" class="sec">
         <h3>To check</h3>
