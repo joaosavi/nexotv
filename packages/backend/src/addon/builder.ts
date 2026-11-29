@@ -4,6 +4,7 @@ import crypto from 'crypto';
 import { createManifest } from './manifest';
 import { M3UEPGAddon, createCacheKey, createStorageKey, buildPromiseCache, CACHE_ENABLED, isNativeEpg, curationOf } from './M3UEPGAddon';
 import { AddonConfig } from './M3UEPGAddon';
+import { multiManifest } from '../providers/multiProvider';
 
 async function createAddon(config: AddonConfig) {
     config.instanceId = config.instanceId ||
@@ -12,7 +13,9 @@ async function createAddon(config: AddonConfig) {
     const cacheKey = createCacheKey(config);
     const idPrefix = cacheKey.slice(0, 8);
     // Merged channels of a curated install use the cu prefix
-    const manifest = createManifest(idPrefix, config.catalogName, isNativeEpg(config), !!curationOf(config));
+    const manifest = config.provider === 'multi'
+        ? multiManifest(config, idPrefix)
+        : createManifest(idPrefix, config.catalogName, isNativeEpg(config), !!curationOf(config));
     const debugFlag = !!env.DEBUG;
     if (debugFlag) {
         console.log('[DEBUG] createAddon start', { cacheKey, provider: config.provider || 'xtream' });

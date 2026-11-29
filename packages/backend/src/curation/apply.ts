@@ -12,6 +12,8 @@ export interface Channel {
     userAgent?: string;
     referrer?: string;
     attributes?: Record<string, string | undefined>;
+    /** List id, on the channels of a Customize configuration. */
+    list?: string;
     [key: string]: unknown;
 }
 
@@ -107,11 +109,13 @@ export function applyCuration(
             if (!groupToCategory.has(key)) groupToCategory.set(key, cat.name);
         }
     }
+    // A source with a list matches that list's channel only; one without, the name in any list
+    const sourceKey = (name: string, list?: string) => (list ? `${list}\u0000${name}` : name);
     const ruleBySource = new Map<string, { rule: ChannelRule; index: number }>();
     const ruleIndex = new Map<ChannelRule, number>(profile.channels.map((r, i) => [r, i]));
     for (const rule of profile.channels) {
         rule.sources.forEach((s, index) => {
-            const key = normalizeName(s.match);
+            const key = sourceKey(normalizeName(s.match), s.list);
             if (!ruleBySource.has(key)) ruleBySource.set(key, { rule, index });
         });
     }
@@ -151,8 +155,10 @@ export function applyCuration(
             hidden++;
             return;
         }
-        const hit = ruleBySource.get(nameKey);
-        if (hit) used.add(`source:${nameKey}`);
+        const listKey = c.list ? sourceKey(nameKey, c.list) : undefined;
+        const viaList = listKey ? ruleBySource.get(listKey) : undefined;
+        const hit = viaList ?? ruleBySource.get(nameKey);
+        if (hit) used.add(`source:${viaList ? listKey : nameKey}`);
         const fromGroup = groupToCategory.get(groupKey);
         if (fromGroup !== undefined) used.add(`group:${groupKey}`);
         // A channel with no provider group keeps an empty category: it shows only under All Channels
@@ -304,7 +310,7 @@ export function applyCuration(
         for (const g of cat.groups) if (!used.has(`group:${normalizeName(g)}`)) unmatched.push(`Category "${cat.name}": no group "${g}"`);
     }
     for (const rule of profile.channels) {
-        for (const s of rule.sources) if (!used.has(`source:${normalizeName(s.match)}`)) unmatched.push(`Channel "${rule.name}": no channel "${s.match}"`);
+        for (const s of rule.sources) if (!used.has(`source:${sourceKey(normalizeName(s.match), s.list)}`)) unmatched.push(`Channel "${rule.name}": no channel "${s.match}"${s.list ? ` in list ${s.list}` : ''}`);
     }
     for (const g of profile.hideGroups) if (!used.has(`hideGroups:${normalizeName(g)}`)) unmatched.push(`Hidden group "${g}" not found`);
     for (const n of profile.hideChannels) if (!used.has(`hideChannels:${normalizeName(n)}`)) unmatched.push(`Hidden channel "${n}" not found`);

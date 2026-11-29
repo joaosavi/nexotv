@@ -31,14 +31,15 @@
 - **Source check before install.** The configure page tests the source and reports channels, groups, and guide coverage, with a clear reason when a step fails.
 - **One instance, many users.** Each configuration lives in a token inside the addon URL, encrypted when `CONFIG_SECRET` is set, so there are no accounts to manage.
 - **Native TV guide** for self-hosted instances: Stremio's Discover opens the catalog as a program grid.
-- **Channel curation** for self-hosted instances: rename channels, merge quality variants into one channel, build your own categories, hide groups and add logos from a password-protected editor. See [docs/curation.md](docs/curation.md).
+- **Channel curation** for self-hosted instances: rename channels, merge quality variants into one channel, build your own categories, hide groups and add logos from a profile file. See [docs/curation.md](docs/curation.md).
+- **Customize** for self-hosted instances: one saved configuration with several lists (Xtream, M3U, iptv-org) and extra guides, channels from any list in your own catalogs, and one channel with streams from several lists. Turn it on with `CUSTOMIZE_ENABLED=true`; see [docs/customize.md](docs/customize.md).
 - **Light on memory.** The guide is parsed as a stream, and movies and series in M3U+ playlists are skipped by default.
 
 ## Quick start
 
 ### Use the public instance
 
-Open the [configure page](https://263f84288ddb-nexotv.baby-beamup.club/configure), pick your source, and click **Check and install**. When the check passes, click **Open in Stremio**.
+Open the [configure page](https://263f84288ddb-nexotv.baby-beamup.club/configure), pick your source, and click **Check and install**. When the check passes, click **Install in Stremio**.
 
 Stremio saves addons to your account, so the addon also appears on your TV and phone after you sign in there.
 
@@ -73,7 +74,8 @@ NexoTV runs with no configuration. These are the variables most installs change:
 | `M3U_INCLUDE_VOD` | `false` | Keeps movies and series from M3U+ playlists |
 | `ADDON_NAME` | `NexoTV` | Addon name shown in Stremio |
 | `CURATION_DIR` | unset | Folder of curation profiles; turns on [channel curation](docs/curation.md) |
-| `CURATION_EDITOR_PASSWORD` | unset | Turns on the curation editor at `/curation/editor` |
+| `CUSTOMIZE_ENABLED` | `false` | Turns on the Customize page at `/customize`: saved configurations with several lists. Needs `CONFIG_SECRET` |
+| `CUSTOMIZE_DB` | `data/customize.db` | SQLite file of the saved configurations |
 
 [`.env.example`](.env.example) lists every variable with its default: cache, refresh intervals, timeouts, rate limits, and memory alerts.
 

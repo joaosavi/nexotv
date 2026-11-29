@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { parseProfile, normalizeName, isLogoFile, isProfileName, LIMITS } from '../../src/curation/schema';
 import { applyCuration, Channel } from '../../src/curation/apply';
-import { sniffImage } from '../../src/curation/store';
 
 const ch = (id: string, name: string, group: string, logo = ''): Channel => ({
     id, name, category: group, logo, attributes: { 'group-title': group, 'tvg-logo': logo },
@@ -71,12 +70,6 @@ describe('names for files and profiles', () => {
         expect(isLogoFile('band.png')).toBe(true);
         expect(isLogoFile('band.webp')).toBe(true);
         for (const bad of ['band.svg', 'Band.png', '../band.png', 'a/b.png', '.png', 'band..png']) expect(isLogoFile(bad)).toBe(false);
-    });
-
-    it('recognises PNG and WebP by their first bytes', () => {
-        expect(sniffImage(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0]))).toBe('image/png');
-        expect(sniffImage(Buffer.from('RIFF0000WEBPVP8 '))).toBe('image/webp');
-        expect(sniffImage(Buffer.from('<svg onload=alert(1)>'))).toBeNull();
     });
 });
 
@@ -279,5 +272,33 @@ describe('profile order and extra guides', () => {
         ]);
         const bad = parseProfile({ guides: 'https://a/1', channels: [{ name: 'A', guide: '', sources: [{ match: 'A' }] }] });
         expect('errors' in bad && bad.errors).toEqual(['channels[0].guide must be a non-empty text.', 'guides must be a list.']);
+    });
+});
+
+describe('sources of one list', () => {
+    const opts = { idPrefix: 'abc12345', logoUrl: (f: string) => f };
+    const fromList = (id: string, name: string, list: string): Channel => ({ ...ch(id, name, 'Abertos'), list, url: `http://${list}/${id}` });
+
+    it('takes the channel of the list a source names, and the name in any list without one', () => {
+        const channels = [fromList('a1', 'BAND HD', 'a'), fromList('b1', 'BAND HD', 'b'), fromList('b2', 'GLOBO HD', 'b')];
+        const p = profile({
+            channels: [
+                { name: 'Band', sources: [{ match: 'BAND HD', list: 'b', label: 'From B' }] },
+                { name: 'Globo', sources: [{ match: 'GLOBO HD' }] },
+            ],
+            hideChannels: [],
+        });
+        const r = applyCuration(channels, ['Abertos'], p, opts);
+        const band = r.channels.filter(c => c.name === 'Band');
+        expect(band.map(c => c.id)).toEqual(['b1']);
+        expect(r.channels.find(c => c.id === 'a1')?.name).toBe('BAND HD');
+        expect(r.channels.find(c => c.id === 'b2')?.name).toBe('Globo');
+        expect(r.report.unmatched).toEqual([]);
+    });
+
+    it('reports a source whose list has no such channel', () => {
+        const p = profile({ channels: [{ name: 'Band', sources: [{ match: 'BAND HD', list: 'c' }] }] });
+        const r = applyCuration([fromList('a1', 'BAND HD', 'a')], ['Abertos'], p, opts);
+        expect(r.report.unmatched).toEqual(['Channel "Band": no channel "BAND HD" in list c']);
     });
 });

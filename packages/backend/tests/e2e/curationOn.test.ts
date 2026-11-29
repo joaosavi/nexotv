@@ -1,6 +1,6 @@
 /**
  * Curation on a self-hosted instance, end to end: a fake provider, a real
- * CURATION_DIR on disk, the addon routes and the editor API, no mocks.
+ * CURATION_DIR on disk and the addon routes, no mocks.
  */
 import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
 import fs from 'fs';
@@ -21,6 +21,7 @@ const DIR = vi.hoisted(() => {
     process.env.TOKEN_RATE_LIMIT_ENABLED = 'false';
     process.env.CONFIG_SECRET = '';
     process.env.CURATION_DIR = dir;
+    // The variable of the removed editor: setting it must not bring the editor back
     process.env.CURATION_EDITOR_PASSWORD = 'correct horse battery';
     return dir as string;
 });
@@ -29,7 +30,6 @@ import apiRouter from '../../src/routes/api';
 import stremioRouter from '../../src/routes/stremio';
 import { mountCuration } from '../../src/routes/curation';
 
-const PASSWORD = 'correct horse battery';
 const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(64)]);
 
 let base = '';
@@ -139,7 +139,6 @@ afterAll(async () => {
 const token = (config: Record<string, unknown>) => Buffer.from(JSON.stringify(config)).toString('base64url');
 const install = (extra: Record<string, unknown> = {}) => token({ provider: 'm3u', m3uUrl: `${base}/list.m3u`, ...extra });
 const get = (p: string) => request(app).get(p).set('Host', 'tv.example');
-const auth = (r: request.Test, password = PASSWORD) => r.set('Authorization', `Bearer ${password}`);
 
 describe('curated install', () => {
     it('orders genres by the profile and hides the hidden group', async () => {
@@ -214,70 +213,13 @@ describe('curated install', () => {
     });
 });
 
-describe('curation editor API', () => {
-    it('refuses calls without the right password', async () => {
-        expect((await get('/curation/api/profiles')).status).toBe(401);
-        expect((await auth(get('/curation/api/profiles'), 'wrong password!!')).status).toBe(401);
-        expect((await request(app).get('/curation/api/profiles').set('Authorization', `Basic ${Buffer.from(`x:${PASSWORD}`).toString('base64')}`)).status).toBe(401);
-    });
-
-    it('lists, reads and saves profiles, and rejects invalid ones with every error', async () => {
-        const list = (await auth(get('/curation/api/profiles'))).body;
-        expect(list.map((p: any) => p.name)).toContain('casa');
-        expect((await auth(get('/curation/api/profiles/casa'))).body.logos).toEqual(['band.png']);
-
-        const bad = await auth(request(app).put('/curation/api/profiles/novo')).send({ categories: [{ name: '' }], otherGroups: 'x' });
-        expect(bad.status).toBe(422);
-        expect(bad.body.errors).toHaveLength(2);
-        expect(fs.existsSync(path.join(DIR, 'novo'))).toBe(false);
-
-        const good = await auth(request(app).put('/curation/api/profiles/novo')).send({ otherGroups: 'hide', categories: [{ name: 'Só esporte', groups: ['⚡ SPORTV / ULTRA'] }] });
-        expect(good.status).toBe(200);
-        const saved = JSON.parse(fs.readFileSync(path.join(DIR, 'novo', 'profile.json'), 'utf8'));
-        expect(saved.categories[0].name).toBe('Só esporte');
-
-        expect((await auth(request(app).put('/curation/api/profiles/..%2Fescape')).send({})).status).toBe(400);
-    });
-
-    it('stores PNG and WebP logos and refuses other files', async () => {
-        const put = (file: string, type: string, body: Buffer) =>
-            auth(request(app).put(`/curation/api/profiles/casa/logos/${file}`)).set('Content-Type', type).send(body);
-        const ok = await put('globo.png', 'image/png', PNG);
-        expect(ok.status).toBe(200);
-        expect(ok.body.url).toMatch(/\/curation\/casa\/logos\/globo\.png$/);
-        expect((await put('fake.png', 'image/png', Buffer.from('<svg/>'))).status).toBe(422);
-        expect((await put('x.svg', 'image/png', PNG)).status).toBe(400);
-        expect((await put('big.png', 'image/png', Buffer.concat([PNG, Buffer.alloc(210 * 1024)]))).status).toBe(413);
-        expect((await auth(request(app).delete('/curation/api/profiles/casa/logos/globo.png'))).status).toBe(200);
-    });
-
-    it('reads the provider channels of an install and previews a profile on them', async () => {
-        const addonUrl = `https://tv.example/${install()}/manifest.json`;
-        const source = await auth(request(app).post('/curation/api/source')).send({ addonUrl });
-        expect(source.status).toBe(200);
-        expect(source.body.groups).toEqual([
-            { name: '⚡ GLOBOS / ULTRA', channels: 1 }, { name: '⚡ ABERTOS / ULTRA', channels: 1 },
-            { name: '⚡ SPORTV / ULTRA', channels: 1 }, { name: '⚡ ADULTOS / ULTRA', channels: 1 },
-        ]);
-        expect(source.body.channels).toHaveLength(4);
-
-        const preview = await auth(request(app).post('/curation/api/preview')).send({ addonUrl, profile: PROFILE, name: 'casa' });
-        expect(preview.body.genres).toEqual([{ name: 'Esportes', channels: 1 }, { name: 'Abertos', channels: 2 }]);
-
-        const missing = await auth(request(app).post('/curation/api/source')).send({ addonUrl: 'https://tv.example/manifest.json' });
-        expect(missing.status).toBe(400);
-    });
-
-    it('builds an install link that carries the profile', async () => {
-        const res = await auth(request(app).post('/curation/api/install-link')).send({ addonUrl: `https://tv.example/${install()}/manifest.json`, name: 'casa' });
-        const t = res.body.url.split('/')[3];
-        expect(JSON.parse(Buffer.from(t, 'base64url').toString())).toMatchObject({ provider: 'm3u', curation: 'casa' });
-    });
-
-    it('stops answering after ten wrong passwords from one address', async () => {
-        const statuses: number[] = [];
-        for (let i = 0; i < 12; i++) statuses.push((await auth(request(app).get('/curation/api/session'), `nope-${i}-xxxxxxxx`)).status);
-        expect(statuses.slice(-1)[0]).toBe(429);
+describe('the old curation editor', () => {
+    it('no longer exists: its page and API answer 404', async () => {
+        for (const p of ['/curation/editor', '/curation/api/session', '/curation/api/profiles']) {
+            const res = await get(p).set('Authorization', 'Bearer correct horse battery');
+            expect(res.status, p).toBe(404);
+        }
+        expect((await request(app).put('/curation/api/profiles/novo').send({})).status).toBe(404);
     });
 });
 

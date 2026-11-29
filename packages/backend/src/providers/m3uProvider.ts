@@ -140,7 +140,7 @@ export async function fetchData(addonInstance: any) {
     const customEpgUrl = typeof config.epgUrl === 'string' ? config.epgUrl.trim() : '';
     const epgSource = customEpgUrl || detectedEpgUrl;
     if (!epgSource) {
-        report.skip('guide', 'Program guide', 'The playlist names no guide. Add a custom guide URL in the advanced options.');
+        report.skip('guide', 'Program guide', 'The playlist names no guide. Add a custom guide URL in Guide options.');
         return;
     }
     await loadGuide(addonInstance, report, { url: epgSource, custom: !!customEpgUrl });

@@ -1,22 +1,21 @@
 <template>
-  <header class="topbar">
-    <a class="brand" href="/configure">
-      <svg width="26" height="26" viewBox="0 0 48 48" aria-hidden="true"><rect x="1" y="1" width="46" height="46" rx="11" fill="#1f1f1f" stroke="#2e2e2e"/><path d="M15 34V14l18 20V14" fill="none" stroke="#3ecf8e" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <span class="brand-name">{{ info?.name || 'NexoTV' }}</span>
-    </a>
-    <span class="crumb-sep" aria-hidden="true">/</span>
-    <span class="crumb">{{ reconfigure ? 'Edit install' : 'New install' }}</span>
-    <span class="topbar-gap"></span>
-    <nav class="topbar-links" aria-label="Project">
-      <a href="https://github.com/joaosavi/nexotv#readme" target="_blank" rel="noopener">Docs</a>
-      <a href="https://github.com/joaosavi/nexotv" target="_blank" rel="noopener">GitHub</a>
+  <header class="bar lite-bar">
+    <a class="brandmark" href="/configure"><LogoMark />{{ info?.name || 'NexoTV' }}</a>
+    <span class="crumb hide-m">/ <b>{{ reconfigure ? 'Edit install' : 'Lite' }}</b></span>
+    <span class="gap"></span>
+    <nav class="lite-links" aria-label="Project">
+      <a v-if="customize" class="btn quiet" href="/customize">Customize</a>
+      <a class="btn quiet hide-m" href="https://github.com/joaosavi/nexotv#readme" target="_blank" rel="noopener">Docs</a>
     </nav>
   </header>
 </template>
 
 <script setup lang="ts">
+import LogoMark from '../../shared/LogoMark.vue'
 import { useAddonInfo } from '../composables/useAddonInfo'
+import { useCustomizeAvailable } from '../composables/useCustomizeAvailable'
 
 defineProps<{ reconfigure: boolean }>()
 const { info } = useAddonInfo()
+const { available: customize } = useCustomizeAvailable()
 </script>

@@ -62,8 +62,10 @@ const env = {
     CURATION_DIR: process.env.CURATION_DIR || null,
     // Origin for curated logo URLs, such as https://tv.example.com. Unset, the request's origin is used.
     CURATION_PUBLIC_URL: (process.env.CURATION_PUBLIC_URL || '').replace(/\/+$/, '') || null,
-    // Turns on the curation editor at /curation/editor; needs CURATION_DIR. At least 12 characters.
-    CURATION_EDITOR_PASSWORD: (process.env.CURATION_EDITOR_PASSWORD || '').length >= 12 ? process.env.CURATION_EDITOR_PASSWORD! : null,
+    // Self-host only: saved configurations with several lists at /customize. Needs CONFIG_SECRET.
+    CUSTOMIZE_ENABLED: (process.env.CUSTOMIZE_ENABLED || 'false').toLowerCase() === 'true',
+    // SQLite file of the saved configurations; opened only when CUSTOMIZE_ENABLED is true.
+    CUSTOMIZE_DB: process.env.CUSTOMIZE_DB || path.join(repoRoot, 'data', 'customize.db'),
 };
 
 export { repoRoot };

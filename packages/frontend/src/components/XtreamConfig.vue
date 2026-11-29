@@ -1,72 +1,66 @@
 <template>
   <form class="config-form" autocomplete="off" novalidate @submit.prevent="handleSubmit">
-    <StepBlock :n="2" title="Panel login" :done="loginFilled">
-      <div class="field">
-        <label for="xtreamUrl">Server URL</label>
-        <input type="url" id="xtreamUrl" class="mono" v-model="form.xtreamUrl" placeholder="http://panel.example.com:8080"
-          :aria-invalid="!!errors.xtreamUrl" aria-describedby="xtreamUrl-error" @input="delete errors.xtreamUrl">
-        <p v-if="errors.xtreamUrl" id="xtreamUrl-error" class="field-error">{{ errors.xtreamUrl }}</p>
+    <div class="f">
+      <label for="xtreamUrl">Server URL</label>
+      <input type="url" id="xtreamUrl" class="inp" v-model="form.xtreamUrl" placeholder="http://panel.example.com:8080"
+        :aria-invalid="!!errors.xtreamUrl" aria-describedby="xtreamUrl-error" @input="delete errors.xtreamUrl">
+      <p v-if="errors.xtreamUrl" id="xtreamUrl-error" class="err-line">{{ errors.xtreamUrl }}</p>
+    </div>
+    <div class="two">
+      <div class="f">
+        <label for="xtreamUsername">Username</label>
+        <input type="text" id="xtreamUsername" class="inp" v-model="form.xtreamUsername" autocapitalize="off" spellcheck="false"
+          :aria-invalid="!!errors.xtreamUsername" aria-describedby="xtreamUsername-error" @input="delete errors.xtreamUsername">
+        <p v-if="errors.xtreamUsername" id="xtreamUsername-error" class="err-line">{{ errors.xtreamUsername }}</p>
       </div>
-      <div class="field-row">
-        <div class="field">
-          <label for="xtreamUsername">Username</label>
-          <input type="text" id="xtreamUsername" v-model="form.xtreamUsername" autocapitalize="off" spellcheck="false"
-            :aria-invalid="!!errors.xtreamUsername" aria-describedby="xtreamUsername-error" @input="delete errors.xtreamUsername">
-          <p v-if="errors.xtreamUsername" id="xtreamUsername-error" class="field-error">{{ errors.xtreamUsername }}</p>
+      <div class="f">
+        <label for="xtreamPassword">Password</label>
+        <div class="inp" :class="{ bad: !!errors.xtreamPassword }">
+          <input :type="showPwd ? 'text' : 'password'" id="xtreamPassword" v-model="form.xtreamPassword"
+            autocomplete="new-password" :aria-invalid="!!errors.xtreamPassword" aria-describedby="xtreamPassword-error"
+            @input="delete errors.xtreamPassword">
+          <button type="button" class="input-action" :aria-pressed="showPwd" @click="showPwd = !showPwd">{{ showPwd ? 'Hide' : 'Show' }}</button>
         </div>
-        <div class="field">
-          <label for="xtreamPassword">Password</label>
-          <div class="input-with-action">
-            <input :type="showPwd ? 'text' : 'password'" id="xtreamPassword" v-model="form.xtreamPassword"
-              autocomplete="new-password" :aria-invalid="!!errors.xtreamPassword" aria-describedby="xtreamPassword-error"
-              @input="delete errors.xtreamPassword">
-            <button type="button" class="input-action" :aria-pressed="showPwd" @click="showPwd = !showPwd">{{ showPwd ? 'Hide' : 'Show' }}</button>
-          </div>
-          <p v-if="errors.xtreamPassword" id="xtreamPassword-error" class="field-error">{{ errors.xtreamPassword }}</p>
-        </div>
+        <p v-if="errors.xtreamPassword" id="xtreamPassword-error" class="err-line">{{ errors.xtreamPassword }}</p>
       </div>
-    </StepBlock>
+    </div>
+    <div class="f">
+      <label for="catalogName">Catalog name</label>
+      <input type="text" id="catalogName" class="inp" v-model="form.catalogName" :placeholder="addonName">
+    </div>
 
-    <StepBlock :n="3" title="Options" :done="check.state.phase === 'passed'">
+    <AdvancedPanel id="xtream-guide" label="Guide options" v-model:open="advancedOpen">
       <CheckBox id="enableEpg" v-model="form.enableEpg">Load the program guide</CheckBox>
-      <AdvancedPanel id="xtream-advanced" v-model:open="advancedOpen">
-        <div class="field">
-          <label for="catalogName">Catalog name</label>
-          <input type="text" id="catalogName" v-model="form.catalogName" :placeholder="addonName">
-        </div>
-        <PosterShapeField id="xtreamPosterShape" v-model="form.posterShape" />
-        <div class="field">
+      <div class="two">
+        <div class="f">
           <label for="epgOffsetHours">Guide time offset (hours)</label>
-          <input type="number" step="0.25" min="-48" max="48" id="epgOffsetHours" class="mono" v-model.number="form.epgOffsetHours"
+          <input type="number" step="0.25" min="-48" max="48" id="epgOffsetHours" class="inp" v-model.number="form.epgOffsetHours"
             :disabled="!form.enableEpg" :aria-invalid="!!errors.epgOffsetHours" aria-describedby="epgOffsetHours-error"
             @input="delete errors.epgOffsetHours">
-          <p v-if="errors.epgOffsetHours" id="epgOffsetHours-error" class="field-error">{{ errors.epgOffsetHours }}</p>
+          <p v-if="errors.epgOffsetHours" id="epgOffsetHours-error" class="err-line">{{ errors.epgOffsetHours }}</p>
         </div>
-        <div class="field field-wide">
+        <div class="f">
           <label for="customEpgUrl">Custom guide URL</label>
-          <input type="url" id="customEpgUrl" class="mono" v-model="form.customEpgUrl" placeholder="Use the panel's XMLTV"
+          <input type="url" id="customEpgUrl" class="inp" v-model="form.customEpgUrl" placeholder="Use the panel's XMLTV"
             :disabled="!form.enableEpg" :aria-invalid="!!errors.customEpgUrl" aria-describedby="customEpgUrl-error"
             @input="delete errors.customEpgUrl">
-          <p v-if="errors.customEpgUrl" id="customEpgUrl-error" class="field-error">{{ errors.customEpgUrl }}</p>
+          <p v-if="errors.customEpgUrl" id="customEpgUrl-error" class="err-line">{{ errors.customEpgUrl }}</p>
         </div>
-        <div class="field-wide">
-          <CheckBox id="reformatLogos" v-model="form.reformatLogos">Reformat channel logos</CheckBox>
-        </div>
-      </AdvancedPanel>
-    </StepBlock>
+      </div>
+    </AdvancedPanel>
 
-    <div class="form-actions">
-      <button type="submit" class="btn btn-primary" :disabled="check.state.phase === 'running'">
-        {{ check.state.phase === 'running' ? 'Checking…' : 'Check and install' }}
-      </button>
-      <button type="button" class="btn" @click="resetForm">Reset</button>
-    </div>
+    <AdvancedPanel id="xtream-more" v-model:open="moreOpen">
+      <PosterShapeField id="xtreamPosterShape" v-model="form.posterShape" />
+      <CheckBox id="reformatLogos" v-model="form.reformatLogos">Reformat channel logos</CheckBox>
+    </AdvancedPanel>
+
+    <CheckPanel @reset="resetForm" />
   </form>
 </template>
 
 <script setup lang="ts">
 import { reactive, ref, computed, onMounted } from 'vue'
-import StepBlock from './StepBlock.vue'
+import CheckPanel from './CheckPanel.vue'
 import CheckBox from './CheckBox.vue'
 import AdvancedPanel from './AdvancedPanel.vue'
 import PosterShapeField from './PosterShapeField.vue'
@@ -88,6 +82,7 @@ const { errors, clear, set, has, focusFirst, applyResult } = useFieldErrors<Fiel
 
 const showPwd = ref(false)
 const advancedOpen = ref(false)
+const moreOpen = ref(false)
 let originalPassword = ''
 
 const defaults = () => ({
@@ -103,7 +98,6 @@ const defaults = () => ({
 })
 const form = reactive(defaults())
 
-const loginFilled = computed(() => !!(form.xtreamUrl.trim() && form.xtreamUsername.trim() && form.xtreamPassword))
 
 onMounted(() => {
   const { decodedConfig } = useDecodedToken()
@@ -121,7 +115,8 @@ onMounted(() => {
   form.reformatLogos = !!d.reformatLogos
   form.catalogName = decodedConfig.catalogName || ''
   form.posterShape = decodedConfig.posterShape === 'landscape' || decodedConfig.posterShape === 'square' ? decodedConfig.posterShape : 'poster'
-  advancedOpen.value = !!(d.epgUrl || d.epgOffsetHours || d.reformatLogos || decodedConfig.catalogName || form.posterShape !== 'poster')
+  advancedOpen.value = !!(d.epgUrl || d.epgOffsetHours)
+  moreOpen.value = !!(d.reformatLogos || form.posterShape !== 'poster')
 })
 
 function normalizeUrl(raw: string) {
@@ -192,6 +187,7 @@ function resetForm() {
   originalPassword = ''
   showPwd.value = false
   advancedOpen.value = false
+  moreOpen.value = false
   clear()
   check.reset()
 }

@@ -41,6 +41,11 @@ export interface ChannelSource {
     match: string;
     /** Text shown for this source in the stream list, such as "Full HD". */
     label?: string;
+    /**
+     * Id of the list the channel comes from, in a Customize configuration with
+     * several lists. Unset, the source matches the name in any list.
+     */
+    list?: string;
 }
 
 /**
@@ -182,7 +187,8 @@ export function parseProfile(input: unknown): ParseResult {
             }
             const match = text(s.match, `${sw}.match`);
             const label = text(s.label, `${sw}.label`, false);
-            return match ? { match, ...(label ? { label } : {}) } : null;
+            const list = text(s.list, `${sw}.list`, false);
+            return match ? { match, ...(label ? { label } : {}), ...(list ? { list } : {}) } : null;
         }).filter((s): s is ChannelSource => s !== null);
         const guide = text(raw.guide, `${where}.guide`, false);
         if (sources.length === 0) errors.push(`${where}.sources needs at least one provider channel.`);
