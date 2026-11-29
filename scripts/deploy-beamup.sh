@@ -21,8 +21,8 @@
 # addon URL), and the limits for the small container: MAX_CACHE_ENTRIES=15,
 # DATA_MEMORY_TTL_MS=60000, EPG_MAX_BYTES=26214400, METRICS_*_HEAP_MB=150/200,
 # the 6 h cache TTLs, the rate limits and CLEAR_CACHE_ON_START=true.
-# Never set CURATION_DIR or CURATION_EDITOR_PASSWORD there: curation and its
-# editor are for self-hosted instances only.
+# Never set CURATION_DIR or CUSTOMIZE_ENABLED there: curation and Customize
+# are for self-hosted instances only.
 #
 # Optional: .beamup/public-playlists.json (git-ignored) replaces the playlist
 # shortcuts on the configure page of the public instance.

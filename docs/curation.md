@@ -10,7 +10,6 @@ self-hosted instances. The public instance does not have it.
 | --- | --- |
 | `CURATION_DIR` | Folder that holds the profiles. Unset, no curation code runs and `/curation/...` does not exist. |
 | `CURATION_PUBLIC_URL` | Origin for curated logo URLs, such as `https://tv.example.com`. Unset, the request's origin is used; set it when the instance answers on more than one host name. |
-| `CURATION_EDITOR_PASSWORD` | Password of the editor at `/curation/editor`, 12 characters or more. Unset, the editor and its API do not exist; profiles still work. |
 
 With Docker, put the folder in the data volume:
 
@@ -18,39 +17,25 @@ With Docker, put the folder in the data volume:
 docker run -d --name nexotv -p 7000:7000 \
   -e CONFIG_SECRET="$(openssl rand -hex 32)" \
   -e CURATION_DIR=/app/data/curation \
-  -e CURATION_EDITOR_PASSWORD='a long password' \
   -v ./data:/app/data savibrabo/nexotv:latest
 ```
 
-## Use the editor
+## Edit a profile
 
-1. Open `https://<your host>/curation/editor` and enter the password.
-2. Create a profile, for example `living-room`.
-3. Paste the addon URL of an install (the link that ends in `/manifest.json`) and click **Load channels**.
-4. **Categories**: add categories and pick the provider groups each one takes. They come first in
-   Stremio, in the order of the list. Choose whether the groups no category takes stay after them or
-   are hidden.
-5. **Channels**: rename a channel, move it to a category, upload a PNG or WebP logo (200 KB at most),
-   or hide it.
-6. **Merged**: tick the provider channels that are one channel in the Channels tab and click **Merge
-   into one channel**; here you name it, order its sources and label each stream ("Full HD", "HD
-   backup"). Turn on the automatic merge to fold "Channel HD", "Channel HD+" and "Channel UHD" of one
-   group into one channel, with a label per quality marker and a list of channels it never merges.
-7. **Hidden**: hide whole provider groups.
-8. **Save profile**, then **Preview** to see the genres Stremio will show and the rules that match
-   nothing.
-9. **Get install link** and install that link in Stremio. It is the same install with
-   `curation: "<profile>"` in its configuration, encrypted when `CONFIG_SECRET` is set.
+Write `profile.json` by hand (below), then install the same addon URL with `curation: "<profile>"`
+in its configuration. To edit channels in the browser, with lists from more than one provider, use
+the Customize page instead (`CUSTOMIZE_ENABLED=true`, see the README); its import accepts a
+`profile.json`, minus logo files, which Customize takes only as http(s) URLs.
 
 Channel ids stay the ones the install had, so favourites and "continue watching" survive. A merged
 channel gets an id made from its name (`cu<prefix>_<name>`), which survives provider URL and id
-changes; renaming it changes the id. Edits to a
-saved profile reach Stremio on the next catalog or manifest request; no restart is needed.
+changes; renaming it changes the id. Edits to a saved profile reach Stremio on the next catalog or
+manifest request; no restart is needed.
 
 ## Profile file
 
 Each profile is `CURATION_DIR/<name>/profile.json`, with its logos in `CURATION_DIR/<name>/logos/`.
-The editor writes it, and you can also edit it by hand.
+You write it by hand; the server re-reads it when it changes.
 
 ```json
 {
@@ -96,10 +81,6 @@ groups are kept.
 
 ## Security
 
-- The editor API takes the password as a Bearer token. The browser never sends it on its own, so
-  another site cannot drive the editor from your browser. Ten wrong passwords from one address, or
-  forty from all addresses, lock it for 15 minutes. Serve the instance behind a reverse proxy: the
-  per-address limit reads `X-Forwarded-For`.
 - Logos are served only as PNG or WebP, checked by their first bytes, with `nosniff`.
 - Profile and file names are lowercase letters, digits, dots and dashes, so no path leaves
   `CURATION_DIR`.

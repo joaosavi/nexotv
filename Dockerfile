@@ -30,7 +30,7 @@ COPY --from=deps /app/packages/backend/node_modules ./packages/backend/node_modu
 COPY --from=build /app/packages/backend/package.json ./packages/backend/
 COPY --from=build /app/packages/backend/dist ./packages/backend/dist
 COPY --from=build /app/packages/frontend/dist ./packages/frontend/dist
-COPY --from=build /app/packages/frontend/dist-editor ./packages/frontend/dist-editor
+COPY --from=build /app/packages/frontend/dist-customize ./packages/frontend/dist-customize
 COPY config/ ./config/
 RUN mkdir -p /app/data
 

@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { parseProfile, normalizeName, isLogoFile, isProfileName, LIMITS } from '../../src/curation/schema';
 import { applyCuration, Channel } from '../../src/curation/apply';
-import { sniffImage } from '../../src/curation/store';
 
 const ch = (id: string, name: string, group: string, logo = ''): Channel => ({
     id, name, category: group, logo, attributes: { 'group-title': group, 'tvg-logo': logo },
@@ -71,12 +70,6 @@ describe('names for files and profiles', () => {
         expect(isLogoFile('band.png')).toBe(true);
         expect(isLogoFile('band.webp')).toBe(true);
         for (const bad of ['band.svg', 'Band.png', '../band.png', 'a/b.png', '.png', 'band..png']) expect(isLogoFile(bad)).toBe(false);
-    });
-
-    it('recognises PNG and WebP by their first bytes', () => {
-        expect(sniffImage(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0]))).toBe('image/png');
-        expect(sniffImage(Buffer.from('RIFF0000WEBPVP8 '))).toBe('image/webp');
-        expect(sniffImage(Buffer.from('<svg onload=alert(1)>'))).toBeNull();
     });
 });
 
