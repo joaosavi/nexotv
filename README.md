@@ -32,7 +32,7 @@
 - **One instance, many users.** Each configuration lives in a token inside the addon URL, encrypted when `CONFIG_SECRET` is set, so there are no accounts to manage.
 - **Native TV guide** for self-hosted instances: Stremio's Discover opens the catalog as a program grid.
 - **Channel curation** for self-hosted instances: rename channels, merge quality variants into one channel, build your own categories, hide groups and add logos from a profile file. See [docs/curation.md](docs/curation.md).
-- **Customize** for self-hosted instances: one saved configuration with several lists (Xtream, M3U, iptv-org) and extra guides, channels from any list in your own catalogs, and one channel with streams from several lists. Turn it on with `CUSTOMIZE_ENABLED=true`.
+- **Customize** for self-hosted instances: one saved configuration with several lists (Xtream, M3U, iptv-org) and extra guides, channels from any list in your own catalogs, and one channel with streams from several lists. Turn it on with `CUSTOMIZE_ENABLED=true`; see [docs/customize.md](docs/customize.md).
 - **Light on memory.** The guide is parsed as a stream, and movies and series in M3U+ playlists are skipped by default.
 
 ## Quick start
