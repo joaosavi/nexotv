@@ -29,11 +29,12 @@
             <label class="cbwrap"><input type="checkbox" class="cbox" :aria-label="`Select all of ${g.name}`" :checked="g.state === 'all'" :indeterminate.prop="g.state === 'some'"
               :disabled="!g.selectable" @change="toggleAll(g)"></label>
             <span class="gt"><span class="nm ell">{{ g.name }}</span><span class="cnt ell">{{ g.listName }}</span></span>
+            <span class="lock">{{ g.selectable ? '' : 'All in channels' }}</span>
             <span class="num2">{{ fmt(g.total) }}</span>
           </div>
           <template v-if="g.expanded">
             <label v-for="c in g.shown" :key="c.key" class="grp child" role="treeitem" :aria-level="2" :class="{ dis: !!c.usedIn }">
-              <input type="checkbox" class="cbox" :checked="!!c.usedIn || selected.has(c.key)" :disabled="!!c.usedIn" @change="toggleOne(c)">
+              <input type="checkbox" class="cbox" :checked="!c.usedIn && selected.has(c.key)" :disabled="!!c.usedIn" @change="toggleOne(c)">
               <span class="ell" :class="{ faint: !!c.usedIn }">{{ c.name }}</span>
               <span v-if="c.usedIn" class="cnt ell">In {{ c.usedIn }}</span>
             </label>
@@ -64,7 +65,7 @@
       <button type="button" class="btn quiet" @click="emit('close')">Cancel</button>
       <span class="gap"></span>
       <button type="button" class="btn primary" :disabled="!selected.size" @click="apply">
-        {{ selected.size ? `Add ${fmt(selected.size)} ${selected.size === 1 ? 'stream' : 'streams'}` : 'Add streams' }}
+        {{ selected.size ? `Add ${fmt(selected.size)} ${selected.size === 1 ? 'channel' : 'channels'}` : 'Add channels' }}
       </button>
     </template>
   </Drawer>
@@ -226,6 +227,7 @@ function apply() {
 .filters .search { flex: 1; }
 .filters .lists { width: 140px; flex-shrink: 0; }
 .tree { flex: 1; overflow: auto; min-height: 0; }
+.lock { width: 104px; flex-shrink: 0; text-align: right; font-size: 13px; color: var(--faint); white-space: nowrap; }
 .cbwrap { display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
 .grp { display: flex; align-items: center; gap: 10px; height: 42px; padding: 0 20px; border-bottom: 1px solid var(--line); color: var(--strong); }
 .grp.child { padding-left: 50px; cursor: pointer; }
@@ -259,6 +261,7 @@ span.cbox { display: inline-block; }
   .gt .cnt { margin-left: 0; max-width: 100%; }
   .grp { height: auto; min-height: 48px; padding-top: 2px; padding-bottom: 2px; }
   .chev { width: 44px; height: 44px; }
+  .lock { width: auto; }
   .cbwrap { width: 44px; height: 44px; margin: 0 -14px; }
   .result .kv { flex-direction: column; align-items: flex-start; gap: 4px; padding: 6px 0; }
 }

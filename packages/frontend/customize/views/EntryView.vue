@@ -1,5 +1,6 @@
 <template>
-  <main class="entry-wrap entry-top">
+  <TopBar />
+  <main class="entry-wrap">
     <div class="entry">
       <div class="entry-head"><LogoMark :size="40" /><h1>Set up NexoTV</h1></div>
       <p v-if="notice" class="notice" role="status">{{ notice }}</p>
@@ -46,6 +47,7 @@
 </template>
 
 <script setup lang="ts">
+import TopBar from '../components/TopBar.vue'
 import { nextTick, ref } from 'vue'
 import Icon from '../../shared/Icon.vue'
 import LogoMark from '../../shared/LogoMark.vue'

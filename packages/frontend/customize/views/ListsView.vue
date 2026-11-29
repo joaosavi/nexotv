@@ -21,13 +21,13 @@
       <table class="tbl">
         <thead>
           <tr>
-            <th>Name</th><th>Type</th><th>Host</th><th class="r">Channels</th><th class="r">With guide</th><th>Status</th>
+            <th>Name</th><th>Type</th><th>Host</th><th class="r">Channels</th><th class="r">With list guide</th><th>Status</th>
             <th style="width:56px"><span class="sr-only">Actions</span></th>
           </tr>
         </thead>
         <tbody v-if="!ready">
           <tr v-for="n in 3" :key="n">
-            <td><span class="who"><span class="tile"></span><span class="sk" style="width:110px"></span></span></td>
+            <td><span class="who"><span class="sk" style="width:110px"></span></span></td>
             <td><span class="sk" style="width:80px"></span></td><td><span class="sk" style="width:120px"></span></td>
             <td class="r"><span class="sk" style="width:40px"></span></td><td class="r"><span class="sk" style="width:32px"></span></td>
             <td><span class="sk" style="width:64px"></span></td><td></td>
@@ -35,7 +35,7 @@
         </tbody>
         <tbody v-else>
           <tr v-for="(l, i) in lists" :key="l.id">
-            <td class="namecell"><span class="who"><span class="tile"><Icon :name="PROVIDER_ICON[l.provider]" /></span><span class="nm ell">{{ l.name }}</span></span></td>
+            <td class="namecell"><span class="who"><span class="nm ell">{{ l.name }}</span></span></td>
             <td class="muted">{{ PROVIDER_LABEL[l.provider] }}</td>
             <td class="muted hostcell"><span class="ell">{{ listHost(l) }}</span></td>
             <td class="r"><Num :entry="checkOf(l)" field="channels" /></td>
@@ -48,20 +48,20 @@
       <div class="cards">
         <template v-if="!ready">
           <div v-for="n in 3" :key="n" class="card">
-            <span class="who"><span class="tile"></span><span class="sk" style="width:110px"></span></span>
-            <div v-for="k in ['Type', 'Host', 'Channels', 'With guide']" :key="k" class="kv"><span>{{ k }}</span><span class="sk" style="width:60px"></span></div>
+            <span class="who"><span class="sk" style="width:110px"></span></span>
+            <div v-for="k in ['Type', 'Host', 'Channels', 'With list guide']" :key="k" class="kv"><span>{{ k }}</span><span class="sk" style="width:60px"></span></div>
           </div>
         </template>
         <div v-for="(l, i) in (ready ? lists : [])" :key="l.id" class="card">
           <span class="who">
-            <span class="tile"><Icon :name="PROVIDER_ICON[l.provider]" /></span><span class="nm ell">{{ l.name }}</span>
+            <span class="nm ell">{{ l.name }}</span>
             <span class="gap"></span><ListStatus :entry="checkOf(l)" />
             <ListMenu :name="l.name" @edit="openList(l)" @recheck="recheck(l)" @remove="removeList(i)" />
           </span>
           <div class="kv"><span>Type</span><span>{{ PROVIDER_LABEL[l.provider] }}</span></div>
           <div class="kv"><span>Host</span><span class="ell">{{ listHost(l) }}</span></div>
           <div class="kv"><span>Channels</span><Num :entry="checkOf(l)" field="channels" /></div>
-          <div class="kv"><span>With guide</span><Num :entry="checkOf(l)" field="withGuide" /></div>
+          <div class="kv"><span>With list guide</span><Num :entry="checkOf(l)" field="withGuide" /></div>
         </div>
       </div>
     </div>
@@ -82,22 +82,22 @@
         <template v-else>
           <table class="tbl">
             <thead>
-              <tr><th>Name</th><th>Host</th><th class="r">Channels</th><th class="r">Matched</th><th>Status</th><th style="width:56px"><span class="sr-only">Actions</span></th></tr>
+              <tr><th>Name</th><th>Host</th><th class="r">In the guide</th><th class="r">Matched</th><th>Status</th><th style="width:56px"><span class="sr-only">Actions</span></th></tr>
             </thead>
             <tbody v-if="!ready">
               <tr v-for="n in 2" :key="n">
-                <td><span class="who"><span class="tile"></span><span class="sk" style="width:110px"></span></span></td>
+                <td><span class="who"><span class="sk" style="width:110px"></span></span></td>
                 <td><span class="sk" style="width:120px"></span></td><td class="r"><span class="sk" style="width:40px"></span></td>
                 <td class="r"><span class="sk" style="width:32px"></span></td><td><span class="sk" style="width:64px"></span></td><td></td>
               </tr>
             </tbody>
             <tbody v-else>
               <tr v-for="g in guideRows" :key="g.key">
-                <td class="namecell"><span class="who"><span class="tile"><Icon name="cal" /></span><span class="nm ell">{{ g.name }}</span></span></td>
+                <td class="namecell"><span class="who"><span class="nm ell">{{ g.name }}</span></span></td>
                 <td class="muted hostcell"><span class="ell">{{ g.host }}</span></td>
                 <td class="r"><Num :entry="g.entry" :field="g.channelsField" /></td>
                 <td class="r"><Num :entry="g.entry" :field="g.matchedField" /></td>
-                <td class="statcell"><ListStatus :entry="g.entry" /></td>
+                <td class="statcell"><ListStatus :entry="g.entry" :empty="g.entry?.result?.[g.channelsField] === 0" /></td>
                 <td>
                   <ListMenu v-if="g.guide" :name="g.name" kind="guide" @edit="openGuide(g.guide)" @recheck="recheckGuide(g.guide)" @remove="removeGuide(g.guide)" />
                   <ListMenu v-else-if="g.list" :name="g.name" kind="from-list" @edit="openList(g.list)" @recheck="recheck(g.list)" />
@@ -108,12 +108,12 @@
           <div class="cards">
             <div v-for="g in (ready ? guideRows : [])" :key="g.key" class="card">
               <span class="who">
-                <span class="tile"><Icon name="cal" /></span><span class="nm ell">{{ g.name }}</span>
-                <span class="gap"></span><ListStatus :entry="g.entry" />
+                <span class="nm ell">{{ g.name }}</span>
+                <span class="gap"></span><ListStatus :entry="g.entry" :empty="g.entry?.result?.[g.channelsField] === 0" />
                 <ListMenu v-if="g.guide" :name="g.name" kind="guide" @edit="openGuide(g.guide)" @recheck="recheckGuide(g.guide)" @remove="removeGuide(g.guide)" />
               </span>
               <div class="kv"><span>Host</span><span class="ell">{{ g.host }}</span></div>
-              <div class="kv"><span>Channels</span><Num :entry="g.entry" :field="g.channelsField" /></div>
+              <div class="kv"><span>In the guide</span><Num :entry="g.entry" :field="g.channelsField" /></div>
               <div class="kv"><span>Matched</span><Num :entry="g.entry" :field="g.matchedField" /></div>
             </div>
           </div>
@@ -136,7 +136,7 @@ import ListStatus from '../components/ListStatus.vue'
 import Num from '../components/Num.vue'
 import type { GuideConfig, ListConfig } from '../api'
 import { checkGuide, checkList, edit, listKey, store } from '../store'
-import { hostOf, PROVIDER_ICON, PROVIDER_LABEL } from '../lib'
+import { hostOf, PROVIDER_LABEL } from '../lib'
 
 const MAX = 10
 // Each guide is a full XMLTV download on every refresh: the backend takes 3

@@ -253,7 +253,11 @@ function api(limiters: Limiters): Router {
         res.setHeader('Content-Disposition', 'attachment; filename="nexotv-customize.json"');
         // A guide URL can carry a login (user:pass@, ?token=, xmltv.php?username=&password=): the file is meant to be shared
         const profile = { ...data.profile, guides: (data.profile.guides ?? []).map(withoutCredentials) };
-        const guides = data.guides.map(g => ({ ...g, url: withoutCredentials(g.url) }));
+        // loginRemoved tells the import of this file that the address lost a login on the way out
+        const guides = data.guides.map(g => {
+            const url = withoutCredentials(g.url);
+            return { ...g, url, ...(url !== g.url ? { loginRemoved: true } : {}) };
+        });
         res.json({ nexotv: 'customize', version: 1, profile, guides });
     });
 
@@ -277,6 +281,16 @@ export function withoutCredentials(raw: string): string {
         u.search = '';
         u.hash = '';
         return u.toString();
+    } catch {
+        return raw.split(/[?#]/)[0];
+    }
+}
+
+/** Host and path of a URL: the same guide with or without its login. */
+function addressOf(raw: string): string {
+    try {
+        const u = new URL(raw);
+        return `${u.host.toLowerCase()}${u.pathname}`;
     } catch {
         return raw.split(/[?#]/)[0];
     }
@@ -370,6 +384,8 @@ function importPreview(file: unknown, mode: 'replace' | 'add', current: ConfigDa
     const rawProfile = isExport ? file.profile : file;
     const rawGuides = isExport && Array.isArray(file.guides) ? file.guides : [];
     const skipped: Array<{ name: string; reason: string }> = [];
+    // Imported, with something to fix by hand
+    let warnings: Array<{ name: string; reason: string }> = [];
 
     // Logo file names (curation profiles) cannot be served by Customize
     let profileInput: unknown = rawProfile;
@@ -378,7 +394,7 @@ function importPreview(file: unknown, mode: 'replace' | 'add', current: ConfigDa
             ...rawProfile,
             channels: rawProfile.channels.map((c: unknown) => {
                 if (isRecord(c) && typeof c.logo === 'string' && !/^https?:\/\//i.test(c.logo.trim())) {
-                    skipped.push({ name: String(c.name ?? ''), reason: `Logo is a file (${c.logo}); Customize takes logo URLs` });
+                    warnings.push({ name: String(c.name ?? ''), reason: `Imported without its logo: ${c.logo} is a file, and Customize takes logo URLs.` });
                     const { logo: _logo, ...rest } = c;
                     return rest;
                 }
@@ -390,22 +406,51 @@ function importPreview(file: unknown, mode: 'replace' | 'add', current: ConfigDa
     if ('errors' in parsed) return { errors: parsed.errors };
     const imported = parsed.value;
 
+    // The export left out a guide's login. Only the guide with the same id and address gets it back:
+    // one address (xmltv.php) can serve several logins, so the address alone would pick one at random.
+    const LOGIN_MISSING = 'The export left out its login. Add it in Lists, Guides.';
     const guides: GuideConfig[] = [];
+    // The To check line of each guide, by its index in guides: two guides can share a name
+    const guideWarnings = new Map<number, { name: string; reason: string }>();
     rawGuides.forEach((g: unknown, i: number) => {
         const r = parseGuide(g, `guides[${i}]`);
-        if ('errors' in r) skipped.push({ name: isRecord(g) && typeof g.name === 'string' ? g.name : `Guide ${i + 1}`, reason: r.errors.join(' ') });
-        else guides.push(r.value);
+        if ('errors' in r) {
+            skipped.push({ name: isRecord(g) && typeof g.name === 'string' ? g.name : `Guide ${i + 1}`, reason: r.errors.join(' ') });
+            return;
+        }
+        if (!isRecord(g) || g.loginRemoved !== true) {
+            guides.push(r.value);
+            return;
+        }
+        const own = current.guides.find(x => x.id === r.value.id && addressOf(x.url) === addressOf(r.value.url));
+        if (!own) {
+            const warning = { name: r.value.name, reason: LOGIN_MISSING };
+            guideWarnings.set(guides.length, warning);
+            warnings.push(warning);
+        }
+        guides.push({ ...r.value, url: own?.url ?? r.value.url });
     });
+    // Profile guides are bare URLs: a clean one takes back the login only from a single known URL at its address
+    if (imported.guides?.length) {
+        const known = [...new Set([...current.guides.map(g => g.url), ...(current.profile.guides ?? [])])];
+        imported.guides = imported.guides.map(url => {
+            if (withoutCredentials(url) !== url) return url;
+            const logins = known.filter(k => k !== url && addressOf(k) === addressOf(url));
+            if (logins.length === 1) return logins[0];
+            if (logins.length > 1) warnings.push({ name: url, reason: LOGIN_MISSING });
+            return url;
+        });
+    }
 
     let profile: Profile;
     let nextGuides: GuideConfig[];
-    let removed = { catalogs: 0, channelEdits: 0 };
-    let added = { catalogs: 0, merged: 0 };
+    let removed = { catalogs: 0, channelEdits: 0, guides: 0 };
+    let added = { catalogs: 0, merged: 0, channels: 0, guides: 0 };
     if (mode === 'replace') {
         profile = imported;
         nextGuides = guides;
-        removed = { catalogs: current.profile.categories.length, channelEdits: current.profile.channels.length };
-        added = { catalogs: imported.categories.length, merged: 0 };
+        removed = { catalogs: current.profile.categories.length, channelEdits: current.profile.channels.length, guides: current.guides.length };
+        added = { catalogs: imported.categories.length, merged: 0, channels: imported.channels.length, guides: guides.length };
     } else {
         const categories = current.profile.categories.map(c => ({ ...c, groups: [...c.groups] }));
         for (const cat of imported.categories) {
@@ -422,9 +467,12 @@ function importPreview(file: unknown, mode: 'replace' | 'add', current: ConfigDa
         for (const rule of imported.channels) {
             if (channels.some(c => normalizeName(c.name) === normalizeName(rule.name))) {
                 skipped.push({ name: rule.name, reason: 'A channel with this name is already in your configuration' });
+                // A channel left out has nothing left to fix
+                warnings = warnings.filter(w => normalizeName(w.name) !== normalizeName(rule.name));
                 continue;
             }
             channels.push(rule);
+            added.channels++;
         }
         const union = (a: string[], b: string[]) => [...a, ...b.filter(x => !a.some(y => normalizeName(y) === normalizeName(x)))];
         profile = {
@@ -436,11 +484,16 @@ function importPreview(file: unknown, mode: 'replace' | 'add', current: ConfigDa
             keepSeparate: union(current.profile.keepSeparate, imported.keepSeparate),
         };
         nextGuides = [...current.guides];
-        for (const g of guides) {
-            if (nextGuides.some(x => x.url === g.url)) continue;
+        for (const [i, g] of guides.entries()) {
+            if (nextGuides.some(x => addressOf(x.url) === addressOf(g.url))) {
+                skipped.push({ name: g.name, reason: 'A guide at this address is already in your configuration' });
+                warnings = warnings.filter(w => w !== guideWarnings.get(i));
+                continue;
+            }
             let id = g.id;
             for (let n = 2; nextGuides.some(x => x.id === id); n++) id = `${g.id.slice(0, 10)}${n}`;
             nextGuides.push({ ...g, id });
+            added.guides++;
         }
     }
 
@@ -450,7 +503,11 @@ function importPreview(file: unknown, mode: 'replace' | 'add', current: ConfigDa
         catalogs: imported.categories.length,
         channels: imported.channels.length,
         logoUrls: imported.channels.filter(c => c.logo).length,
+        guides: guides.length,
+        // Lists never come from a file: the configuration keeps its own
+        lists: current.lists.length,
         skipped,
+        warnings,
         removed,
         added,
         data: data.value,
