@@ -8,6 +8,8 @@ import env from '../config/env';
 import { makeLogger } from '../utils/logger';
 import LRUCache from '../utils/lruCache';
 import { runCheck } from '../addon/check';
+import { isCustomizeActive, getConfig } from '../customize/store';
+import { multiAddonConfig } from '../providers/multiProvider';
 
 const log = makeLogger();
 const router = Router();
@@ -31,25 +33,45 @@ function isConfigToken(token: string) {
     return true;
 }
 
+const CFG_TOKEN = /^cfg_([A-Za-z0-9_-]{22})$/;
+
+/** The configuration id of a cfg_ token, only while Customize is on; otherwise null. */
+function customizeId(token: string): string | null {
+    const m = CFG_TOKEN.exec(token);
+    return m && isCustomizeActive() ? m[1] : null;
+}
+
 router.use('/:token', async (req: any, res, next) => {
     const { token } = req.params;
     if (!isConfigToken(token)) return next('route');
     if (req.path.startsWith('/configure')) return next();
 
     let config: any;
-    try {
-        config = maybeDecryptConfig(token);
-    } catch (e: any) {
-        const tokenHash = crypto.createHash('sha256').update(token).digest('hex').slice(0, 8);
-        log.debug('Config parse failed', `[token:${tokenHash}…]`, e.message);
-        return res.status(400).json({ error: 'Invalid configuration token' });
-    }
-    config.provider = config.provider || 'xtream';
+    let ifaceKey: string | undefined;
+    const cfgId = customizeId(token);
+    if (cfgId) {
+        // A saved configuration: the id is the secret, no password needed
+        const record = getConfig(cfgId);
+        if (!record) return res.status(404).json({ error: 'Unknown configuration' });
+        const built = multiAddonConfig(record, () => getConfig(cfgId)?.data.profile ?? null);
+        config = built.config;
+        ifaceKey = built.key;
+        req.customizeId = cfgId;
+    } else {
+        try {
+            config = maybeDecryptConfig(token);
+        } catch (e: any) {
+            const tokenHash = crypto.createHash('sha256').update(token).digest('hex').slice(0, 8);
+            log.debug('Config parse failed', `[token:${tokenHash}…]`, e.message);
+            return res.status(400).json({ error: 'Invalid configuration token' });
+        }
+        config.provider = config.provider || 'xtream';
 
-    let ifaceKey = tokenHashCache.get(token);
-    if (!ifaceKey) {
-        ifaceKey = 'iface:' + crypto.createHash('md5').update(token).digest('hex');
-        if (tokenHashCache.size < env.MAX_CACHE_ENTRIES) tokenHashCache.set(token, ifaceKey);
+        ifaceKey = tokenHashCache.get(token);
+        if (!ifaceKey) {
+            ifaceKey = 'iface:' + crypto.createHash('md5').update(token).digest('hex');
+            if (tokenHashCache.size < env.MAX_CACHE_ENTRIES) tokenHashCache.set(token, ifaceKey);
+        }
     }
 
     let iface = CACHE_ENABLED ? interfaceCache.get(ifaceKey) : null;
@@ -87,7 +109,7 @@ router.get('/:token/manifest.json', tokenLimiter, async (req: any, res) => {
     const iface = req.addonInterface;
     if (!iface) return res.status(500).json({ error: 'Interface not ready' });
     // A curation profile edited since the last build changes the genres
-    if (iface.addonInstance?.curationName) await iface.addonInstance.refreshCuratedGenres();
+    if (iface.addonInstance?.isCurated) await iface.addonInstance.refreshCuratedGenres();
 
     if (!iface._cleanManifest) {
         const m = JSON.parse(JSON.stringify(iface.manifest));
@@ -99,7 +121,9 @@ router.get('/:token/manifest.json', tokenLimiter, async (req: any, res) => {
     const manifest = JSON.parse(JSON.stringify(iface._cleanManifest));
     const baseUrl = `${req.protocol}://${req.get('host')}`;
     if (manifest.behaviorHints) {
-        manifest.behaviorHints.configureUrl = `${baseUrl}/${req.configToken}/configure`;
+        manifest.behaviorHints.configureUrl = req.customizeId
+            ? `${baseUrl}/customize`
+            : `${baseUrl}/${req.configToken}/configure`;
     }
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     res.setHeader('Access-Control-Allow-Origin', '*');
