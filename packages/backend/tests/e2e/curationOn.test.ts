@@ -164,6 +164,17 @@ describe('curated install', () => {
         expect(streams[0]).toMatchObject({ name: 'Band', url: `${base}/live/band.m3u8` });
     });
 
+    it('sends no background with a curated logo, so the player does not stretch the logo over the screen', async () => {
+        const metas = (await get(`/${install({ curation: 'casa' })}/catalog/tv/iptv_channels.json`)).body.metas;
+        const band = metas.find((m: any) => m.name === 'Band');
+        const sportv = metas.find((m: any) => m.name === 'SporTV HD');
+        expect(band).not.toHaveProperty('background');
+        expect(sportv.background).toBe(sportv.poster);
+        const meta = (await get(`/${install({ curation: 'casa' })}/meta/tv/${band.id}.json`)).body.meta;
+        expect(meta).not.toHaveProperty('background');
+        expect(meta.logo).toBe(band.logo);
+    });
+
     it('keeps the same channel ids as the uncurated install, so favourites survive', async () => {
         const plain = (await get(`/${install()}/catalog/tv/iptv_channels.json`)).body.metas.map((m: any) => m.id);
         const curated = (await get(`/${install({ curation: 'casa' })}/catalog/tv/iptv_channels.json`)).body.metas.map((m: any) => m.id);
