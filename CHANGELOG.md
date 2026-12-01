@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.4.1](https://github.com/joaosavi/nexotv/compare/v3.4.0...v3.4.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* a Customize install shows the native guide grid when one of its lists has the guide on ([#80](https://github.com/joaosavi/nexotv/issues/80)) ([6aa4ce4](https://github.com/joaosavi/nexotv/commit/6aa4ce4a25d82e6b512ee7cfcdcd2e8234d952ed))
+
 ## [3.4.0](https://github.com/joaosavi/nexotv/compare/v3.3.1...v3.4.0) (2026-11-29)
 
 
