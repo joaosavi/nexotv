@@ -113,8 +113,10 @@ export function orderGroups(channels: any[], providerOrder: string[] | null, alp
  * The native Stremio guide holds days of programmes per channel, so it stays
  * off unless the host opts in with EPG_NATIVE_ENABLED (self-hosted instances).
  */
-export function isNativeEpg(config: AddonConfig) {
+export function isNativeEpg(config: AddonConfig): boolean {
     const provider = config.provider || 'xtream';
+    // A Customize configuration has the grid when one of its lists would have it in a Lite install
+    if (provider === 'multi') return !!config.multi?.lists.some(l => isNativeEpg({ ...l }));
     return env.EPG_NATIVE_ENABLED && !!config.enableEpg && (provider === 'm3u' || provider === 'xtream');
 }
 

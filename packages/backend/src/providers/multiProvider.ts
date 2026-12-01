@@ -10,7 +10,7 @@
 import crypto from 'crypto';
 import env from '../config/env';
 import createAddon from '../addon/builder';
-import { AddonConfig, createCacheKey, orderGroups } from '../addon/M3UEPGAddon';
+import { AddonConfig, createCacheKey, isNativeEpg, orderGroups } from '../addon/M3UEPGAddon';
 import { createManifest } from '../addon/manifest';
 import { SourceReport } from '../addon/sourceReport';
 import { extraGuideData, loadExtraGuides } from '../curation/guides';
@@ -53,7 +53,7 @@ export function multiAddonConfig(record: ConfigRecord, profile: () => Profile | 
 /** Manifest of the combined addon: the configuration name, and the id prefixes of every list. */
 export function multiManifest(config: AddonConfig, idPrefix: string) {
     const spec = config.multi!;
-    const manifest: any = createManifest(idPrefix, spec.name, false, true);
+    const manifest: any = createManifest(idPrefix, spec.name, isNativeEpg(config), true);
     manifest.name = spec.name;
     const prefixes = spec.lists.map(l => `${ID_LETTERS[l.provider]}${createCacheKey(listAddonConfig(l)).slice(0, 8)}_`);
     manifest.idPrefixes = [...new Set([...prefixes, `cu${idPrefix}_`])];
@@ -130,10 +130,11 @@ export async function collectLists(lists: ListConfig[], report?: SourceReport): 
  * One extra XMLTV guide, from the same shared copy the curation profiles use, so a
  * guide listed by several configurations and profiles downloads once.
  * Never throws: a failure comes back as `error`, with a message safe to show.
+ * `nativeDays` keeps the days of the native guide grid, the same copy the install reads later.
  */
-export async function fetchGuide(url: string): Promise<{ epgData: Record<string, any[]>; error?: string }> {
-    await loadExtraGuides([url]);
-    const { data, error } = extraGuideData(url);
+export async function fetchGuide(url: string, nativeDays?: number): Promise<{ epgData: Record<string, any[]>; error?: string }> {
+    await loadExtraGuides([url], nativeDays);
+    const { data, error } = extraGuideData(url, nativeDays);
     if (Object.keys(data).length === 0) return { epgData: {}, error: error ?? 'The guide has no current or upcoming programmes.' };
     return { epgData: data };
 }
@@ -148,7 +149,7 @@ export async function fetchData(addonInstance: any) {
     const collected = await collectLists(spec.lists, report);
     for (const guide of spec.guides) {
         const guideStarted = Date.now();
-        const { epgData, error } = await fetchGuide(guide.url);
+        const { epgData, error } = await fetchGuide(guide.url, addonInstance.guideDays);
         // Step id 'guide': a failed guide leaves the addon usable
         if (error) report.fail('guide', `Guide ${guide.name}`, guideStarted, error);
         else report.ok('guide', `Guide ${guide.name}`, guideStarted, `${Object.keys(epgData).length} channels`);
