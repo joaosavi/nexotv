@@ -68,6 +68,15 @@ function provider(req: http.IncomingMessage, res: http.ServerResponse) {
         res.writeHead(200, { 'Content-Type': 'application/xml' });
         return res.end(`<?xml version="1.0"?><tv><channel id="globo.br"/><programme start="${xmltvTime(now - H)}" stop="${xmltvTime(now + H)}" channel="globo.br"><title>Jornal</title></programme></tv>`);
     }
+    if (url.pathname === '/extra.xml') {
+        // Eight hourly programmes from now, then one tomorrow: a guide read without the native days keeps the current one and five more
+        const hour = Math.floor(Date.now() / H) * H;
+        const rows = Array.from({ length: 8 }, (_, i) => `<programme start="${xmltvTime(hour + i * H)}" stop="${xmltvTime(hour + (i + 1) * H)}" channel="espn.extra"><title>Hora ${i}</title></programme>`);
+        const noon = Date.parse(`${new Date(hour + 24 * H).toISOString().slice(0, 10)}T12:00:00Z`);
+        rows.push(`<programme start="${xmltvTime(noon)}" stop="${xmltvTime(noon + H)}" channel="espn.extra"><title>Final</title></programme>`);
+        res.writeHead(200, { 'Content-Type': 'application/xml' });
+        return res.end(`<?xml version="1.0"?><tv><channel id="espn.extra"/>${rows.join('')}</tv>`);
+    }
     res.writeHead(404);
     res.end();
 }
@@ -521,16 +530,34 @@ describe('cfg_ install with the native guide grid', () => {
         }
     });
 
+    it('shows the whole day of an extra guide for a channel whose rule picks it', async () => {
+        env.EPG_NATIVE_ENABLED = true;
+        try {
+            const profile = { ...PROFILE, channels: [...PROFILE.channels, { name: 'ESPN', category: 'Esportes', guide: 'espn.extra', sources: [{ match: 'ESPN' }] }] };
+            const id = await install({ lists: withGuide(), guides: [{ id: 'x', name: 'Extra', url: `${base}/extra.xml` }], profile });
+            const tomorrow = new Date(Date.now() + 24 * H).toISOString().slice(0, 10);
+            const page = (await get(`/cfg_${id}/catalog/tv/iptv_channels/date=${tomorrow}.json`)).body.metasDetailed;
+            const espn = page.find((m: any) => m.name === 'ESPN');
+            expect(espn.videos.map((v: any) => v.title)).toContain('Final');
+        } finally {
+            env.EPG_NATIVE_ENABLED = false;
+        }
+    });
+
     it('leaves the grid off when no list has its guide on, or the instance has it off', async () => {
         env.EPG_NATIVE_ENABLED = true;
         try {
             const id = await install({ lists: lists(), profile: PROFILE });
-            expect((await get(`/cfg_${id}/manifest.json`)).body.behaviorHints).not.toHaveProperty('epgProvider');
+            const manifest = (await get(`/cfg_${id}/manifest.json`)).body;
+            expect(manifest.behaviorHints).not.toHaveProperty('epgProvider');
+            expect(manifest.catalogs[0].extra.map((e: any) => e.name)).not.toContain('date');
         } finally {
             env.EPG_NATIVE_ENABLED = false;
         }
         const id = await install({ lists: withGuide(), profile: PROFILE });
-        expect((await get(`/cfg_${id}/manifest.json`)).body.behaviorHints).not.toHaveProperty('epgProvider');
+        const manifest = (await get(`/cfg_${id}/manifest.json`)).body;
+        expect(manifest.behaviorHints).not.toHaveProperty('epgProvider');
+        expect(manifest.catalogs[0].extra.map((e: any) => e.name)).not.toContain('date');
     });
 });
 

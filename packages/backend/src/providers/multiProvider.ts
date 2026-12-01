@@ -130,10 +130,11 @@ export async function collectLists(lists: ListConfig[], report?: SourceReport): 
  * One extra XMLTV guide, from the same shared copy the curation profiles use, so a
  * guide listed by several configurations and profiles downloads once.
  * Never throws: a failure comes back as `error`, with a message safe to show.
+ * `nativeDays` keeps the days of the native guide grid, the same copy the install reads later.
  */
-export async function fetchGuide(url: string): Promise<{ epgData: Record<string, any[]>; error?: string }> {
-    await loadExtraGuides([url]);
-    const { data, error } = extraGuideData(url);
+export async function fetchGuide(url: string, nativeDays?: number): Promise<{ epgData: Record<string, any[]>; error?: string }> {
+    await loadExtraGuides([url], nativeDays);
+    const { data, error } = extraGuideData(url, nativeDays);
     if (Object.keys(data).length === 0) return { epgData: {}, error: error ?? 'The guide has no current or upcoming programmes.' };
     return { epgData: data };
 }
@@ -148,7 +149,7 @@ export async function fetchData(addonInstance: any) {
     const collected = await collectLists(spec.lists, report);
     for (const guide of spec.guides) {
         const guideStarted = Date.now();
-        const { epgData, error } = await fetchGuide(guide.url);
+        const { epgData, error } = await fetchGuide(guide.url, addonInstance.guideDays);
         // Step id 'guide': a failed guide leaves the addon usable
         if (error) report.fail('guide', `Guide ${guide.name}`, guideStarted, error);
         else report.ok('guide', `Guide ${guide.name}`, guideStarted, `${Object.keys(epgData).length} channels`);
