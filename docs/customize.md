@@ -54,8 +54,8 @@ A guide id is the channel id inside a guide (`Band.br`, for example). The channe
 guide first, then the extra guides, in order.
 
 With `EPG_NATIVE_ENABLED` on the instance, the install shows Stremio's guide grid when at least one list
-has its guide turned on, the same rule as a Lite install of that list. Extra guides alone do not turn
-the grid on.
+is an Xtream or M3U list with its guide turned on, the same rule as a Lite install of that list.
+Extra guides alone do not turn the grid on.
 
 ## Import and export
 
