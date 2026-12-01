@@ -53,6 +53,9 @@ images.
 A guide id is the channel id inside a guide (`Band.br`, for example). The channel reads its own list's
 guide first, then the extra guides, in order.
 
+With `EPG_NATIVE_ENABLED` on the instance, the install shows Stremio's guide grid when at least one list
+has its guide turned on, the same rule as a Lite install of that list.
+
 ## Import and export
 
 **Export JSON** saves the catalogs, channel rules, labels, logo URLs and extra guides. It holds no list

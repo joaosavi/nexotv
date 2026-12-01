@@ -31,6 +31,7 @@ import pagesRouter from '../../src/routes/pages';
 import stremioRouter from '../../src/routes/stremio';
 import { mountCustomize } from '../../src/routes/customize';
 import * as store from '../../src/customize/store';
+import env from '../../src/config/env';
 
 const PASSWORD = 'correct horse battery';
 const H = 3600 * 1000;
@@ -484,6 +485,52 @@ describe('cfg_ install', () => {
 
     it('answers 404 for an unknown configuration', async () => {
         expect((await get(`/cfg_${store.newId()}/manifest.json`)).status).toBe(404);
+    });
+});
+
+describe('cfg_ install with the native guide grid', () => {
+    const get = (p: string) => request(app).get(p).set('Host', 'tv.example');
+    const withGuide = () => [{ ...lists()[0], epgUrl: `${base}/epg.xml`, enableEpg: true }, lists()[1]];
+
+    let id = '';
+    let token = '';
+    beforeAll(async () => {
+        ({ id, token } = await create('Grade'));
+    });
+
+    async function install(data: object) {
+        expect((await authed(request(app).put('/customize/api/config'), token).send({ name: 'Grade', data })).status).toBe(200);
+        return id;
+    }
+
+    it('declares the guide and returns the day schedule when a list has its guide on', async () => {
+        env.EPG_NATIVE_ENABLED = true;
+        try {
+            const id = await install({ lists: withGuide(), profile: PROFILE });
+            const manifest = (await get(`/cfg_${id}/manifest.json`)).body;
+            expect(manifest.behaviorHints.epgProvider).toBe(true);
+            expect(manifest.catalogs[0].extra.map((e: any) => e.name)).toContain('date');
+
+            const today = new Date().toISOString().slice(0, 10);
+            const page = (await get(`/cfg_${id}/catalog/tv/iptv_channels/date=${today}.json`)).body.metasDetailed;
+            const globo = page.find((m: any) => m.name === 'Globo');
+            expect(globo.behaviorHints.hasScheduledVideos).toBe(true);
+            expect(globo.videos.map((v: any) => v.title)).toContain('Jornal');
+        } finally {
+            env.EPG_NATIVE_ENABLED = false;
+        }
+    });
+
+    it('leaves the grid off when no list has its guide on, or the instance has it off', async () => {
+        env.EPG_NATIVE_ENABLED = true;
+        try {
+            const id = await install({ lists: lists(), profile: PROFILE });
+            expect((await get(`/cfg_${id}/manifest.json`)).body.behaviorHints).not.toHaveProperty('epgProvider');
+        } finally {
+            env.EPG_NATIVE_ENABLED = false;
+        }
+        const id = await install({ lists: withGuide(), profile: PROFILE });
+        expect((await get(`/cfg_${id}/manifest.json`)).body.behaviorHints).not.toHaveProperty('epgProvider');
     });
 });
 

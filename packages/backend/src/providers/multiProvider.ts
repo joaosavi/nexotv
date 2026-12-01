@@ -10,7 +10,7 @@
 import crypto from 'crypto';
 import env from '../config/env';
 import createAddon from '../addon/builder';
-import { AddonConfig, createCacheKey, orderGroups } from '../addon/M3UEPGAddon';
+import { AddonConfig, createCacheKey, isNativeEpg, orderGroups } from '../addon/M3UEPGAddon';
 import { createManifest } from '../addon/manifest';
 import { SourceReport } from '../addon/sourceReport';
 import { extraGuideData, loadExtraGuides } from '../curation/guides';
@@ -53,7 +53,7 @@ export function multiAddonConfig(record: ConfigRecord, profile: () => Profile | 
 /** Manifest of the combined addon: the configuration name, and the id prefixes of every list. */
 export function multiManifest(config: AddonConfig, idPrefix: string) {
     const spec = config.multi!;
-    const manifest: any = createManifest(idPrefix, spec.name, false, true);
+    const manifest: any = createManifest(idPrefix, spec.name, isNativeEpg(config), true);
     manifest.name = spec.name;
     const prefixes = spec.lists.map(l => `${ID_LETTERS[l.provider]}${createCacheKey(listAddonConfig(l)).slice(0, 8)}_`);
     manifest.idPrefixes = [...new Set([...prefixes, `cu${idPrefix}_`])];
