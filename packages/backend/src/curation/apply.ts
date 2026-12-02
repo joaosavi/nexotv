@@ -102,6 +102,9 @@ export function applyCuration(
     const hideGroups = new Set(profile.hideGroups.map(normalizeName));
     const hideChannels = new Set(profile.hideChannels.map(normalizeName));
     const keepSeparate = new Set(profile.keepSeparate.map(normalizeName));
+    // A profile saved before groupLogos existed has no such field
+    const groupLogoList = profile.groupLogos ?? [];
+    const groupLogos = new Map(groupLogoList.map(g => [normalizeName(g.group), g.logo]));
     const groupToCategory = new Map<string, string>();
     for (const cat of profile.categories) {
         for (const g of cat.groups) {
@@ -127,7 +130,8 @@ export function applyCuration(
     // Slots keep the provider position of each output channel; a merge sits where its first source was
     // `rule` is the index of the channel rule, so curated channels keep the order the profile writes
     interface Slot { pos: number; category: string; rule?: number; channel?: Channel; merge?: Merge }
-    interface Merge { name: string; category: string; logo?: string; guide?: string; id: string; members: Array<{ c: Channel; label: string; order: number }> }
+    // logo is the rule's, groupLogo the profile's logo for the provider group of the first member
+    interface Merge { name: string; category: string; logo?: string; groupLogo?: string; guide?: string; id: string; members: Array<{ c: Channel; label: string; order: number }> }
     const slots: Slot[] = [];
     const ruleMerges = new Map<ChannelRule, Merge>();
     const autoMerges = new Map<string, { slot: Slot; members: Array<{ c: Channel; token: VariantToken; base: string }> }>();
@@ -140,11 +144,16 @@ export function applyCuration(
         return id;
     };
     const resolveLogo = (logo?: string) => (logo ? logoUrl(logo) : undefined);
+    const withLogo = (c: Channel, logo: string | undefined): Channel =>
+        (logo ? { ...c, logo, curatedLogo: true, attributes: { ...c.attributes, 'tvg-logo': logo } } : c);
 
     channels.forEach((c, pos) => {
         const group = groupOf(c);
         const nameKey = normalizeName(String(c.name ?? ''));
         const groupKey = normalizeName(group);
+        // The group is there even when the profile hides it or its channels
+        const groupLogo = groupLogos.get(groupKey);
+        if (groupLogo !== undefined) used.add(`groupLogo:${groupKey}`);
         if (hideGroups.has(groupKey)) {
             used.add(`hideGroups:${groupKey}`);
             hidden++;
@@ -171,7 +180,7 @@ export function applyCuration(
         if (hit && hit.rule.sources.length > 1) {
             let merge = ruleMerges.get(hit.rule);
             if (!merge) {
-                merge = { name: hit.rule.name, category, logo: hit.rule.logo, guide: hit.rule.guide, id: mergeId(hit.rule.name, `rule:${hit.rule.name}`), members: [] };
+                merge = { name: hit.rule.name, category, logo: hit.rule.logo, groupLogo, guide: hit.rule.guide, id: mergeId(hit.rule.name, `rule:${hit.rule.name}`), members: [] };
                 ruleMerges.set(hit.rule, merge);
                 slots.push({ pos, category, rule: ruleIndex.get(hit.rule), merge });
             }
@@ -181,7 +190,7 @@ export function applyCuration(
 
         if (hit) {
             const rule = hit.rule;
-            const logo = resolveLogo(rule.logo);
+            const logo = resolveLogo(rule.logo) ?? resolveLogo(groupLogo);
             // The profile parser trims names, so a provider name with outer spaces or a BOM is not a rename
             const renames = rule.name !== String(c.name ?? '').trim();
             if (renames) renamed++;
@@ -215,13 +224,13 @@ export function applyCuration(
                 existing.members.push({ c, token, base });
                 return;
             }
-            const slot: Slot = { pos, category, channel: { ...c, category, attributes: { ...c.attributes, 'group-title': category } } };
+            const slot: Slot = { pos, category, channel: withLogo({ ...c, category, attributes: { ...c.attributes, 'group-title': category } }, resolveLogo(groupLogo)) };
             autoMerges.set(key, { slot, members: [{ c, token, base }] });
             slots.push(slot);
             return;
         }
 
-        slots.push({ pos, category, channel: { ...c, category, attributes: { ...c.attributes, 'group-title': category } } });
+        slots.push({ pos, category, channel: withLogo({ ...c, category, attributes: { ...c.attributes, 'group-title': category } }, resolveLogo(groupLogo)) });
     });
 
     // Variant sets with a single member stay the plain channel already in their slot
@@ -233,6 +242,8 @@ export function applyCuration(
         set.slot.merge = {
             name,
             category: set.slot.category,
+            // Every member comes from the same provider group: the key starts with it
+            groupLogo: groupLogos.get(normalizeName(groupOf(first.c))),
             id: mergeId(name, key),
             // Best quality first; the provider's order breaks ties
             members: [...set.members]
@@ -264,7 +275,8 @@ export function applyCuration(
             }
         }
         const lead = members[0].c;
-        const logo = resolveLogo(m.logo) ?? members.map(x => x.c.attributes?.['tvg-logo'] || x.c.logo).find(Boolean);
+        const curated = resolveLogo(m.logo) ?? resolveLogo(m.groupLogo);
+        const logo = curated ?? members.map(x => x.c.attributes?.['tvg-logo'] || x.c.logo).find(Boolean);
         const providerTvgId = members.map(x => x.c.attributes?.['tvg-id']).find(Boolean);
         const tvgId = m.guide ?? providerTvgId;
         mergedChannels++;
@@ -282,7 +294,7 @@ export function applyCuration(
                 urls: variants.map(v => v.url),
                 variants,
                 ...(logo ? { logo } : {}),
-                ...(m.logo && logo ? { curatedLogo: true } : {}),
+                ...((m.logo || curated) && logo ? { curatedLogo: true } : {}),
                 ...(m.guide ? { profileGuide: true, providerGuideId: providerTvgId } : {}),
                 attributes: {
                     ...lead.attributes,
@@ -320,6 +332,7 @@ export function applyCuration(
     }
     for (const g of profile.hideGroups) if (!used.has(`hideGroups:${normalizeName(g)}`)) unmatched.push(`Hidden group "${g}" not found`);
     for (const n of profile.hideChannels) if (!used.has(`hideChannels:${normalizeName(n)}`)) unmatched.push(`Hidden channel "${n}" not found`);
+    for (const g of groupLogoList) if (!used.has(`groupLogo:${normalizeName(g.group)}`)) unmatched.push(`Group logo "${g.group}": no group`);
 
     return {
         channels: ordered,

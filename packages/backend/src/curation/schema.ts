@@ -48,6 +48,14 @@ export interface CategoryRule {
     groups: string[];
 }
 
+/** A logo for every channel of one provider group that no channel rule gives a logo. */
+export interface GroupLogo {
+    /** Provider group, compared after normalizeName(). */
+    group: string;
+    /** A file in the profile's logos folder, or an http(s) URL. */
+    logo: string;
+}
+
 export interface ChannelSource {
     /** Provider channel name, compared after normalizeName(). */
     match: string;
@@ -107,6 +115,11 @@ export interface Profile {
     keepSeparate: string[];
     /** Extra XMLTV guides (http(s) URLs), read after the provider guide for the channels it lacks. */
     guides: string[];
+    /**
+     * Logos by provider group, for groups whose channel names change every day (one channel per
+     * event): a name rule would match today only.
+     */
+    groupLogos?: GroupLogo[];
 }
 
 export type ParseResult = { ok: true; profile: Profile } | { ok: false; errors: string[] };
@@ -217,6 +230,27 @@ export function parseProfile(input: unknown): ParseResult {
     });
     if (guides.length > LIMITS.guides) errors.push(`guides has ${guides.length} URLs; the limit is ${LIMITS.guides}.`);
 
+    const groupLogos: GroupLogo[] = list(input.groupLogos, 'groupLogos').map((raw, i) => {
+        const where = `groupLogos[${i}]`;
+        if (!isRecord(raw)) {
+            errors.push(`${where} must be an object.`);
+            return null;
+        }
+        const group = text(raw.group, `${where}.group`);
+        const logo = text(raw.logo, `${where}.logo`);
+        if (logo !== undefined && !isLogoFile(logo) && !HTTP_URL.test(logo)) {
+            errors.push(`${where}.logo must be a .png or .webp file name (lowercase, no folders) or an http(s) URL.`);
+            return null;
+        }
+        return group && logo ? { group, logo } : null;
+    }).filter((g): g is GroupLogo => g !== null);
+    const logoGroups = new Set<string>();
+    for (const g of groupLogos) {
+        const key = normalizeName(g.group);
+        if (logoGroups.has(key)) errors.push(`groupLogos: group "${g.group}" appears twice.`);
+        logoGroups.add(key);
+    }
+
     let mergeVariants = false;
     if (input.mergeVariants !== undefined) {
         if (typeof input.mergeVariants === 'boolean') mergeVariants = input.mergeVariants;
@@ -239,13 +273,17 @@ export function parseProfile(input: unknown): ParseResult {
 
     const entries = categories.length + categories.reduce((n, c) => n + c.groups.length, 0) +
         channels.length + channels.reduce((n, c) => n + c.sources.length, 0) +
-        hideGroups.length + hideChannels.length + keepSeparate.length + guides.length;
+        hideGroups.length + hideChannels.length + keepSeparate.length + guides.length + groupLogos.length;
     if (entries > LIMITS.entries) errors.push(`The profile has ${entries} entries; the limit is ${LIMITS.entries}.`);
 
     if (errors.length) return { ok: false, errors };
     return {
         ok: true,
-        profile: { categories, otherGroups, hideGroups, hideChannels, channels, mergeVariants, variantLabels, keepSeparate, guides },
+        profile: {
+            categories, otherGroups, hideGroups, hideChannels, channels, mergeVariants, variantLabels, keepSeparate, guides,
+            // Only when given: a saved profile without it keeps the JSON it had
+            ...(input.groupLogos !== undefined ? { groupLogos } : {}),
+        },
     };
 }
 
