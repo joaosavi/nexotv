@@ -62,6 +62,8 @@ const env = {
     CURATION_DIR: process.env.CURATION_DIR || null,
     // Origin for curated logo URLs, such as https://tv.example.com. Unset, the request's origin is used.
     CURATION_PUBLIC_URL: (process.env.CURATION_PUBLIC_URL || '').replace(/\/+$/, '') || null,
+    // Most entries one curation profile may hold; the size limits of a profile grow with it.
+    CURATION_MAX_ENTRIES: /^[1-9]\d*$/.test(process.env.CURATION_MAX_ENTRIES || '') ? parseInt(process.env.CURATION_MAX_ENTRIES!, 10) : 2000,
     // Self-host only: saved configurations with several lists at /customize. Needs CONFIG_SECRET.
     CUSTOMIZE_ENABLED: (process.env.CUSTOMIZE_ENABLED || 'false').toLowerCase() === 'true',
     // SQLite file of the saved configurations; opened only when CUSTOMIZE_ENABLED is true.

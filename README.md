@@ -74,6 +74,7 @@ NexoTV runs with no configuration. These are the variables most installs change:
 | `M3U_INCLUDE_VOD` | `false` | Keeps movies and series from M3U+ playlists |
 | `ADDON_NAME` | `NexoTV` | Addon name shown in Stremio |
 | `CURATION_DIR` | unset | Folder of curation profiles; turns on [channel curation](docs/curation.md) |
+| `CURATION_MAX_ENTRIES` | `2000` | Most entries one curation profile may hold. The profile size limit grows with it: 256 KB per 2,000 entries |
 | `CUSTOMIZE_ENABLED` | `false` | Turns on the Customize page at `/customize`: saved configurations with several lists. Needs `CONFIG_SECRET` |
 | `CUSTOMIZE_DB` | `data/customize.db` | SQLite file of the saved configurations |
 

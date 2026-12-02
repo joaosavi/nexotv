@@ -8,6 +8,7 @@ import apiRouter from './src/routes/api';
 import pagesRouter from './src/routes/pages';
 import stremioRouter from './src/routes/stremio';
 import { mountCuration } from './src/routes/curation';
+import { LIMITS } from './src/curation/schema';
 import { mountCustomize } from './src/routes/customize';
 import * as sqliteCache from './src/utils/sqliteCache';
 import { buildPromiseCache } from './src/addon/M3UEPGAddon';
@@ -24,7 +25,7 @@ if (fs.existsSync(frontendDist)) {
     app.use(express.static(frontendDist));
     console.log(`[STATIC] Serving frontend from ${frontendDist}`);
 }
-app.use(express.json({ limit: '512kb' }));
+app.use(express.json({ limit: LIMITS.bodyBytes }));
 app.use(compression());
 app.use(globalIpLimiter);
 
