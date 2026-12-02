@@ -50,6 +50,14 @@
     </AdvancedPanel>
 
     <AdvancedPanel id="xtream-more" v-model:open="moreOpen">
+      <div class="f">
+        <span class="lbl" id="xtreamOutput-label">Stream format</span>
+        <div class="seg" role="radiogroup" aria-labelledby="xtreamOutput-label">
+          <button v-for="o in OUTPUTS" :key="o.value" type="button" role="radio"
+            :class="{ on: form.xtreamOutput === o.value }" :aria-checked="form.xtreamOutput === o.value"
+            @click="form.xtreamOutput = o.value">{{ o.label }}</button>
+        </div>
+      </div>
       <PosterShapeField id="xtreamPosterShape" v-model="form.posterShape" />
       <CheckBox id="reformatLogos" v-model="form.reformatLogos">Reformat channel logos</CheckBox>
     </AdvancedPanel>
@@ -84,6 +92,11 @@ const showPwd = ref(false)
 const advancedOpen = ref(false)
 const moreOpen = ref(false)
 let originalPassword = ''
+// Some panels serve HLS playlists whose segments fail while MPEG-TS plays
+const OUTPUTS = [
+  { value: 'm3u8', label: 'HLS (.m3u8)' },
+  { value: 'ts', label: 'MPEG-TS (.ts)' },
+] as const
 
 const defaults = () => ({
   xtreamUrl: '',
@@ -95,6 +108,7 @@ const defaults = () => ({
   reformatLogos: false,
   catalogName: '',
   posterShape: 'poster' as PosterShape,
+  xtreamOutput: 'm3u8' as 'm3u8' | 'ts',
 })
 const form = reactive(defaults())
 
@@ -116,7 +130,8 @@ onMounted(() => {
   form.catalogName = decodedConfig.catalogName || ''
   form.posterShape = decodedConfig.posterShape === 'landscape' || decodedConfig.posterShape === 'square' ? decodedConfig.posterShape : 'poster'
   advancedOpen.value = !!(d.epgUrl || d.epgOffsetHours)
-  moreOpen.value = !!(d.reformatLogos || form.posterShape !== 'poster')
+  form.xtreamOutput = d.xtreamOutput === 'ts' ? 'ts' : 'm3u8'
+  moreOpen.value = !!(d.reformatLogos || form.posterShape !== 'poster' || form.xtreamOutput !== 'm3u8')
 })
 
 function normalizeUrl(raw: string) {
@@ -174,6 +189,7 @@ async function handleSubmit() {
     instanceId: uuid(),
     ...(form.catalogName.trim() ? { catalogName: form.catalogName.trim() } : {}),
     ...(form.posterShape !== 'poster' ? { posterShape: form.posterShape } : {}),
+    ...(form.xtreamOutput === 'ts' ? { xtreamOutput: 'ts' as const } : {}),
   }
 
   const result = await check.run(config)

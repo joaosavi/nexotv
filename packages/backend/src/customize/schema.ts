@@ -16,6 +16,8 @@ export interface ListConfig {
     xtreamUrl?: string;
     xtreamUsername?: string;
     xtreamPassword?: string;
+    /** Stored only for MPEG-TS; absent means HLS. */
+    xtreamOutput?: 'ts';
     m3uUrl?: string;
     epgUrl?: string;
     enableEpg?: boolean;
@@ -135,6 +137,8 @@ export function parseList(input: unknown, where = 'list'): Parsed<ListConfig> {
         out.xtreamUrl = f.url(input.xtreamUrl, `${where}.xtreamUrl`, true)?.replace(/\/+$/, '');
         out.xtreamUsername = f.text(input.xtreamUsername, `${where}.xtreamUsername`, CUSTOMIZE_LIMITS.field, true);
         out.xtreamPassword = f.text(input.xtreamPassword, `${where}.xtreamPassword`, CUSTOMIZE_LIMITS.field, true);
+        if (input.xtreamOutput === 'ts') out.xtreamOutput = 'ts';
+        else if (input.xtreamOutput !== undefined && input.xtreamOutput !== 'm3u8') errors.push(`${where}.xtreamOutput must be "m3u8" or "ts".`);
     } else if (provider === 'm3u') {
         out.m3uUrl = f.url(input.m3uUrl, `${where}.m3uUrl`, true);
         out.globalUserAgent = f.text(input.globalUserAgent, `${where}.globalUserAgent`, CUSTOMIZE_LIMITS.field, false);

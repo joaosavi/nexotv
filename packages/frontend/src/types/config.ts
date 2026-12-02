@@ -9,6 +9,8 @@ export interface XtreamConfig {
   epgUrl?: string;
   epgOffsetHours?: number;
   reformatLogos: boolean;
+  /** MPEG-TS links; absent means HLS */
+  xtreamOutput?: 'ts';
   instanceId?: string;
 }
 

@@ -252,6 +252,20 @@ describe('Xtream panel, end to end', () => {
     it('returns an empty catalog when the panel rejects the credentials', async () => {
         expect(await metas(xtreamToken('wrong'))).toEqual([]);
     });
+
+    it('builds the MPEG-TS stream URL when the install asks for it, with the same channel ids', async () => {
+        const hls = await metas(xtreamToken());
+        const t = token({ provider: 'xtream', xtreamUrl: base, xtreamUsername: 'user', xtreamPassword: 'secret', enableEpg: true, xtreamOutput: 'ts' });
+        const list = await metas(t);
+        expect(list.map(m => m.id)).toEqual(hls.map(m => m.id));
+        expect((await streams(t, list[0].id)).map(s => s.url)).toEqual([`${base}/live/user/secret/101.ts`]);
+    });
+
+    it('keeps the HLS stream URL for any other output value', async () => {
+        const t = token({ provider: 'xtream', xtreamUrl: base, xtreamUsername: 'user', xtreamPassword: 'secret', xtreamOutput: 'mp4' });
+        const [globo] = await metas(t);
+        expect((await streams(t, globo.id)).map(s => s.url)).toEqual([`${base}/live/user/secret/101.m3u8`]);
+    });
 });
 
 describe('native Stremio guide, end to end', () => {

@@ -34,6 +34,13 @@
             <p v-if="errors.xtreamPassword" id="l-pass-err" class="err-line"><Icon name="x" />{{ errors.xtreamPassword }}</p>
           </div>
         </div>
+        <div class="f">
+          <span id="l-output-label" class="lbl">Stream format</span>
+          <div class="seg" role="radiogroup" aria-labelledby="l-output-label">
+            <button v-for="o in OUTPUTS" :key="o.value" type="button" role="radio" :aria-checked="f.xtreamOutput === o.value"
+              :class="{ on: f.xtreamOutput === o.value }" @click="f.xtreamOutput = o.value">{{ o.label }}</button>
+          </div>
+        </div>
       </template>
 
       <template v-else-if="f.provider === 'm3u'">
@@ -121,6 +128,11 @@ const props = defineProps<{ open: boolean; list: ListConfig | null }>()
 const emit = defineEmits<{ close: [] }>()
 
 const PROVIDERS: ListProvider[] = ['xtream', 'm3u', 'iptv-org']
+// Some panels serve HLS playlists whose segments fail while MPEG-TS plays
+const OUTPUTS = [
+  { value: 'm3u8', label: 'HLS (.m3u8)' },
+  { value: 'ts', label: 'MPEG-TS (.ts)' },
+] as const
 
 const blank = () => ({
   provider: 'xtream' as ListProvider,
@@ -128,6 +140,7 @@ const blank = () => ({
   xtreamUrl: '',
   xtreamUsername: '',
   xtreamPassword: '',
+  xtreamOutput: 'm3u8' as 'm3u8' | 'ts',
   m3uUrl: '',
   globalUserAgent: '',
   iptvOrgCountry: '',
@@ -155,6 +168,7 @@ watch(() => props.open, open => {
       xtreamUrl: l.xtreamUrl ?? '',
       xtreamUsername: l.xtreamUsername ?? '',
       xtreamPassword: l.xtreamPassword ?? '',
+      xtreamOutput: l.xtreamOutput === 'ts' ? 'ts' : 'm3u8',
       m3uUrl: l.m3uUrl ?? '',
       globalUserAgent: l.globalUserAgent ?? '',
       iptvOrgCountry: l.iptvOrgCountry ?? '',
@@ -211,7 +225,10 @@ function build(): ListConfig {
     ...(f.enableEpg && f.epgUrl.trim() ? { epgUrl: f.epgUrl.trim() } : {}),
   }
   if (f.provider === 'xtream') {
-    return { ...base, xtreamUrl: f.xtreamUrl.trim().replace(/\/+$/, ''), xtreamUsername: f.xtreamUsername.trim(), xtreamPassword: f.xtreamPassword, ...guide }
+    return {
+      ...base, xtreamUrl: f.xtreamUrl.trim().replace(/\/+$/, ''), xtreamUsername: f.xtreamUsername.trim(), xtreamPassword: f.xtreamPassword,
+      ...(f.xtreamOutput === 'ts' ? { xtreamOutput: 'ts' as const } : {}), ...guide,
+    }
   }
   if (f.provider === 'm3u') {
     return { ...base, m3uUrl: f.m3uUrl.trim(), ...guide, ...(f.globalUserAgent.trim() ? { globalUserAgent: f.globalUserAgent.trim() } : {}) }
