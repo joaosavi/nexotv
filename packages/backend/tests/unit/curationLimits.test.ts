@@ -46,8 +46,14 @@ describe('CURATION_MAX_ENTRIES', () => {
         expect('errors' in parseProfile(hides(101))).toBe(true);
     });
 
-    it.each(['', 'abc', '0', '-5', '2.5k', '2500.5'])('falls back to 2,000 for %j', async value => {
+    it.each(['', 'abc', '0', '-5', '2.5k', '2500.5', '100001', '99999999999999999999'])('falls back to 2,000 for %j', async value => {
         const { LIMITS } = await load(value);
         expect(LIMITS.entries).toBe(2000);
+        expect(LIMITS.bodyBytes).toBe(512 * 1024);
+    });
+
+    it('accepts the value with spaces around it', async () => {
+        const { LIMITS } = await load(' 3000 ');
+        expect(LIMITS.entries).toBe(3000);
     });
 });

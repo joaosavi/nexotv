@@ -16,6 +16,17 @@ function findRepoRoot(startDir: string): string {
 const repoRoot = findRepoRoot(__dirname);
 dotenv.config({ path: path.join(repoRoot, '.env') });
 
+// 100,000 entries is a 12.5 MB profile and request body; a larger value would leave the body without a limit
+const MAX_ENTRIES_CEILING = 100000;
+
+function maxEntries(raw: string | undefined): number {
+    if (raw === undefined || raw === '') return 2000;
+    const value = raw.trim();
+    if (/^[1-9]\d*$/.test(value) && Number(value) <= MAX_ENTRIES_CEILING) return Number(value);
+    console.warn(`[CONFIG] CURATION_MAX_ENTRIES="${raw}" is not a whole number from 1 to ${MAX_ENTRIES_CEILING}; using 2000`);
+    return 2000;
+}
+
 const env = {
     PORT: parseInt(process.env.PORT || '7000', 10),
     DEBUG: (process.env.DEBUG_MODE || '').toLowerCase() === 'true',
@@ -63,7 +74,7 @@ const env = {
     // Origin for curated logo URLs, such as https://tv.example.com. Unset, the request's origin is used.
     CURATION_PUBLIC_URL: (process.env.CURATION_PUBLIC_URL || '').replace(/\/+$/, '') || null,
     // Most entries one curation profile may hold; the size limits of a profile grow with it.
-    CURATION_MAX_ENTRIES: /^[1-9]\d*$/.test(process.env.CURATION_MAX_ENTRIES || '') ? parseInt(process.env.CURATION_MAX_ENTRIES!, 10) : 2000,
+    CURATION_MAX_ENTRIES: maxEntries(process.env.CURATION_MAX_ENTRIES),
     // Self-host only: saved configurations with several lists at /customize. Needs CONFIG_SECRET.
     CUSTOMIZE_ENABLED: (process.env.CUSTOMIZE_ENABLED || 'false').toLowerCase() === 'true',
     // SQLite file of the saved configurations; opened only when CUSTOMIZE_ENABLED is true.
