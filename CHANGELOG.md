@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.6.0](https://github.com/joaosavi/nexotv/compare/v3.5.1...v3.6.0) (2026-12-02)
+
+
+### Features
+
+* a curation profile can give one logo to every channel of a provider group ([#88](https://github.com/joaosavi/nexotv/issues/88)) ([e9805ec](https://github.com/joaosavi/nexotv/commit/e9805ec204608821780fd5f47a43e707350fb9c5))
+
 ## [3.5.1](https://github.com/joaosavi/nexotv/compare/v3.5.0...v3.5.1) (2026-12-02)
 
 
