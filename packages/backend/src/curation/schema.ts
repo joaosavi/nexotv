@@ -8,10 +8,22 @@
  * timeout, and a file with a catastrophic pattern would stall every request.
  */
 
+import env from '../config/env';
+
+const DEFAULT_ENTRIES = 2000;
+const DEFAULT_PROFILE_KB = 256;
+// Room for the rest of a request that carries a profile (a Customize configuration's lists and guides)
+const BODY_OVERHEAD_KB = 256;
+// Whole KB, so the error messages that print the limit in KB stay round
+const profileKb = Math.max(DEFAULT_PROFILE_KB, Math.ceil(env.CURATION_MAX_ENTRIES * DEFAULT_PROFILE_KB / DEFAULT_ENTRIES));
+
 export const LIMITS = {
-    profileBytes: 256 * 1024,
-    /** Categories + channel rules + sources + hide entries, counted together. */
-    entries: 2000,
+    /** 256 KB at the default 2,000 entries, and in proportion above it. */
+    profileBytes: profileKb * 1024,
+    /** Request body limit of the server: a saved profile must fit in it. */
+    bodyBytes: (profileKb + BODY_OVERHEAD_KB) * 1024,
+    /** Categories + channel rules + sources + hide entries, counted together (CURATION_MAX_ENTRIES). */
+    entries: env.CURATION_MAX_ENTRIES,
     text: 200,
     logoBytes: 200 * 1024,
     logosPerProfile: 1000,

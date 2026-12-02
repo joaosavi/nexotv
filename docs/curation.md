@@ -10,6 +10,7 @@ self-hosted instances. The public instance does not have it.
 | --- | --- |
 | `CURATION_DIR` | Folder that holds the profiles. Unset, no curation code runs and `/curation/...` does not exist. |
 | `CURATION_PUBLIC_URL` | Origin for curated logo URLs, such as `https://tv.example.com`. Unset, the request's origin is used; set it when the instance answers on more than one host name. |
+| `CURATION_MAX_ENTRIES` | Most entries one profile may hold. Default `2000`. The size limit per file grows with it: 256 KB per 2,000 entries, never under 256 KB. |
 
 With Docker, put the folder in the data volume:
 
@@ -72,7 +73,7 @@ You write it by hand; the server re-reads it when it changes.
 | `guides` | Up to 3 extra XMLTV guides (`http(s)` URLs). A channel reads the provider guide first and these after it, in this order. Each URL downloads once for every install of the profile and refreshes on the same interval as the provider guide (`EPG_UPDATE_INTERVAL_MS`); a failed download keeps the last good copy and retries after 5 minutes. `check.json` lists each guide with its channel count or its error, and `curation.channelsWithGuide`. |
 
 Names match without case, accents or extra spaces: `"band hdtv"` matches `BAND HDTV`. There are no
-regular expressions. Limits: 256 KB per file, 2,000 entries, 3 guides, 200 KB per logo, 1,000 logos per profile.
+regular expressions. Limits: 2,000 entries and 256 KB per file (both raised by `CURATION_MAX_ENTRIES`), 3 guides, 200 KB per logo, 1,000 logos per profile.
 
 A file that stops parsing keeps the last good version in memory; the server log and the install's
 `check.json` (`curation.error`) say why. `check.json` also lists the merges it made and the rules that match nothing in the
