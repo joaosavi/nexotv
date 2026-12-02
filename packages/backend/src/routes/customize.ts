@@ -388,17 +388,29 @@ function importPreview(file: unknown, mode: 'replace' | 'add', current: ConfigDa
     let warnings: Array<{ name: string; reason: string }> = [];
 
     // Logo file names (curation profiles) cannot be served by Customize
+    const isLogoFileName = (logo: unknown) => typeof logo === 'string' && !/^https?:\/\//i.test(logo.trim());
     let profileInput: unknown = rawProfile;
     if (isRecord(rawProfile) && Array.isArray(rawProfile.channels)) {
         profileInput = {
             ...rawProfile,
             channels: rawProfile.channels.map((c: unknown) => {
-                if (isRecord(c) && typeof c.logo === 'string' && !/^https?:\/\//i.test(c.logo.trim())) {
+                if (isRecord(c) && isLogoFileName(c.logo)) {
                     warnings.push({ name: String(c.name ?? ''), reason: `Imported without its logo: ${c.logo} is a file, and Customize takes logo URLs.` });
                     const { logo: _logo, ...rest } = c;
                     return rest;
                 }
                 return c;
+            }),
+        };
+    }
+    // A group logo is only a logo, so one with a file name is left out whole
+    if (isRecord(profileInput) && Array.isArray(profileInput.groupLogos)) {
+        profileInput = {
+            ...profileInput,
+            groupLogos: profileInput.groupLogos.filter((g: unknown) => {
+                if (!isRecord(g) || !isLogoFileName(g.logo)) return true;
+                warnings.push({ name: String(g.group ?? ''), reason: `Group logo not imported: ${g.logo} is a file, and Customize takes logo URLs.` });
+                return false;
             }),
         };
     }

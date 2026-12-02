@@ -33,7 +33,7 @@ describe('parseProfile', () => {
     it('fills defaults for an empty object', () => {
         expect(profile({})).toEqual({
             categories: [], otherGroups: 'keep', hideGroups: [], hideChannels: [], channels: [],
-            mergeVariants: false, variantLabels: {}, keepSeparate: [], guides: [],
+            mergeVariants: false, variantLabels: {}, keepSeparate: [], guides: [], groupLogos: [],
         });
     });
 
@@ -336,5 +336,70 @@ describe('sources of one list', () => {
         const p = profile({ channels: [{ name: 'Band', sources: [{ match: 'BAND HD', list: 'c' }] }] });
         const r = applyCuration([fromList('a1', 'BAND HD', 'a')], ['Abertos'], p, opts);
         expect(r.report.unmatched).toEqual(['Channel "Band": no channel "BAND HD" in list c']);
+    });
+});
+
+describe('group logos', () => {
+    const opts = { idPrefix: 'abc12345', logoUrl: (f: string) => `https://host/logos/${f}` };
+    const ev = (id: string, name: string, group: string): Channel =>
+        ({ id, name, category: group, url: `http://p/${id}`, logo: 'http://p/generic.png', attributes: { 'group-title': group, 'tvg-logo': 'http://p/generic.png' } });
+    // The provider names each channel of an event group after the day's game, so tomorrow's names differ
+    const TODAY = [ev('1', '(01) ⏰ 15:00 • Everton x Liverpool •', 'EVENTOS'), ev('2', '(02)', 'EVENTOS'), ev('3', 'BAND HD', 'Abertos')];
+    const TOMORROW = [ev('1', '(01) ⏰ 16:00 • Roma x Monza •', 'EVENTOS'), ev('2', '(02) ⏰ 18:30 • Coritiba x Flamengo •', 'EVENTOS'), ev('3', 'BAND HD', 'Abertos')];
+    const p = () => profile({ groupLogos: [{ group: 'eventos', logo: 'eventos.png' }] });
+
+    it('gives every channel of the group the logo, whatever the day names it', () => {
+        for (const list of [TODAY, TOMORROW]) {
+            const r = applyCuration(list, ['EVENTOS', 'Abertos'], p(), opts);
+            const [a, b, band] = r.channels;
+            for (const c of [a, b]) {
+                expect(c).toMatchObject({ logo: 'https://host/logos/eventos.png', curatedLogo: true });
+                expect(c.attributes?.['tvg-logo']).toBe('https://host/logos/eventos.png');
+            }
+            expect(band).toMatchObject({ logo: 'http://p/generic.png' });
+            expect(band.curatedLogo).toBeUndefined();
+            expect(r.report.unmatched).toEqual([]);
+        }
+    });
+
+    it('leaves the logo of a channel rule first', () => {
+        const q = profile({
+            groupLogos: [{ group: 'EVENTOS', logo: 'eventos.png' }],
+            channels: [{ name: '(02)', logo: 'dois.png', sources: [{ match: '(02)' }] }],
+        });
+        const r = applyCuration(TODAY, ['EVENTOS', 'Abertos'], q, opts);
+        expect(r.channels.find(c => c.id === '2')!.logo).toBe('https://host/logos/dois.png');
+        expect(r.channels.find(c => c.id === '1')!.logo).toBe('https://host/logos/eventos.png');
+    });
+
+    it('logos a merged channel without a logo of its own', () => {
+        const list = [ev('1', 'NFL 01 HD', 'NFL'), ev('2', 'NFL 01 FHD', 'NFL')];
+        const auto = applyCuration(list, ['NFL'], profile({ mergeVariants: true, groupLogos: [{ group: 'NFL', logo: 'nfl.png' }] }), opts);
+        expect(auto.channels).toHaveLength(1);
+        expect(auto.channels[0]).toMatchObject({ logo: 'https://host/logos/nfl.png', curatedLogo: true });
+        const byRule = applyCuration(list, ['NFL'], profile({
+            groupLogos: [{ group: 'NFL', logo: 'nfl.png' }],
+            channels: [{ name: 'NFL 01', sources: [{ match: 'NFL 01 FHD' }, { match: 'NFL 01 HD' }] }],
+        }), opts);
+        expect(byRule.channels[0]).toMatchObject({ name: 'NFL 01', logo: 'https://host/logos/nfl.png', curatedLogo: true });
+    });
+
+    it('reports a group logo whose group is gone', () => {
+        const q = profile({ groupLogos: [{ group: 'PPV NBA', logo: 'nba.png' }] });
+        expect(applyCuration(TODAY, ['EVENTOS', 'Abertos'], q, opts).report.unmatched).toEqual(['Group logo "PPV NBA": no group']);
+    });
+
+    it('rejects a bad logo, a group twice and counts each entry', () => {
+        const r = parseProfile({ groupLogos: [{ group: 'A', logo: '../x.png' }, { group: 'B', logo: 'b.png' }, { group: 'b', logo: 'c.png' }, { logo: 'd.png' }] });
+        expect('errors' in r && r.errors).toEqual([
+            'groupLogos[0].logo must be a .png or .webp file name (lowercase, no folders) or an http(s) URL.',
+            'groupLogos[3].group must be a non-empty text.',
+            'groupLogos: group "b" appears twice.',
+        ]);
+        const full = parseProfile({
+            hideChannels: Array.from({ length: LIMITS.entries }, (_, i) => `c${i}`),
+            groupLogos: [{ group: 'A', logo: 'a.png' }],
+        });
+        expect('errors' in full && full.errors[0]).toContain(`limit is ${LIMITS.entries}`);
     });
 });

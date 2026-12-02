@@ -186,6 +186,9 @@ export function parseCustomizeProfile(input: unknown): Parsed<Profile> {
     parsed.profile.channels.forEach((c, i) => {
         if (c.logo !== undefined && !HTTP_URL.test(c.logo)) errors.push(`profile: channels[${i}].logo must be an http(s) URL.`);
     });
+    parsed.profile.groupLogos.forEach((g, i) => {
+        if (!HTTP_URL.test(g.logo)) errors.push(`profile: groupLogos[${i}].logo must be an http(s) URL.`);
+    });
     if (Buffer.byteLength(JSON.stringify(parsed.profile)) > LIMITS.profileBytes) {
         errors.push(`profile: over ${LIMITS.profileBytes / 1024} KB.`);
     }

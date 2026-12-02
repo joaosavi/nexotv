@@ -57,7 +57,8 @@ You write it by hand; the server re-reads it when it changes.
   "mergeVariants": true,
   "variantLabels": { "UHD": "Full HD", "HD+": "HD backup" },
   "keepSeparate": ["Sportynet+"],
-  "guides": ["https://epg.example.com/guide.xml.gz"]
+  "guides": ["https://epg.example.com/guide.xml.gz"],
+  "groupLogos": [{ "group": "EVENTS", "logo": "events.png" }]
 }
 ```
 
@@ -71,6 +72,7 @@ You write it by hand; the server re-reads it when it changes.
 | `variantLabels` | Stream label per marker (`4K`, `UHD`, `FHD`, `HD+`, `HD`, `SD`, `H265`, `ALT`, `NONE`); the marker itself otherwise. Markers often lie: measure the streams and label by what they are. |
 | `keepSeparate` | Provider channel names the automatic merge leaves alone, for channels that only look like variants. |
 | `guides` | Up to 3 extra XMLTV guides (`http(s)` URLs). A channel reads the provider guide first and these after it, in this order. Each URL downloads once for every install of the profile and refreshes on the same interval as the provider guide (`EPG_UPDATE_INTERVAL_MS`); a failed download keeps the last good copy and retries after 5 minutes. `check.json` lists each guide with its channel count or its error, and `curation.channelsWithGuide`. |
+| `groupLogos` | A logo for every channel of a provider group, matched by the group's name. It is for groups whose channel names change every day, such as one channel per live event, where a `channels` rule would match today only. A channel rule with its own `logo` wins. `logo` takes the same values as in `channels`, and each entry counts once toward the entry limit. |
 
 Names match without case, accents or extra spaces: `"band hdtv"` matches `BAND HDTV`. There are no
 regular expressions. Limits: 2,000 entries and 256 KB per file (both raised by `CURATION_MAX_ENTRIES`), 3 guides, 200 KB per logo, 1,000 logos per profile.
