@@ -7,7 +7,8 @@ catalogs from them. It is for self-hosted instances. The public instance has onl
 A configuration has:
 
 - **Lists**: Xtream Codes panels, M3U playlists and [iptv-org](https://github.com/iptv-org/iptv) channels, from
-  different providers.
+  different providers. An Xtream list hands out HLS links (`.m3u8`) by default; set its stream format to
+  MPEG-TS (`.ts`) when the panel's HLS segments fail to load and its `.ts` links play.
 - **Guides**: up to 3 extra XMLTV guides, read for the channels whose own list has no guide.
 - **Customize**: catalogs in your order, each with channels from any list. One channel can stream from
   several lists, so a second provider becomes the backup of the first.

@@ -5,6 +5,7 @@ import { makeLogger } from '../utils/logger';
 import { parseEPG, getCurrentProgram, getUpcomingPrograms } from '../parsers/epgParser';
 import env from '../config/env';
 import * as xtreamProvider from '../providers/xtreamProvider';
+import { toXtreamOutput, XtreamOutput } from '../providers/xtreamOutput';
 import * as iptvOrgProvider from '../providers/iptvOrgProvider';
 import * as m3uProvider from '../providers/m3uProvider';
 import * as multiProvider from '../providers/multiProvider';
@@ -49,6 +50,8 @@ export interface AddonConfig {
     /** Channel artwork: portrait (default), square or 16:9 landscape. */
     posterShape?: PosterShape;
     globalUserAgent?: string;
+    /** Stream format of an Xtream panel's links: HLS (default) or MPEG-TS, the panel's `output`. */
+    xtreamOutput?: XtreamOutput;
     /** Curation profile name; read only when the host sets CURATION_DIR. */
     curation?: string;
     /** The lists, guides and profile of a Customize configuration (provider 'multi'). */
@@ -174,7 +177,9 @@ export function createStorageKey(config: AddonConfig, cacheKey = createCacheKey(
     if (config.provider === 'multi') return `${cacheKey}:${config.multi?.fingerprint ?? ''}`;
     if ((config.provider || 'xtream') !== 'xtream') return cacheKey;
     const secret = crypto.createHash('sha256').update(String(config.xtreamPassword ?? '')).digest('hex').slice(0, 16);
-    return `${cacheKey}:${secret}`;
+    // The stored channels hold the stream URLs, whose extension is the output format; the ids do not change with it
+    const output = toXtreamOutput(config.xtreamOutput);
+    return `${cacheKey}:${secret}${output === 'm3u8' ? '' : `:${output}`}`;
 }
 
 export class M3UEPGAddon {

@@ -2,6 +2,7 @@ import { validatePublicUrl } from '../utils/validateUrl';
 import env from '../config/env';
 import { SourceReport, describeFetchError, describeHttpStatus, hostOf } from '../addon/sourceReport';
 import { loadGuide } from './guide';
+import { toXtreamOutput } from './xtreamOutput';
 
 async function withTimeout(url: string, options: any, ms: number) {
     const controller = new AbortController();
@@ -97,13 +98,15 @@ export async function fetchData(addonInstance: any) {
     // The panel lists categories in the order its owner arranged them
     addonInstance.groupOrder = groupOrder.length ? groupOrder : null;
 
+    // Some panels serve HLS playlists whose segments 404 while MPEG-TS plays, so the format is the user's choice
+    const output = toXtreamOutput(config.xtreamOutput);
     addonInstance.channels = live.map((s: any) => {
         const cat = liveCatMap[s.category_id] || s.category_name || s.category_id || 'Live';
         return {
             id: `xc${addonInstance.idPrefix}_${s.stream_id}`,
             name: s.name,
             type: 'tv',
-            url: `${xtreamUrl}/live/${xtreamUsername}/${xtreamPassword}/${s.stream_id}.m3u8`,
+            url: `${xtreamUrl}/live/${xtreamUsername}/${xtreamPassword}/${s.stream_id}.${output}`,
             logo: s.stream_icon,
             category: cat,
             epg_channel_id: s.epg_channel_id,

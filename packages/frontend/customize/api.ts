@@ -10,6 +10,8 @@ export interface ListConfig {
   xtreamUrl?: string
   xtreamUsername?: string
   xtreamPassword?: string
+  /** MPEG-TS links; absent means HLS */
+  xtreamOutput?: 'ts'
   m3uUrl?: string
   epgUrl?: string
   enableEpg?: boolean
