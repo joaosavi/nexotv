@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.5.1](https://github.com/joaosavi/nexotv/compare/v3.5.0...v3.5.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* a rule that only changes a channel's logo keeps the provider order inside its group ([#86](https://github.com/joaosavi/nexotv/issues/86)) ([7e9a0f6](https://github.com/joaosavi/nexotv/commit/7e9a0f6c85fd18b6d0ec0f390dfb083e1fbb467c))
+
 ## [3.5.0](https://github.com/joaosavi/nexotv/compare/v3.4.1...v3.5.0) (2026-12-02)
 
 
