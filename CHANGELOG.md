@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.5.0](https://github.com/joaosavi/nexotv/compare/v3.4.1...v3.5.0) (2026-12-02)
+
+
+### Features
+
+* an Xtream list can hand out MPEG-TS links instead of HLS ([#83](https://github.com/joaosavi/nexotv/issues/83)) ([f35a3b5](https://github.com/joaosavi/nexotv/commit/f35a3b53e6c7847b23eaf30ca85d2b1fc882a1f3))
+* the curation profile entry limit can be raised with CURATION_MAX_ENTRIES ([#82](https://github.com/joaosavi/nexotv/issues/82)) ([c4f60ab](https://github.com/joaosavi/nexotv/commit/c4f60ab95e36d905f5d859b99bf92cab47c8552a))
+
 ## [3.4.1](https://github.com/joaosavi/nexotv/compare/v3.4.0...v3.4.1) (2026-12-01)
 
 
