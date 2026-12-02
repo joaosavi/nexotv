@@ -182,9 +182,15 @@ export function applyCuration(
         if (hit) {
             const rule = hit.rule;
             const logo = resolveLogo(rule.logo);
-            if (rule.name !== c.name) renamed++;
+            // The profile parser trims names, so a provider name with outer spaces or a BOM is not a rename
+            const renames = rule.name !== String(c.name ?? '').trim();
+            if (renames) renamed++;
             slots.push({
-                pos, category, rule: ruleIndex.get(rule), channel: {
+                // A rule that keeps the name and sets no category only changes the logo or guide: the channel keeps its
+                // provider position, since one rule per name cannot follow two groups that list the same names in
+                // different orders. A rule that renames (case included) or moves the channel places it in the
+                // profile's order, and so does a rule with several sources, which builds a new channel.
+                pos, category, rule: rule.category || renames ? ruleIndex.get(rule) : undefined, channel: {
                     ...c,
                     name: rule.name,
                     category,
