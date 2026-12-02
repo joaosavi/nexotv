@@ -202,7 +202,10 @@ describe('Customize API', () => {
                     { id: 'B!', name: 'B', provider: 'm3u', m3uUrl: 'file:///etc/passwd' },
                 ],
                 guides: [{ id: 'g', name: 'G', url: 'not a url' }],
-                profile: { channels: [{ name: 'Band', logo: 'band.png', sources: [{ match: 'BAND' }] }] },
+                profile: {
+                    channels: [{ name: 'Band', logo: 'band.png', sources: [{ match: 'BAND' }] }],
+                    groupLogos: [{ group: 'EVENTOS', logo: 'eventos.png' }],
+                },
             },
         });
         expect(res.status).toBe(400);
@@ -212,6 +215,7 @@ describe('Customize API', () => {
             'lists[1].m3uUrl must be an http(s) URL.',
             'guides[0].url must be an http(s) URL.',
             'profile: channels[0].logo must be an http(s) URL.',
+            'profile: groupLogos[0].logo must be an http(s) URL.',
         ]);
     });
 
@@ -287,18 +291,23 @@ describe('Customize API', () => {
                 { name: 'Band', logo: 'band.png', sources: [{ match: 'BAND HDTV' }] },
                 { name: 'Globo', logo: 'https://example.com/g.png', sources: [{ match: 'GLOBO SP HD' }, { match: 'GLOBO SP UHD' }] },
             ],
+            groupLogos: [{ group: 'EVENTOS', logo: 'eventos.png' }, { group: 'NFL', logo: 'https://example.com/nfl.png' }],
         };
         const res = await authed(request(app).post('/customize/api/import/preview'), token).send({ file, mode: 'replace' });
         expect(res.status).toBe(200);
         expect(res.body).toMatchObject({
             catalogs: 1, channels: 2, logoUrls: 1,
             skipped: [],
-            warnings: [{ name: 'Band', reason: 'Imported without its logo: band.png is a file, and Customize takes logo URLs.' }],
+            warnings: [
+                { name: 'Band', reason: 'Imported without its logo: band.png is a file, and Customize takes logo URLs.' },
+                { name: 'EVENTOS', reason: 'Group logo not imported: eventos.png is a file, and Customize takes logo URLs.' },
+            ],
             removed: { catalogs: 0, channelEdits: 0, guides: 0 },
             added: { catalogs: 1, merged: 0, channels: 2, guides: 0 },
         });
         expect(res.body.data.profile.channels[0]).toEqual({ name: 'Band', sources: [{ match: 'BAND HDTV' }] });
         expect(res.body.data.profile.hideGroups).toEqual(['⚡ ADULTOS / ULTRA']);
+        expect(res.body.data.profile.groupLogos).toEqual([{ group: 'NFL', logo: 'https://example.com/nfl.png' }]);
         // Nothing was saved
         expect((await authed(request(app).get('/customize/api/config'), token)).body.data.profile.channels).toEqual([]);
 
@@ -306,6 +315,35 @@ describe('Customize API', () => {
         const added = await authed(request(app).post('/customize/api/import/preview'), token).send({ file: exported, mode: 'add' });
         expect(added.body.added).toEqual({ catalogs: 0, merged: 0, channels: 1, guides: 0 });
         expect((await authed(request(app).post('/customize/api/import/preview'), token).send({ file, mode: 'merge' })).status).toBe(400);
+
+        // Group logos: saved only when given, and Add joins them by group. Same token: create() is rate limited per file
+        const plain = { lists: lists(), profile: { channels: [{ name: 'Band', sources: [{ match: 'BAND' }] }] } };
+        expect((await authed(request(app).put('/customize/api/config'), token).send({ name: 'Casa', data: plain })).status).toBe(200);
+        expect((await authed(request(app).get('/customize/api/config'), token)).body.data.profile).not.toHaveProperty('groupLogos');
+        expect((await authed(request(app).get('/customize/api/export'), token)).body.profile).not.toHaveProperty('groupLogos');
+
+        const withLogos = { lists: lists(), profile: { ...plain.profile, groupLogos: [{ group: 'EVENTOS', logo: 'https://example.com/ev.png' }] } };
+        expect((await authed(request(app).put('/customize/api/config'), token).send({ name: 'Casa', data: withLogos })).status).toBe(200);
+        const groupFile = {
+            channels: [{ name: 'Band', sources: [{ match: 'BAND HDTV' }] }],
+            groupLogos: [
+                { group: 'Band', logo: 'band.png' },
+                { group: 'eventos', logo: 'https://example.com/other.png' },
+                { group: 'NFL', logo: 'https://example.com/nfl.png' },
+            ],
+        };
+        const joined = await authed(request(app).post('/customize/api/import/preview'), token).send({ file: groupFile, mode: 'add' });
+        expect(joined.status).toBe(200);
+        expect(joined.body.data.profile.groupLogos).toEqual([
+            { group: 'EVENTOS', logo: 'https://example.com/ev.png' },
+            { group: 'NFL', logo: 'https://example.com/nfl.png' },
+        ]);
+        expect(joined.body.skipped).toEqual([
+            { name: 'Band', reason: 'A channel with this name is already in your configuration' },
+            { name: 'eventos', reason: 'A logo for this group is already in your configuration' },
+        ]);
+        // The skipped channel Band takes its own warnings away, not the group's
+        expect(joined.body.warnings).toEqual([{ name: 'Band', reason: 'Group logo not imported: band.png is a file, and Customize takes logo URLs.' }]);
     });
 
     it('checks one list, lists the channels of a draft and previews it', async () => {

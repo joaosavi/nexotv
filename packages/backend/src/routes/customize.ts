@@ -386,19 +386,33 @@ function importPreview(file: unknown, mode: 'replace' | 'add', current: ConfigDa
     const skipped: Array<{ name: string; reason: string }> = [];
     // Imported, with something to fix by hand
     let warnings: Array<{ name: string; reason: string }> = [];
+    // Kept apart: the add mode drops the warnings of skipped channels by name, and a group can share a channel's name
+    const groupWarnings: Array<{ name: string; reason: string }> = [];
 
     // Logo file names (curation profiles) cannot be served by Customize
+    const isLogoFileName = (logo: unknown) => typeof logo === 'string' && !/^https?:\/\//i.test(logo.trim());
     let profileInput: unknown = rawProfile;
     if (isRecord(rawProfile) && Array.isArray(rawProfile.channels)) {
         profileInput = {
             ...rawProfile,
             channels: rawProfile.channels.map((c: unknown) => {
-                if (isRecord(c) && typeof c.logo === 'string' && !/^https?:\/\//i.test(c.logo.trim())) {
+                if (isRecord(c) && isLogoFileName(c.logo)) {
                     warnings.push({ name: String(c.name ?? ''), reason: `Imported without its logo: ${c.logo} is a file, and Customize takes logo URLs.` });
                     const { logo: _logo, ...rest } = c;
                     return rest;
                 }
                 return c;
+            }),
+        };
+    }
+    // A group logo is only a logo, so one with a file name is left out whole
+    if (isRecord(profileInput) && Array.isArray(profileInput.groupLogos)) {
+        profileInput = {
+            ...profileInput,
+            groupLogos: profileInput.groupLogos.filter((g: unknown) => {
+                if (!isRecord(g) || !isLogoFileName(g.logo)) return true;
+                groupWarnings.push({ name: String(g.group ?? ''), reason: `Group logo not imported: ${g.logo} is a file, and Customize takes logo URLs.` });
+                return false;
             }),
         };
     }
@@ -483,6 +497,15 @@ function importPreview(file: unknown, mode: 'replace' | 'add', current: ConfigDa
             hideChannels: union(current.profile.hideChannels, imported.hideChannels),
             keepSeparate: union(current.profile.keepSeparate, imported.keepSeparate),
         };
+        const groupLogos = [...(current.profile.groupLogos ?? [])];
+        for (const g of imported.groupLogos ?? []) {
+            if (groupLogos.some(x => normalizeName(x.group) === normalizeName(g.group))) {
+                skipped.push({ name: g.group, reason: 'A logo for this group is already in your configuration' });
+                continue;
+            }
+            groupLogos.push(g);
+        }
+        if (groupLogos.length) profile.groupLogos = groupLogos;
         nextGuides = [...current.guides];
         for (const [i, g] of guides.entries()) {
             if (nextGuides.some(x => addressOf(x.url) === addressOf(g.url))) {
@@ -507,7 +530,7 @@ function importPreview(file: unknown, mode: 'replace' | 'add', current: ConfigDa
         // Lists never come from a file: the configuration keeps its own
         lists: current.lists.length,
         skipped,
-        warnings,
+        warnings: [...warnings, ...groupWarnings],
         removed,
         added,
         data: data.value,
