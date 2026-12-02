@@ -102,7 +102,9 @@ export function applyCuration(
     const hideGroups = new Set(profile.hideGroups.map(normalizeName));
     const hideChannels = new Set(profile.hideChannels.map(normalizeName));
     const keepSeparate = new Set(profile.keepSeparate.map(normalizeName));
-    const groupLogos = new Map(profile.groupLogos.map(g => [normalizeName(g.group), g.logo]));
+    // A profile saved before groupLogos existed has no such field
+    const groupLogoList = profile.groupLogos ?? [];
+    const groupLogos = new Map(groupLogoList.map(g => [normalizeName(g.group), g.logo]));
     const groupToCategory = new Map<string, string>();
     for (const cat of profile.categories) {
         for (const g of cat.groups) {
@@ -149,6 +151,9 @@ export function applyCuration(
         const group = groupOf(c);
         const nameKey = normalizeName(String(c.name ?? ''));
         const groupKey = normalizeName(group);
+        // The group is there even when the profile hides it or its channels
+        const groupLogo = groupLogos.get(groupKey);
+        if (groupLogo !== undefined) used.add(`groupLogo:${groupKey}`);
         if (hideGroups.has(groupKey)) {
             used.add(`hideGroups:${groupKey}`);
             hidden++;
@@ -165,8 +170,6 @@ export function applyCuration(
         if (hit) used.add(`source:${viaList ? listKey : nameKey}`);
         const fromGroup = groupToCategory.get(groupKey);
         if (fromGroup !== undefined) used.add(`group:${groupKey}`);
-        const groupLogo = groupLogos.get(groupKey);
-        if (groupLogo !== undefined) used.add(`groupLogo:${groupKey}`);
         // A channel with no provider group keeps an empty category: it shows only under All Channels
         const category = hit?.rule.category ?? fromGroup ?? (profile.otherGroups === 'keep' ? group : undefined);
         if (category === undefined || (category === '' && profile.otherGroups === 'hide')) {
@@ -329,7 +332,7 @@ export function applyCuration(
     }
     for (const g of profile.hideGroups) if (!used.has(`hideGroups:${normalizeName(g)}`)) unmatched.push(`Hidden group "${g}" not found`);
     for (const n of profile.hideChannels) if (!used.has(`hideChannels:${normalizeName(n)}`)) unmatched.push(`Hidden channel "${n}" not found`);
-    for (const g of profile.groupLogos) if (!used.has(`groupLogo:${normalizeName(g.group)}`)) unmatched.push(`Group logo "${g.group}": no group`);
+    for (const g of groupLogoList) if (!used.has(`groupLogo:${normalizeName(g.group)}`)) unmatched.push(`Group logo "${g.group}": no group`);
 
     return {
         channels: ordered,

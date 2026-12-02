@@ -33,7 +33,7 @@ describe('parseProfile', () => {
     it('fills defaults for an empty object', () => {
         expect(profile({})).toEqual({
             categories: [], otherGroups: 'keep', hideGroups: [], hideChannels: [], channels: [],
-            mergeVariants: false, variantLabels: {}, keepSeparate: [], guides: [], groupLogos: [],
+            mergeVariants: false, variantLabels: {}, keepSeparate: [], guides: [],
         });
     });
 
@@ -384,9 +384,20 @@ describe('group logos', () => {
         expect(byRule.channels[0]).toMatchObject({ name: 'NFL 01', logo: 'https://host/logos/nfl.png', curatedLogo: true });
     });
 
-    it('reports a group logo whose group is gone', () => {
+    it('reports a group logo whose group is gone, and not one whose group the profile hides', () => {
         const q = profile({ groupLogos: [{ group: 'PPV NBA', logo: 'nba.png' }] });
         expect(applyCuration(TODAY, ['EVENTOS', 'Abertos'], q, opts).report.unmatched).toEqual(['Group logo "PPV NBA": no group']);
+        const hidden = profile({ hideGroups: ['EVENTOS'], hideChannels: ['BAND HD'], groupLogos: [{ group: 'EVENTOS', logo: 'e.png' }, { group: 'Abertos', logo: 'a.png' }] });
+        expect(applyCuration(TODAY, ['EVENTOS', 'Abertos'], hidden, opts).report.unmatched).toEqual([]);
+    });
+
+    it('applies a profile saved before groupLogos existed', () => {
+        // What the parser of 3.5.1 stored: no groupLogos key at all
+        const saved = JSON.parse(JSON.stringify(profile({ channels: [{ name: 'Band', logo: 'band.png', sources: [{ match: 'BAND HD' }] }] })));
+        delete saved.groupLogos;
+        const r = applyCuration(TODAY, ['EVENTOS', 'Abertos'], saved, opts);
+        expect(r.channels.map(c => c.logo)).toEqual(['http://p/generic.png', 'http://p/generic.png', 'https://host/logos/band.png']);
+        expect(profile({})).not.toHaveProperty('groupLogos');
     });
 
     it('rejects a bad logo, a group twice and counts each entry', () => {

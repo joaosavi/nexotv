@@ -119,7 +119,7 @@ export interface Profile {
      * Logos by provider group, for groups whose channel names change every day (one channel per
      * event): a name rule would match today only.
      */
-    groupLogos: GroupLogo[];
+    groupLogos?: GroupLogo[];
 }
 
 export type ParseResult = { ok: true; profile: Profile } | { ok: false; errors: string[] };
@@ -279,7 +279,11 @@ export function parseProfile(input: unknown): ParseResult {
     if (errors.length) return { ok: false, errors };
     return {
         ok: true,
-        profile: { categories, otherGroups, hideGroups, hideChannels, channels, mergeVariants, variantLabels, keepSeparate, guides, groupLogos },
+        profile: {
+            categories, otherGroups, hideGroups, hideChannels, channels, mergeVariants, variantLabels, keepSeparate, guides,
+            // Only when given: a saved profile without it keeps the JSON it had
+            ...(input.groupLogos !== undefined ? { groupLogos } : {}),
+        },
     };
 }
 
