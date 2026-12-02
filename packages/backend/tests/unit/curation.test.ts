@@ -248,6 +248,42 @@ describe('profile order and extra guides', () => {
         expect(r.channels.map(c => c.name)).toEqual(['Premiere 2', 'SporTV', 'HBO Max', 'Prime Video', 'Canal sem regra']);
     });
 
+    it('keeps the provider order inside a group for rules that only change the logo', () => {
+        // The same names sit in two groups in opposite order; one rule per name cannot follow both orders
+        const list = [v('1', 'Filme A', 'CINE'), v('2', 'Filme B', 'CINE'), v('3', 'Filme B', '24H'), v('4', 'Filme A', '24H')];
+        const p = profile({
+            channels: [
+                { name: 'Filme B', logo: 'https://host/b.png', sources: [{ match: 'Filme B' }] },
+                { name: 'Filme A', logo: 'https://host/a.png', sources: [{ match: 'Filme A' }] },
+            ],
+        });
+        const r = applyCuration(list, ['CINE', '24H'], p, opts);
+        expect(r.channels.map(c => `${c.category}/${c.name}`)).toEqual(['CINE/Filme A', 'CINE/Filme B', '24H/Filme B', '24H/Filme A']);
+        expect(r.channels.every(c => c.curatedLogo)).toBe(true);
+    });
+
+    it('places a channel in the profile order when the rule renames it, even only the case; a guide-only rule keeps the provider position', () => {
+        const list = [v('1', 'Primeiro', 'G'), v('2', 'GLOBO', 'G'), v('3', 'Terceiro', 'G'), v('4', 'Quarto', 'G')];
+        const p = profile({
+            channels: [
+                { name: 'Globo', sources: [{ match: 'GLOBO' }] },
+                { name: 'Quarto', guide: 'quarto.br', sources: [{ match: 'Quarto' }] },
+            ],
+        });
+        const r = applyCuration(list, ['G'], p, opts);
+        // The case-only rename leads the group; the guide-only rule keeps the provider position, like a logo-only one
+        expect(r.channels.map(c => c.name)).toEqual(['Globo', 'Primeiro', 'Terceiro', 'Quarto']);
+        expect(r.report.renamedChannels).toBe(1);
+    });
+
+    it('does not count outer spaces or a BOM in the provider name as a rename', () => {
+        const list = [v('1', 'Primeiro', 'G'), v('2', '﻿Globo ', 'G')];
+        const p = profile({ channels: [{ name: 'Globo', logo: 'https://host/g.png', sources: [{ match: 'Globo' }] }] });
+        const r = applyCuration(list, ['G'], p, opts);
+        expect(r.channels.map(c => c.name)).toEqual(['Primeiro', 'Globo']);
+        expect(r.report.renamedChannels).toBe(0);
+    });
+
     it('points a channel at another guide id, alone or merged, and keeps the provider id otherwise', () => {
         const p = profile({
             channels: [
