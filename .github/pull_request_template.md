@@ -8,7 +8,7 @@
 
 ## Modelo e harness
 
-<!-- Ex.: Opus 5.5 no Claude Code, agente zippi-datawarehouse-dados. -->
+<!-- Ex.: Opus 5.5 no Claude Code, agente projeto-a-dados. -->
 
 ## Prova
 
