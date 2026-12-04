@@ -9,7 +9,7 @@ self-hosted instances. The public instance does not have it.
 | Variable | What it does |
 | --- | --- |
 | `CURATION_DIR` | Folder that holds the profiles. Unset, no curation code runs and `/curation/...` does not exist. |
-| `CURATION_PUBLIC_URL` | Origin for curated logo URLs, such as `https://tv.example.com`. Unset, the request's origin is used; set it when the instance answers on more than one host name. |
+| `CURATION_PUBLIC_URL` | Origin for curated logo URLs, such as `https://tv.example.com`. Unset, `PUBLIC_URL` or the request's origin is used; set it when the instance answers on more than one host name. |
 | `CURATION_MAX_ENTRIES` | Most entries one profile may hold. Default `2000`. The size limit per file grows with it: 256 KB per 2,000 entries, never under 256 KB. |
 
 With Docker, put the folder in the data volume:

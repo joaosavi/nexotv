@@ -10,6 +10,7 @@ import LRUCache from '../utils/lruCache';
 import { runCheck } from '../addon/check';
 import { isCustomizeActive, getConfig } from '../customize/store';
 import { multiAddonConfig } from '../providers/multiProvider';
+import { publicOrigin } from '../utils/publicOrigin';
 
 const log = makeLogger();
 const router = Router();
@@ -92,7 +93,7 @@ router.use('/:token', async (req: any, res, next) => {
 
     // Curated logos are served by this host, so their URLs need its origin
     if (iface.addonInstance?.curationName) {
-        iface.addonInstance.publicBaseUrl = env.CURATION_PUBLIC_URL ?? `${req.protocol}://${req.get('host')}`;
+        iface.addonInstance.publicBaseUrl = env.CURATION_PUBLIC_URL ?? publicOrigin(req);
     }
 
     req.addonInterface = iface;
@@ -119,7 +120,7 @@ router.get('/:token/manifest.json', tokenLimiter, async (req: any, res) => {
         iface._cleanManifest = m;
     }
     const manifest = JSON.parse(JSON.stringify(iface._cleanManifest));
-    const baseUrl = `${req.protocol}://${req.get('host')}`;
+    const baseUrl = publicOrigin(req);
     if (manifest.behaviorHints) {
         manifest.behaviorHints.configureUrl = req.customizeId
             ? `${baseUrl}/customize`

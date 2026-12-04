@@ -2,6 +2,7 @@ import { Router } from 'express';
 import path from 'path';
 import fs from 'fs';
 import { createManifest } from '../addon/manifest';
+import { publicOrigin } from '../utils/publicOrigin';
 
 const router = Router();
 
@@ -54,7 +55,7 @@ router.get('/:token/configure-iptv-org', (req, res) => {
 
 router.get('/manifest.json', (req, res) => {
     const manifest = createManifest() as any;
-    const baseUrl = `${req.protocol}://${req.get('host')}`;
+    const baseUrl = publicOrigin(req);
     manifest.behaviorHints.configureUrl = `${baseUrl}/configure`;
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Headers', '*');

@@ -70,6 +70,7 @@ NexoTV runs with no configuration. These are the variables most installs change:
 | --- | --- | --- |
 | `CONFIG_SECRET` | unset | Encrypts the token in each addon URL. Set it on any instance other people use |
 | `PORT` | `7000` | HTTP port |
+| `PUBLIC_URL` | request origin | Public origin, such as `https://tv.example.com`, for the configure button in Stremio. Set it behind a proxy that does not forward the public `Host` header |
 | `EPG_NATIVE_ENABLED` | `false` | Turns on the native TV guide. It keeps days of programmes per user in memory |
 | `M3U_INCLUDE_VOD` | `false` | Keeps movies and series from M3U+ playlists |
 | `ADDON_NAME` | `NexoTV` | Addon name shown in Stremio |

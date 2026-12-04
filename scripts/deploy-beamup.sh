@@ -17,6 +17,9 @@
 #   NODE_OPTIONS=--max-old-space-size=400   heap cap for the small container
 #   COREPACK_INTEGRITY_KEYS=0               the buildpack's corepack 0.29 rejects
 #                                           current pnpm signatures without it
+#   PUBLIC_URL=https://263f84288ddb-nexotv.baby-beamup.club
+#                                           BeamUp's proxy forwards the app name
+#                                           as Host, without the domain
 # plus CONFIG_SECRET, which must never change (it decrypts every installed
 # addon URL), and the limits for the small container: MAX_CACHE_ENTRIES=15,
 # DATA_MEMORY_TTL_MS=60000, EPG_MAX_BYTES=26214400, METRICS_*_HEAP_MB=150/200,

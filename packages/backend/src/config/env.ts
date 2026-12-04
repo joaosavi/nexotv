@@ -69,9 +69,13 @@ const env = {
     METRICS_WARN_HEAP_MB: parseInt(process.env.METRICS_WARN_HEAP_MB || '512', 10),
     METRICS_CRITICAL_HEAP_MB: parseInt(process.env.METRICS_CRITICAL_HEAP_MB || '768', 10),
     ADMIN_SECRET: process.env.ADMIN_SECRET || null,
+    // Public origin of this instance, such as https://tv.example.com, for the links it hands out
+    // (configureUrl, curated logos). Unset, the request's origin is used; set it behind a proxy
+    // that does not forward the public Host header.
+    PUBLIC_URL: (process.env.PUBLIC_URL || '').replace(/\/+$/, '') || null,
     // Self-host only: folder of curation profiles. Unset, no curation code runs and no route exists.
     CURATION_DIR: process.env.CURATION_DIR || null,
-    // Origin for curated logo URLs, such as https://tv.example.com. Unset, the request's origin is used.
+    // Origin for curated logo URLs, such as https://tv.example.com. Unset, PUBLIC_URL or the request's origin is used.
     CURATION_PUBLIC_URL: (process.env.CURATION_PUBLIC_URL || '').replace(/\/+$/, '') || null,
     // Most entries one curation profile may hold; the size limits of a profile grow with it.
     CURATION_MAX_ENTRIES: maxEntries(process.env.CURATION_MAX_ENTRIES),
