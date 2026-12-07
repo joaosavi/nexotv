@@ -10,7 +10,8 @@ export interface ParseEPGOptions {
     nativeDays?: number;
 }
 
-type Programme = { start: number; stop: number; title: string; desc: string };
+/** `icon` is the programme's XMLTV `<icon src>`, kept only for the native guide. */
+type Programme = { start: number; stop: number; title: string; desc: string; icon?: string };
 type EPGSource = Readable | AsyncIterable<Buffer | string> | Iterable<Buffer | string>;
 
 const MAX_UPCOMING = 5;
@@ -51,14 +52,18 @@ export async function parseEPGStream(source: EPGSource, log?: ReturnType<typeof 
     };
 
     const parser = sax.parser(true, { trim: false });
-    let cur: { channel: string; start: string; stop: string; title: string | null; desc: string | null } | null = null;
+    let cur: { channel: string; start: string; stop: string; title: string | null; desc: string | null; icon: string | null } | null = null;
     let field: 'title' | 'desc' | null = null;
     let text = '';
 
     parser.onopentag = (node: any) => {
         if (node.name === 'programme') {
             const a = node.attributes;
-            cur = { channel: a.channel, start: a.start, stop: a.stop, title: null, desc: null };
+            cur = { channel: a.channel, start: a.start, stop: a.stop, title: null, desc: null, icon: null };
+        } else if (cur && native && node.name === 'icon' && cur.icon === null) {
+            // The first artwork of the programme; only http(s) images can be shown by Stremio
+            const src = typeof node.attributes.src === 'string' ? node.attributes.src.trim() : '';
+            if (/^https?:\/\//i.test(src)) cur.icon = src;
         } else if (cur && (node.name === 'title' || node.name === 'desc') && cur[node.name] === null) {
             field = node.name;
             text = '';
@@ -77,6 +82,7 @@ export async function parseEPGStream(source: EPGSource, log?: ReturnType<typeof 
                     stop: parseEPGTime(cur.stop).getTime(),
                     title: cur.title || 'Unknown',
                     desc: cur.desc || '',
+                    ...(cur.icon ? { icon: cur.icon } : {}),
                 });
             }
             cur = null;
@@ -201,7 +207,7 @@ export function getCurrentProgram(epgData: Record<string, any[]>, channelId: str
         if (nowTime >= start && nowTime <= stop) {
             const startDate = new Date(start);
             const stopDate = new Date(stop);
-            return { title: p.title, description: p.desc, start: startDate, stop: stopDate, startTime: startDate, stopTime: stopDate };
+            return { title: p.title, description: p.desc, icon: p.icon as string | undefined, start: startDate, stop: stopDate, startTime: startDate, stopTime: stopDate };
         }
     }
     return null;

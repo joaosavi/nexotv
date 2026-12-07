@@ -45,7 +45,7 @@ function makeAddon() {
     'news.tv': [
       { start: DAY - 2 * H, stop: DAY - H, title: 'Yesterday', desc: '' },
       { start: DAY - H, stop: DAY + H, title: 'Overnight', desc: '' },
-      { start: DAY + 18 * H, stop: DAY + 19 * H, title: 'Evening News', desc: 'Headlines' },
+      { start: DAY + 18 * H, stop: DAY + 19 * H, title: 'Evening News', desc: 'Headlines', icon: 'https://img.example/news.jpg' },
       { start: DAY + 25 * H, stop: DAY + 26 * H, title: 'Tomorrow', desc: '' },
     ],
   };
@@ -96,6 +96,8 @@ describe('generateGuideMeta', () => {
     expect(news.endTime).toBe('2026-09-12T19:00:00.000Z');
     expect(news.released).toBe(news.startTime);
     expect(news.overview).toBe('Headlines');
+    expect(news.thumbnail).toBe('https://img.example/news.jpg');
+    expect(meta.videos[0]).not.toHaveProperty('thumbnail');
   });
 
   it('shifts programmes by epgOffsetHours', () => {
@@ -121,10 +123,27 @@ describe('getDetailedMeta with native EPG', () => {
     expect(meta.videos.map((v: any) => v.title)).toEqual(['Evening News', 'Tomorrow']);
   });
 
+  it('uses the artwork of the programme on air as background', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(DAY + 18.5 * H);
+    const { addon, channel } = makeAddon();
+    const meta: any = await addon.getDetailedMeta(channel.id);
+    expect(meta.background).toBe('https://img.example/news.jpg');
+  });
+
+  it('falls back to the channel logo when the programme has no artwork', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(DAY);
+    const { addon, channel } = makeAddon();
+    const meta: any = await addon.getDetailedMeta(channel.id);
+    expect(meta.background).toBe(meta.poster);
+  });
+
   it('keeps the old meta shape when off', async () => {
     mockEnv.EPG_NATIVE_ENABLED = false;
     const { addon, channel } = makeAddon();
     const meta: any = await addon.getDetailedMeta(channel.id);
     expect(meta).not.toHaveProperty('videos');
+    expect(meta.background).toBe(meta.poster);
   });
 });
