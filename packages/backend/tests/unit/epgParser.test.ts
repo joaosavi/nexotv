@@ -288,4 +288,18 @@ describe('parseEPG with nativeDays', () => {
     const full = await parseEPG(xml(rows), undefined, { nativeDays: 2 });
     expect(full.a.map((p: any) => p.title)).toEqual(['Soon']);
   });
+
+  it('keeps the first http(s) programme icon in native mode only', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-03-19T10:00:00Z'));
+    const rows =
+      '<programme start="20260319120000 +0000" stop="20260319130000 +0000" channel="a"><title>Art</title>' +
+      '<icon src="https://img.example/a.jpg"/><icon src="https://img.example/b.jpg"/></programme>' +
+      '<programme start="20260319130000 +0000" stop="20260319140000 +0000" channel="a"><title>Local</title>' +
+      '<icon src="file:///etc/passwd"/></programme>';
+    const full = await parseEPG(xml(rows), undefined, { nativeDays: 2 });
+    expect(full.a.map((p: any) => p.icon)).toEqual(['https://img.example/a.jpg', undefined]);
+    const short = await parseEPG(xml(rows));
+    expect(short.a.every((p: any) => !('icon' in p))).toBe(true);
+  });
 });
