@@ -35,4 +35,13 @@ image.
 - Teste: `pnpm --filter backend build:check && pnpm --filter backend test`
 - Regressão: `pnpm --filter backend test` (e2e com provedor falso e `curationOff`, respostas byte a byte sem `CURATION_DIR`)
 - Estrutura: `(^|/)src/addon/manifest\.ts$|(^|/)src/routes/[^/]+\.ts$|(^|/)src/curation/schema\.ts$`
-- Revisor: contexto limpo em funcionalidade; tela pela skill screen-review
+- Revisor: contexto limpo em funcionalidade; tela pela skill screen-review (seção Delegação)
+
+## Delegação
+
+What whoever opens an agent here reads before deciding how the work closes.
+
+- A feature change closes with a clean-context reviewer, a second agent that reads the change without the
+  executor's conversation.
+- A configure-page change goes through the screen-review skill.
+- Docs, CI, release and chore changes close on the executor's proof (the command and its result).
