@@ -27,11 +27,12 @@
 ## Features
 
 - **Three sources.** Xtream Codes panels (HLS or MPEG-TS links), M3U and M3U+ playlists, and the free [iptv-org](https://github.com/iptv-org/iptv) channels filtered by country and category.
-- **Program guide.** Each channel shows what is on now and next, from the panel's XMLTV, the playlist's `url-tvg`, or a custom guide URL. Gzipped guides work too.
+- **Program guide.** Each channel shows what is on now and next, from the panel's XMLTV, the playlist's `url-tvg`, or a custom guide URL. Gzipped guides work too, and a time offset in hours fixes a guide that runs early or late.
+- **Your choice of look and player.** Channel artwork can be portrait, square, or 16:9, and logos can be resized to fit it. An M3U playlist that only answers some players can be read with a player's User-Agent (TiviMate, Kodi, VLC and others) or your own.
 - **Source check before install.** The configure page tests the source and reports channels, groups, and guide coverage, with a clear reason when a step fails.
 - **One instance, many users.** Each configuration lives in a token inside the addon URL, encrypted when `CONFIG_SECRET` is set, so there are no accounts to manage.
 - **Native TV guide** for self-hosted instances: Stremio's Discover opens the catalog as a program grid.
-- **Channel curation** for self-hosted instances: rename channels, merge quality variants into one channel, build your own categories, hide groups and add logos from a profile file. See [docs/curation.md](docs/curation.md).
+- **Channel curation** for self-hosted instances: rename channels, merge quality variants into one channel with the best stream first, build your own categories, hide groups, add logos per channel or per provider group, and read up to 3 extra guides, all from a profile file. See [docs/curation.md](docs/curation.md).
 - **Customize** for self-hosted instances: one saved configuration with several lists (Xtream, M3U, iptv-org) and extra guides, channels from any list in your own catalogs, and one channel with streams from several lists. Turn it on with `CUSTOMIZE_ENABLED=true`; see [docs/customize.md](docs/customize.md).
 - **Light on memory.** The guide is parsed as a stream, and movies and series in M3U+ playlists are skipped by default.
 
@@ -54,7 +55,7 @@ docker run -d --name nexotv \
   savibrabo/nexotv:latest
 ```
 
-Then open `http://localhost:7000/configure`.
+Then open `http://localhost:7000/configure`. `GET /health` returns the running version, memory use, and how many addon instances are in memory.
 
 Keep `CONFIG_SECRET` the same across restarts. If it changes, every installed addon stops working until it is configured again.
 

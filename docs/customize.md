@@ -60,7 +60,7 @@ Extra guides alone do not turn the grid on.
 
 ## Import and export
 
-**Export JSON** saves the catalogs, channel rules, labels, logo URLs and extra guides. It holds no list
+**Export JSON** saves the catalogs, channel rules, labels, logo URLs, group logos and extra guides. It holds no list
 address, user name or password, so it can be shared. **Import JSON** reads that file, or a curation
 profile (`profile.json`), and shows what it changes before it applies:
 
@@ -68,6 +68,11 @@ profile (`profile.json`), and shows what it changes before it applies:
 - **Add to current** adds the catalogs, merges catalogs with the same name and keeps your channel edits.
 
 Channels the file names that none of your lists has are listed as skipped.
+
+A group logo (`groupLogos` in [docs/curation.md](curation.md)) gives one logo to every channel of a
+provider group, for groups whose channel names change every day. The page has no editor for it: add it
+to the exported JSON and import it back. Its logo must be an `http(s)` URL. Import drops a group
+logo that names a file and shows a warning.
 
 ## Security
 
