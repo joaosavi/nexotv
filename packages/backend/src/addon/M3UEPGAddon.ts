@@ -628,6 +628,7 @@ export class M3UEPGAddon {
                 startTime,
                 endTime: new Date(stop).toISOString(),
                 runtime: `${Math.round((stop - start) / 60000)} min`,
+                ...(p.icon ? { thumbnail: p.icon } : {}),
             });
         }
         return videos;
@@ -719,13 +720,15 @@ export class M3UEPGAddon {
         }
         const logoUrl = this.deriveFallbackLogoUrl(item);
         const logo = this.channelLogo(item);
+        // With the native guide, the artwork of the programme on air fills the channel page
+        const nowArt = this.nativeEpg ? current?.icon : undefined;
         return {
             id: item.id,
             type: 'tv',
             name: item.name,
             poster: logoUrl,
             // Stremio stretches the background to cover the player; a curated logo there is blown up and cropped
-            ...(item.curatedLogo ? {} : { background: logoUrl }),
+            ...(nowArt ? { background: nowArt } : item.curatedLogo ? {} : { background: logoUrl }),
             ...(logo ? { logo } : {}),
             posterShape: this.posterShape,
             description,
