@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.7.0](https://github.com/joaosavi/nexotv/compare/v3.6.0...v3.7.0) (2026-12-22)
+
+
+### Features
+
+* show programme artwork in the native guide ([b51c22f](https://github.com/joaosavi/nexotv/commit/b51c22f3c2cddb7a571c6bf860dc2141b0ce2e0d))
+* show programme artwork in the native guide ([360d797](https://github.com/joaosavi/nexotv/commit/360d7973e245e5bf58fd3db4d44d261061841c7c))
+
 ## [3.6.0](https://github.com/joaosavi/nexotv/compare/v3.5.1...v3.6.0) (2026-12-02)
 
 
