@@ -50,10 +50,10 @@ const bigProfile = () => ({
 describe('profile over the default limits', () => {
     it('saves through the server body parser when CURATION_MAX_ENTRIES is raised', async () => {
         const app = makeApp();
-        const created = await request(app).post('/customize/api/configs').send({ name: 'Casa', password: 'correct horse battery' });
+        const created = await request(app).post('/customize/api/configs').send({ name: 'Home', password: 'correct horse battery' });
         expect(created.status).toBe(201);
         const data = { lists: [{ id: 'a', name: 'List A', provider: 'm3u', m3uUrl: 'http://panel.example/a.m3u' }], profile: bigProfile() };
-        const body = JSON.stringify({ name: 'Casa', data });
+        const body = JSON.stringify({ name: 'Home', data });
         expect(Buffer.byteLength(body)).toBeGreaterThan(512 * 1024);
 
         const res = await request(app).put('/customize/api/config')

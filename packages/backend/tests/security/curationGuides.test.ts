@@ -23,11 +23,11 @@ describe('extra guides of a curation profile', () => {
         const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
             new Response(null, { status: 302, headers: { location: 'http://169.254.169.254/latest/meta-data/' } }),
         );
-        await loadExtraGuides(['https://guia.exemplo/br.xml']);
+        await loadExtraGuides(['https://guide.example/br.xml']);
         expect(fetchMock).toHaveBeenCalledTimes(1);
         expect(fetchMock.mock.calls[0][1]).toMatchObject({ redirect: 'manual' });
-        expect(extraGuideStatus(['https://guia.exemplo/br.xml'])).toEqual([
-            { host: 'guia.exemplo', channels: 0, error: 'Blocked host: 169.254.169.254' },
+        expect(extraGuideStatus(['https://guide.example/br.xml'])).toEqual([
+            { host: 'guide.example', channels: 0, error: 'Blocked host: 169.254.169.254' },
         ]);
     });
 
@@ -37,9 +37,9 @@ describe('extra guides of a curation profile', () => {
         const t = (ms: number) => new Date(ms).toISOString().replace(/[-:T]/g, '').slice(0, 14) + ' +0000';
         const xml = `<tv><programme start="${t(now - 60000)}" stop="${t(now + 3600000)}" channel="a.br"><title>A</title></programme></tv>`;
         vi.spyOn(globalThis, 'fetch')
-            .mockResolvedValueOnce(new Response(null, { status: 301, headers: { location: 'https://cdn.exemplo/br.xml' } }))
+            .mockResolvedValueOnce(new Response(null, { status: 301, headers: { location: 'https://cdn.example/br.xml' } }))
             .mockResolvedValueOnce(new Response(xml, { status: 200 }));
-        await loadExtraGuides(['https://guia.exemplo/br.xml']);
-        expect(extraGuideStatus(['https://guia.exemplo/br.xml'])).toEqual([{ host: 'guia.exemplo', channels: 1 }]);
+        await loadExtraGuides(['https://guide.example/br.xml']);
+        expect(extraGuideStatus(['https://guide.example/br.xml'])).toEqual([{ host: 'guide.example', channels: 1 }]);
     });
 });
