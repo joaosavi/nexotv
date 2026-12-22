@@ -159,7 +159,7 @@ async function installShots(label: string, config: Record<string, unknown>): Pro
 }
 
 const INSTALLS: Array<[string, Record<string, unknown>]> = [
-    ['m3u', { provider: 'm3u', m3uUrl: '/list.m3u', enableEpg: true, catalogName: 'Casa' }],
+    ['m3u', { provider: 'm3u', m3uUrl: '/list.m3u', enableEpg: true, catalogName: 'Home' }],
     ['m3u-square', { provider: 'm3u', m3uUrl: '/list.m3u', posterShape: 'square' }],
     ['xtream', { provider: 'xtream', xtreamUrl: '', xtreamUsername: 'user', xtreamPassword: 'secret', enableEpg: true }],
 ];
@@ -183,8 +183,8 @@ async function allShots(): Promise<Shot[]> {
     for (const [label, config] of INSTALLS) out.push(...await installShots(label, withBase(config)));
     env.EPG_NATIVE_ENABLED = true;
     try {
-        out.push(...await installShots('m3u-native', withBase({ ...INSTALLS[0][1], catalogName: 'Guia' })));
-        const t = token(withBase({ ...INSTALLS[0][1], catalogName: 'Guia' }));
+        out.push(...await installShots('m3u-native', withBase({ ...INSTALLS[0][1], catalogName: 'Guide' })));
+        const t = token(withBase({ ...INSTALLS[0][1], catalogName: 'Guide' }));
         const day = await shot(`/${t}/catalog/tv/iptv_channels/date=2026-11-28.json`);
         out.push({ ...day, path: day.path.replace(t, '<m3u-native>') });
     } finally {

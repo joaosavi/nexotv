@@ -25,7 +25,7 @@ export const SAMPLE_XMLTV = `<?xml version="1.0" encoding="UTF-8"?>
   </programme>
 </tv>`;
 
-/** Gera playlist M3U com N canais para benchmarks */
+/** Generates an M3U playlist with N channels for the benchmarks */
 export function generateLargeM3U(channelCount: number): string {
   const lines = ['#EXTM3U'];
   for (let i = 0; i < channelCount; i++) {
@@ -37,7 +37,7 @@ export function generateLargeM3U(channelCount: number): string {
   return lines.join('\n');
 }
 
-/** Gera XMLTV com N programas por canal */
+/** Generates XMLTV with N programmes per channel */
 export function generateLargeXMLTV(channels: number, programsPerChannel: number): string {
   const now = new Date('2026-03-19T12:00:00Z');
   let xml = '<?xml version="1.0" encoding="UTF-8"?>\n<tv>\n';

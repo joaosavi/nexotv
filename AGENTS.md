@@ -14,8 +14,13 @@ image.
 
 ## Rules
 
-- The repository is public. Commits, code, docs, `CHANGELOG.md` and README are in English and name no
-  private deployment, brand or customer. PR bodies follow `.github/pull_request_template.md`.
+- Write all repo and GitHub content only in English, because global reviewers read it and fixing commits
+  requires rewriting history. This includes commits, branches, PR titles, headings and bodies, issues,
+  comments, reviews, releases, docs, code and code comments; it always overrides any global or personal
+  language rule, even on non-English prompts. Conversation with the caller stays in their language;
+  inherently non-English data (like test channel or show names, UI translations or quotes) stays as is.
+- The repository is public. Commits, code, docs, `CHANGELOG.md` and README name no private deployment,
+  brand or customer. PR bodies follow `.github/pull_request_template.md`.
 - The public BeamUp instance is small: a feature that costs RAM or CPU per user stays behind an
   environment variable that only self-hosters turn on (`EPG_NATIVE_ENABLED`, `CURATION_DIR`). With the
   variable unset, the public instance serves the same responses as before the feature;
@@ -30,14 +35,14 @@ image.
 
 ## Delivery
 
-- Nível: produto
-- Destino: `main` por PR
-- Teste: `pnpm --filter backend build:check && pnpm --filter backend test`
-- Regressão: `pnpm --filter backend test` (e2e com provedor falso e `curationOff`, respostas byte a byte sem `CURATION_DIR`)
-- Estrutura: `(^|/)src/addon/manifest\.ts$|(^|/)src/routes/[^/]+\.ts$|(^|/)src/curation/schema\.ts$`
-- Revisor: contexto limpo em funcionalidade; tela pela skill screen-review (seção Delegação)
+- Level: product
+- Target: `main` by PR
+- Test: `pnpm --filter backend build:check && pnpm --filter backend test`
+- Regression: `pnpm --filter backend test` (e2e with a fake provider and `curationOff`, responses byte for byte without `CURATION_DIR`)
+- Structure: `(^|/)src/addon/manifest\.ts$|(^|/)src/routes/[^/]+\.ts$|(^|/)src/curation/schema\.ts$`
+- Reviewer: clean context for a feature; the screen-review skill for a screen (Delegation section)
 
-## Delegação
+## Delegation
 
 What whoever opens an agent here reads before deciding how the work closes.
 
