@@ -49,19 +49,36 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Log in to Docker Hub
+      # Docker Hub's token service fails for a minute at a time (three runs on
+      # 2026-12-11), so every step that talks to it gets another try.
+      - &login
+        name: Log in to Docker Hub
+        id: login
+        continue-on-error: true
         uses: docker/login-action@v3
-        with:
+        with: &login-inputs
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - &login-wait
+        name: Wait before the second login
+        if: steps.login.outcome == 'failure'
+        run: sleep 30
+
+      - &login-retry
+        name: Log in to Docker Hub (second try)
+        if: steps.login.outcome == 'failure'
+        uses: docker/login-action@v3
+        with: *login-inputs
 
       # The layer cache lives in the GitHub cache service, one entry per
       # platform that each build overwrites. Pushes to main write it, and the
       # release build that follows on the same commit reuses every layer.
       - name: Build and push by digest
         id: build
+        continue-on-error: true
         uses: docker/build-push-action@v6
-        with:
+        with: &build-inputs
           context: .
           platforms: ${{ matrix.platform }}
           labels: ${{ steps.meta.outputs.labels }}
@@ -69,9 +86,19 @@ jobs:
           cache-from: type=gha,scope=nexotv-${{ matrix.arch }}
           cache-to: type=gha,scope=nexotv-${{ matrix.arch }},mode=max
 
+      - name: Wait before the second build
+        if: steps.build.outcome == 'failure'
+        run: sleep 30
+
+      - name: Build and push by digest (second try)
+        id: build-retry
+        if: steps.build.outcome == 'failure'
+        uses: docker/build-push-action@v6
+        with: *build-inputs
+
       - name: Export digest
         env:
-          DIGEST: ${{ steps.build.outputs.digest }}
+          DIGEST: ${{ steps.build-retry.outputs.digest || steps.build.outputs.digest }}
         run: |
           mkdir -p "$RUNNER_TEMP/digests"
           touch "$RUNNER_TEMP/digests/${DIGEST#sha256:}"
@@ -115,19 +142,26 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Log in to Docker Hub
-        uses: docker/login-action@v3
-        with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - *login
+      - *login-wait
+      - *login-retry
 
       - name: Create the multi-platform manifest
         working-directory: ${{ runner.temp }}/digests
         run: |
-          # shellcheck disable=SC2046
-          docker buildx imagetools create \
-            $(jq -cr '.tags | map("-t " + .) | join(" ")' <<< "$DOCKER_METADATA_OUTPUT_JSON") \
-            $(printf "$IMAGE@sha256:%s " *)
+          for attempt in 1 2 3; do
+            # shellcheck disable=SC2046
+            docker buildx imagetools create \
+              $(jq -cr '.tags | map("-t " + .) | join(" ")' <<< "$DOCKER_METADATA_OUTPUT_JSON") \
+              $(printf "$IMAGE@sha256:%s " *) && exit 0
+            [ "$attempt" -eq 3 ] || sleep 30
+          done
+          exit 1
 
       - name: Inspect the image
-        run: docker buildx imagetools inspect "$IMAGE:${{ steps.meta.outputs.version }}"
+        run: |
+          for attempt in 1 2 3; do
+            docker buildx imagetools inspect "$IMAGE:${{ steps.meta.outputs.version }}" && exit 0
+            [ "$attempt" -eq 3 ] || sleep 30
+          done
+          exit 1
