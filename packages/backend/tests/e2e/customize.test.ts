@@ -123,7 +123,7 @@ const PROFILE = {
     }],
 };
 
-async function create(name = 'Casa', password = PASSWORD) {
+async function create(name = 'Home', password = PASSWORD) {
     const res = await request(app).post('/customize/api/configs').send({ name, password });
     expect(res.status).toBe(201);
     return res.body as { id: string; token: string };
@@ -141,7 +141,7 @@ describe('Customize API', () => {
         expect(id).toMatch(/^[A-Za-z0-9_-]{22}$/);
         const config = await authed(request(app).get('/customize/api/config'), token);
         expect(config.status).toBe(200);
-        expect(config.body).toMatchObject({ id, name: 'Casa', data: { lists: [], guides: [] } });
+        expect(config.body).toMatchObject({ id, name: 'Home', data: { lists: [], guides: [] } });
         expect(config.body.data.profile).toMatchObject({ categories: [], otherGroups: 'keep' });
 
         const session = await request(app).post('/customize/api/session').send({ id, password: PASSWORD });
@@ -195,7 +195,7 @@ describe('Customize API', () => {
     it('validates a save and returns every error', async () => {
         const { token } = await create();
         const res = await authed(request(app).put('/customize/api/config'), token).send({
-            name: 'Casa',
+            name: 'Home',
             data: {
                 lists: [
                     { id: 'a', name: 'A', provider: 'ftp' },
@@ -204,7 +204,7 @@ describe('Customize API', () => {
                 guides: [{ id: 'g', name: 'G', url: 'not a url' }],
                 profile: {
                     channels: [{ name: 'Band', logo: 'band.png', sources: [{ match: 'BAND' }] }],
-                    groupLogos: [{ group: 'EVENTOS', logo: 'eventos.png' }],
+                    groupLogos: [{ group: 'EVENTOS', logo: 'events.png' }],
                 },
             },
         });
@@ -222,7 +222,7 @@ describe('Customize API', () => {
     it('lets the install link read the addon and nothing else', async () => {
         const { id, token } = await create();
         const data = { lists: lists(), profile: PROFILE };
-        expect((await authed(request(app).put('/customize/api/config'), token).send({ name: 'Casa', data })).status).toBe(200);
+        expect((await authed(request(app).put('/customize/api/config'), token).send({ name: 'Home', data })).status).toBe(200);
         // What the link carries (the id, or the cfg_ token) never opens the API, for reading or writing
         const writes: Array<[string, string, object]> = [
             ['put', '/customize/api/config', { name: 'Taken', data: { lists: [] } }],
@@ -239,7 +239,7 @@ describe('Customize API', () => {
         }
         // The addon routes under the link only read, and the configuration is unchanged
         expect((await request(app).put(`/cfg_${id}/manifest.json`).send({})).status).not.toBe(200);
-        expect((await authed(request(app).get('/customize/api/config'), token)).body.name).toBe('Casa');
+        expect((await authed(request(app).get('/customize/api/config'), token)).body.name).toBe('Home');
     });
 
     it('changes the password only with the current one', async () => {
@@ -268,7 +268,7 @@ describe('Customize API', () => {
             ],
             profile: { ...PROFILE, guides: ['http://guides.example/epg.xml?key=PROFILESECRET'] },
         };
-        expect((await authed(request(app).put('/customize/api/config'), token).send({ name: 'Casa', data })).status).toBe(200);
+        expect((await authed(request(app).put('/customize/api/config'), token).send({ name: 'Home', data })).status).toBe(200);
         const res = await authed(request(app).get('/customize/api/export'), token);
         expect(res.body.guides.map((g: any) => g.url)).toEqual([`${base}/epg.xml`, 'http://guides.example/guide.xml', 'http://iptv.example/xmltv.php']);
         expect(res.body.profile.guides).toEqual(['http://guides.example/epg.xml']);
@@ -285,13 +285,13 @@ describe('Customize API', () => {
     it('previews the import of a bare 3.2.0 profile, dropping logo files', async () => {
         const { token } = await create();
         const file = {
-            categories: [{ name: 'Abertos', groups: ['⚡ ABERTOS / ULTRA'] }],
+            categories: [{ name: 'Free TV', groups: ['⚡ ABERTOS / ULTRA'] }],
             hideGroups: ['⚡ ADULTOS / ULTRA'],
             channels: [
                 { name: 'Band', logo: 'band.png', sources: [{ match: 'BAND HDTV' }] },
                 { name: 'Globo', logo: 'https://example.com/g.png', sources: [{ match: 'GLOBO SP HD' }, { match: 'GLOBO SP UHD' }] },
             ],
-            groupLogos: [{ group: 'EVENTOS', logo: 'eventos.png' }, { group: 'NFL', logo: 'https://example.com/nfl.png' }],
+            groupLogos: [{ group: 'EVENTOS', logo: 'events.png' }, { group: 'NFL', logo: 'https://example.com/nfl.png' }],
         };
         const res = await authed(request(app).post('/customize/api/import/preview'), token).send({ file, mode: 'replace' });
         expect(res.status).toBe(200);
@@ -300,7 +300,7 @@ describe('Customize API', () => {
             skipped: [],
             warnings: [
                 { name: 'Band', reason: 'Imported without its logo: band.png is a file, and Customize takes logo URLs.' },
-                { name: 'EVENTOS', reason: 'Group logo not imported: eventos.png is a file, and Customize takes logo URLs.' },
+                { name: 'EVENTOS', reason: 'Group logo not imported: events.png is a file, and Customize takes logo URLs.' },
             ],
             removed: { catalogs: 0, channelEdits: 0, guides: 0 },
             added: { catalogs: 1, merged: 0, channels: 2, guides: 0 },
@@ -318,12 +318,12 @@ describe('Customize API', () => {
 
         // Group logos: saved only when given, and Add joins them by group. Same token: create() is rate limited per file
         const plain = { lists: lists(), profile: { channels: [{ name: 'Band', sources: [{ match: 'BAND' }] }] } };
-        expect((await authed(request(app).put('/customize/api/config'), token).send({ name: 'Casa', data: plain })).status).toBe(200);
+        expect((await authed(request(app).put('/customize/api/config'), token).send({ name: 'Home', data: plain })).status).toBe(200);
         expect((await authed(request(app).get('/customize/api/config'), token)).body.data.profile).not.toHaveProperty('groupLogos');
         expect((await authed(request(app).get('/customize/api/export'), token)).body.profile).not.toHaveProperty('groupLogos');
 
         const withLogos = { lists: lists(), profile: { ...plain.profile, groupLogos: [{ group: 'EVENTOS', logo: 'https://example.com/ev.png' }] } };
-        expect((await authed(request(app).put('/customize/api/config'), token).send({ name: 'Casa', data: withLogos })).status).toBe(200);
+        expect((await authed(request(app).put('/customize/api/config'), token).send({ name: 'Home', data: withLogos })).status).toBe(200);
         const groupFile = {
             channels: [{ name: 'Band', sources: [{ match: 'BAND HDTV' }] }],
             groupLogos: [
@@ -379,7 +379,7 @@ describe('Customize API', () => {
         const { token } = await create();
         const secretUrl = 'http://guideuser:GuidePass9@guides.example/guide.xml?token=GUIDESECRET';
         const saved = { lists: lists(), guides: [{ id: 'g', name: 'Token guide', url: secretUrl }], profile: { channels: [] } };
-        expect((await authed(request(app).put('/customize/api/config'), token).send({ name: 'Casa', data: saved })).status).toBe(200);
+        expect((await authed(request(app).put('/customize/api/config'), token).send({ name: 'Home', data: saved })).status).toBe(200);
         const file = (await authed(request(app).get('/customize/api/export'), token)).body;
         expect(file.guides[0].url).toBe('http://guides.example/guide.xml');
 
@@ -403,7 +403,7 @@ describe('Customize API', () => {
         const ana = 'http://iptv.example/xmltv.php?username=ana&password=pwana';
         const bia = 'http://iptv.example/xmltv.php?username=bia&password=pwbia';
         const saved = { lists: lists(), guides: [{ id: 'xa', name: 'Xtream ana', url: ana }, { id: 'xb', name: 'Xtream bia', url: bia }], profile: { channels: [] } };
-        expect((await authed(request(app).put('/customize/api/config'), token).send({ name: 'Casa', data: saved })).status).toBe(200);
+        expect((await authed(request(app).put('/customize/api/config'), token).send({ name: 'Home', data: saved })).status).toBe(200);
         const file = (await authed(request(app).get('/customize/api/export'), token)).body;
         const res = await authed(request(app).post('/customize/api/import/preview'), token).send({ file, mode: 'replace' });
         expect(res.body.data.guides).toEqual(saved.guides);
@@ -414,7 +414,7 @@ describe('Customize API', () => {
 
         // Same address, other ids: no login is guessed, both are listed to fix
         const swapped = { lists: lists(), guides: [{ id: 'g1', name: 'One', url: ana }, { id: 'g2', name: 'Two', url: bia }], profile: { channels: [] } };
-        expect((await authed(request(app).put('/customize/api/config'), token).send({ name: 'Casa', data: swapped })).status).toBe(200);
+        expect((await authed(request(app).put('/customize/api/config'), token).send({ name: 'Home', data: swapped })).status).toBe(200);
         const guessed = await authed(request(app).post('/customize/api/import/preview'), token).send({ file, mode: 'replace' });
         expect(guessed.body.data.guides.map((g: any) => g.url)).toEqual(['http://iptv.example/xmltv.php', 'http://iptv.example/xmltv.php']);
         expect(guessed.body.warnings.map((w: any) => w.name)).toEqual(['Xtream ana', 'Xtream bia']);
@@ -424,7 +424,7 @@ describe('Customize API', () => {
         const { token } = await create();
         const mine = 'http://guideuser:Mine9@guides.example/guide.xml?token=MINE';
         const saved = { lists: lists(), guides: [{ id: 'g', name: 'Mine', url: mine }], profile: { channels: [] } };
-        expect((await authed(request(app).put('/customize/api/config'), token).send({ name: 'Casa', data: saved })).status).toBe(200);
+        expect((await authed(request(app).put('/customize/api/config'), token).send({ name: 'Home', data: saved })).status).toBe(200);
         const theirs = 'http://other:Theirs9@guides.example/guide.xml?token=THEIRS';
         const file = { nexotv: 'customize', version: 1, profile: { channels: [] }, guides: [{ id: 'g', name: 'Theirs', url: theirs }] };
         const replaced = await authed(request(app).post('/customize/api/import/preview'), token).send({ file, mode: 'replace' });
@@ -438,10 +438,10 @@ describe('Customize API', () => {
     it('keeps the To check line of a guide Add imports when another guide has the same name', async () => {
         const { token } = await create();
         const both = { lists: lists(), guides: [{ id: 'n1', name: 'EPG', url: 'http://new.example/epg.xml?token=NEWTOK' }, { id: 'x1', name: 'EPG', url: 'http://iptv.example/xmltv.php?username=ana&password=pwana' }], profile: { channels: [] } };
-        expect((await authed(request(app).put('/customize/api/config'), token).send({ name: 'Casa', data: both })).status).toBe(200);
+        expect((await authed(request(app).put('/customize/api/config'), token).send({ name: 'Home', data: both })).status).toBe(200);
         const file = (await authed(request(app).get('/customize/api/export'), token)).body;
         const bia = { lists: lists(), guides: [{ id: 'b1', name: 'Bia', url: 'http://iptv.example/xmltv.php?username=bia&password=pwbia' }], profile: { channels: [] } };
-        expect((await authed(request(app).put('/customize/api/config'), token).send({ name: 'Casa', data: bia })).status).toBe(200);
+        expect((await authed(request(app).put('/customize/api/config'), token).send({ name: 'Home', data: bia })).status).toBe(200);
         const res = await authed(request(app).post('/customize/api/import/preview'), token).send({ file, mode: 'add' });
         expect(res.body.data.guides.map((g: any) => g.url)).toEqual([bia.guides[0].url, 'http://new.example/epg.xml']);
         expect(res.body.skipped).toEqual([{ name: 'EPG', reason: 'A guide at this address is already in your configuration' }]);
@@ -451,7 +451,7 @@ describe('Customize API', () => {
     it('counts the catalogs an added import merges by name', async () => {
         const { token } = await create();
         const saved = { lists: lists(), profile: { categories: [{ name: 'News', groups: ['News'] }], channels: [{ name: 'Globo', sources: [{ match: 'Globo SP HD' }] }] } };
-        expect((await authed(request(app).put('/customize/api/config'), token).send({ name: 'Casa', data: saved })).status).toBe(200);
+        expect((await authed(request(app).put('/customize/api/config'), token).send({ name: 'Home', data: saved })).status).toBe(200);
         const file = { nexotv: 'customize', version: 1, profile: { categories: [{ name: 'news', groups: [] }, { name: 'Sports', groups: ['Esportes'] }], channels: [{ name: 'Globo', sources: [{ match: 'Globo SP FHD' }] }] }, guides: [] };
         const res = await authed(request(app).post('/customize/api/import/preview'), token).send({ file, mode: 'add' });
         expect(res.status).toBe(200);
@@ -462,12 +462,12 @@ describe('Customize API', () => {
 
     it('checks an extra guide against the saved channels', async () => {
         const { token } = await create();
-        await authed(request(app).put('/customize/api/config'), token).send({ name: 'Casa', data: { lists: lists() } });
+        await authed(request(app).put('/customize/api/config'), token).send({ name: 'Home', data: { lists: lists() } });
         const res = await authed(request(app).post('/customize/api/guides/check'), token).send({ url: `${base}/epg.xml` });
         expect(res.body).toEqual({ status: 'ok', channels: 1, listChannels: 4, matched: 1, withoutGuide: 3, matches: [{ channel: 'Globo SP HD', guideId: 'globo.br' }], ids: ['globo.br'] });
         // A rule that points News 24 at globo.br takes it out of the channels without a guide
         const withRule = { lists: lists(), profile: { channels: [{ name: 'News', guide: 'globo.br', sources: [{ match: 'News 24', list: 'b' }] }] } };
-        expect((await authed(request(app).put('/customize/api/config'), token).send({ name: 'Casa', data: withRule })).status).toBe(200);
+        expect((await authed(request(app).put('/customize/api/config'), token).send({ name: 'Home', data: withRule })).status).toBe(200);
         const ruled = await authed(request(app).post('/customize/api/guides/check'), token).send({ url: `${base}/epg.xml` });
         expect(ruled.body).toMatchObject({ channels: 1, matched: 2, withoutGuide: 2 });
         expect(ruled.body.matches).toContainEqual({ channel: 'News 24', guideId: 'globo.br' });
@@ -482,15 +482,15 @@ describe('cfg_ install', () => {
     const get = (p: string) => request(app).get(p).set('Host', 'tv.example');
 
     beforeAll(async () => {
-        ({ id, token } = await create('Sala'));
-        const res = await authed(request(app).put('/customize/api/config'), token).send({ name: 'Sala', data: { lists: lists(), guides: [], profile: PROFILE } });
+        ({ id, token } = await create('Living room'));
+        const res = await authed(request(app).put('/customize/api/config'), token).send({ name: 'Living room', data: { lists: lists(), guides: [], profile: PROFILE } });
         expect(res.status).toBe(200);
     });
 
     it('names the addon after the configuration and declares every list prefix', async () => {
         const manifest = (await get(`/cfg_${id}/manifest.json`)).body;
-        expect(manifest.name).toBe('Sala');
-        expect(manifest.catalogs[0].name).toBe('Sala');
+        expect(manifest.name).toBe('Living room');
+        expect(manifest.catalogs[0].name).toBe('Living room');
         expect(manifest.catalogs[0].genres).toEqual(['All Channels', 'Esportes', 'Abertos']);
         expect(manifest.behaviorHints.configureUrl).toBe('http://tv.example/customize');
         expect(manifest.idPrefixes).toHaveLength(3);
@@ -526,7 +526,7 @@ describe('cfg_ install', () => {
 
     it('picks up a saved profile without rebuilding the lists', async () => {
         const next = { ...PROFILE, categories: [{ name: 'Sports', groups: ['Esportes'] }] };
-        expect((await authed(request(app).put('/customize/api/config'), token).send({ name: 'Sala', data: { lists: lists(), profile: next } })).status).toBe(200);
+        expect((await authed(request(app).put('/customize/api/config'), token).send({ name: 'Living room', data: { lists: lists(), profile: next } })).status).toBe(200);
         expect((await get(`/cfg_${id}/manifest.json`)).body.catalogs[0].genres).toEqual(['All Channels', 'Sports', 'Abertos']);
     });
 

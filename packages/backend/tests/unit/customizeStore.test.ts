@@ -23,15 +23,15 @@ afterAll(() => {
 
 describe('customize store', () => {
     it('makes 22-character base64url ids that differ every time', async () => {
-        const a = await store.createConfig('Casa', 'a long password');
-        const b = await store.createConfig('Casa', 'a long password');
+        const a = await store.createConfig('Home', 'a long password');
+        const b = await store.createConfig('Home', 'a long password');
         expect(a.id).toMatch(/^[A-Za-z0-9_-]{22}$/);
         expect(b.id).not.toBe(a.id);
-        expect(store.getConfig(a.id)).toMatchObject({ id: a.id, name: 'Casa', data: emptyData() });
+        expect(store.getConfig(a.id)).toMatchObject({ id: a.id, name: 'Home', data: emptyData() });
     });
 
     it('accepts only the right password, and none for an unknown id', async () => {
-        const { id } = await store.createConfig('Casa', 'a long password');
+        const { id } = await store.createConfig('Home', 'a long password');
         expect(await store.checkPassword(id, 'a long password')).toBe(true);
         expect(await store.checkPassword(id, 'a long passwore')).toBe(false);
         expect(await store.checkPassword(id, '')).toBe(false);
@@ -43,24 +43,24 @@ describe('customize store', () => {
     });
 
     it('keeps the data encrypted at rest: the file has no list password or URL', async () => {
-        const { id } = await store.createConfig('Sala de estar', 'a long password');
+        const { id } = await store.createConfig('Living room', 'a long password');
         const parsed = parseConfigData({
             lists: [{ id: 'a', name: 'Panel', provider: 'xtream', xtreamUrl: 'http://panel.example', xtreamUsername: 'joe', xtreamPassword: 'Sup3rS3cretPanelPw' }],
         });
         if ('errors' in parsed) throw new Error(parsed.errors.join(' '));
-        const updatedAt = store.updateConfig(id, 'Sala de estar', parsed.value);
+        const updatedAt = store.updateConfig(id, 'Living room', parsed.value);
         expect(updatedAt).toBeGreaterThan(0);
         expect(store.getConfig(id)!.data.lists[0].xtreamPassword).toBe('Sup3rS3cretPanelPw');
 
         const raw = fs.readFileSync(DB);
         // The name is stored in clear, so this is the right file
-        expect(raw.includes(Buffer.from('Sala de estar'))).toBe(true);
+        expect(raw.includes(Buffer.from('Living room'))).toBe(true);
         expect(raw.includes(Buffer.from('Sup3rS3cretPanelPw'))).toBe(false);
         expect(raw.includes(Buffer.from('panel.example'))).toBe(false);
     });
 
     it('signs sessions that expire, and refuses changed ones', async () => {
-        const { id } = await store.createConfig('Casa', 'a long password');
+        const { id } = await store.createConfig('Home', 'a long password');
         const token = store.signSession(id);
         expect(store.verifySession(token)).toBe(id);
         const [, exp, mac] = token.split('.');

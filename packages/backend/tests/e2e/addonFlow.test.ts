@@ -141,7 +141,7 @@ afterAll(async () => {
 });
 
 const token = (config: Record<string, unknown>) => Buffer.from(JSON.stringify(config)).toString('base64url');
-const m3uToken = () => token({ provider: 'm3u', m3uUrl: `${base}/list.m3u`, enableEpg: true, catalogName: 'Casa' });
+const m3uToken = () => token({ provider: 'm3u', m3uUrl: `${base}/list.m3u`, enableEpg: true, catalogName: 'Home' });
 
 async function metas(t: string, extra = ''): Promise<MetaPreview[]> {
     const res = await request(app).get(`/${t}/catalog/tv/iptv_channels${extra ? '/' + extra : ''}.json`);
@@ -170,7 +170,7 @@ describe('M3U playlist, end to end', () => {
         const res = await request(app).get(`/${m3uToken()}/manifest.json`);
         expect(res.status).toBe(200);
         expect(res.body.name).toBe('NexoTV');
-        expect(res.body.catalogs[0].name).toBe('Casa');
+        expect(res.body.catalogs[0].name).toBe('Home');
         expect(res.body.catalogs[0].genres).toEqual(['All Channels', 'Abertos', 'Esportes']);
         expect(res.body.behaviorHints.configureUrl).toMatch(/\/configure$/);
         expect(res.body.behaviorHints).not.toHaveProperty('epgProvider');
@@ -222,7 +222,7 @@ describe('M3U playlist, end to end', () => {
     it('keeps movie and series entries when M3U_INCLUDE_VOD is on', async () => {
         env.M3U_INCLUDE_VOD = true;
         try {
-            const t = token({ provider: 'm3u', m3uUrl: `${base}/list.m3u`, catalogName: 'Com VOD' });
+            const t = token({ provider: 'm3u', m3uUrl: `${base}/list.m3u`, catalogName: 'With VOD' });
             expect(names(await metas(t))).toEqual([
                 'Globo HD', 'ESPN Brasil', 'SporTV 2', 'Tropa de Elite (2007)', 'Cidade Invisivel S01 E01',
             ]);
@@ -272,7 +272,7 @@ describe('native Stremio guide, end to end', () => {
     it('declares the guide and returns paged metasDetailed with the day schedule', async () => {
         env.EPG_NATIVE_ENABLED = true;
         try {
-            const t = token({ provider: 'm3u', m3uUrl: `${base}/list.m3u`, enableEpg: true, catalogName: 'Guia' });
+            const t = token({ provider: 'm3u', m3uUrl: `${base}/list.m3u`, enableEpg: true, catalogName: 'Guide' });
             const manifest = (await request(app).get(`/${t}/manifest.json`)).body;
             expect(manifest.behaviorHints.epgProvider).toBe(true);
             expect(manifest.catalogs[0].extra.map((e: { name: string }) => e.name)).toContain('date');
@@ -454,7 +454,7 @@ describe('live TV details for Stremio, end to end', () => {
     it('leaves the NOW and UPCOMING text out when the native guide is on', async () => {
         env.EPG_NATIVE_ENABLED = true;
         try {
-            const t = token({ provider: 'm3u', m3uUrl: `${base}/list.m3u`, enableEpg: true, catalogName: 'Guia texto' });
+            const t = token({ provider: 'm3u', m3uUrl: `${base}/list.m3u`, enableEpg: true, catalogName: 'Guide text' });
             const [globo] = await metas(t);
             const text = await description(t, globo.id);
             expect(text).toBe('📺 CHANNEL: Globo HD');

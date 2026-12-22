@@ -65,8 +65,8 @@ describe('parseProfile', () => {
 
 describe('names for files and profiles', () => {
     it('accepts only flat lowercase names', () => {
-        expect(isProfileName('casa-1')).toBe(true);
-        for (const bad of ['', 'Casa', '../x', 'a/b', '-x', 'a'.repeat(41)]) expect(isProfileName(bad)).toBe(false);
+        expect(isProfileName('home-1')).toBe(true);
+        for (const bad of ['', 'Home', '../x', 'a/b', '-x', 'a'.repeat(41)]) expect(isProfileName(bad)).toBe(false);
         expect(isLogoFile('band.png')).toBe(true);
         expect(isLogoFile('band.webp')).toBe(true);
         for (const bad of ['band.svg', 'Band.png', '../band.png', 'a/b.png', '.png', 'band..png']) expect(isLogoFile(bad)).toBe(false);
@@ -79,30 +79,30 @@ describe('applyCuration', () => {
     it('puts categories first in the written order, then the other groups in provider order', () => {
         const p = profile({
             categories: [
-                { name: 'Esportes', groups: ['⚡ SPORTV / ULTRA'] },
-                { name: 'Abertos', groups: ['⚡ globos / ultra', '⚡ ABERTOS / ULTRA'] },
+                { name: 'Sports', groups: ['⚡ SPORTV / ULTRA'] },
+                { name: 'Free TV', groups: ['⚡ globos / ultra', '⚡ ABERTOS / ULTRA'] },
             ],
             hideGroups: ['⚡ ADULTOS / ULTRA'],
         });
         const r = applyCuration(CHANNELS, GROUPS, p, opts);
-        expect(r.genres).toEqual(['Esportes', 'Abertos', '⚡ CINE / ULTRA']);
+        expect(r.genres).toEqual(['Sports', 'Free TV', '⚡ CINE / ULTRA']);
         expect(r.channels.map(c => [c.name, c.category])).toEqual([
-            ['SporTV HD', 'Esportes'], ['GLOBO SP HD', 'Abertos'], ['SBT HD', 'Abertos'], ['BAND HDTV', 'Abertos'], ['Movie 1', '⚡ CINE / ULTRA'],
+            ['SporTV HD', 'Sports'], ['GLOBO SP HD', 'Free TV'], ['SBT HD', 'Free TV'], ['BAND HDTV', 'Free TV'], ['Movie 1', '⚡ CINE / ULTRA'],
         ]);
         expect(r.report).toEqual({ channels: 5, hiddenChannels: 1, renamedChannels: 0, mergedChannels: 0, mergedSources: 0, merges: [], unmatched: [] });
     });
 
     it('renames a channel, moves it, gives it a logo, and leaves the input untouched', () => {
         const before = JSON.stringify(CHANNELS);
-        const p = profile({ channels: [{ name: 'Band', category: 'Abertos', logo: 'band.png', sources: [{ match: 'band hdtv' }] }] });
+        const p = profile({ channels: [{ name: 'Band', category: 'Free TV', logo: 'band.png', sources: [{ match: 'band hdtv' }] }] });
         const band = applyCuration(CHANNELS, GROUPS, p, opts).channels.find(c => c.id === '6')!;
-        expect(band).toMatchObject({ name: 'Band', category: 'Abertos', logo: 'https://host/curation/p/logos/band.png', curatedLogo: true });
-        expect(band.attributes).toMatchObject({ 'group-title': 'Abertos', 'tvg-logo': 'https://host/curation/p/logos/band.png' });
+        expect(band).toMatchObject({ name: 'Band', category: 'Free TV', logo: 'https://host/curation/p/logos/band.png', curatedLogo: true });
+        expect(band.attributes).toMatchObject({ 'group-title': 'Free TV', 'tvg-logo': 'https://host/curation/p/logos/band.png' });
         expect(JSON.stringify(CHANNELS)).toBe(before);
     });
 
     it('hides the groups no category takes when otherGroups is hide', () => {
-        const p = profile({ otherGroups: 'hide', categories: [{ name: 'Esportes', groups: ['⚡ SPORTV / ULTRA'] }] });
+        const p = profile({ otherGroups: 'hide', categories: [{ name: 'Sports', groups: ['⚡ SPORTV / ULTRA'] }] });
         const r = applyCuration(CHANNELS, GROUPS, p, opts);
         expect(r.channels.map(c => c.name)).toEqual(['SporTV HD']);
         expect(r.report.hiddenChannels).toBe(5);
@@ -195,15 +195,15 @@ describe('merged channels', () => {
     it('puts the best quality first, so Watch live opens it', () => {
         const names = ['Channel SD', 'Channel HD', 'Channel', 'Channel HD+', 'Channel FHD', 'Channel UHD', 'Channel 4K', 'Channel ( Alter )', 'Channel H265'];
         const list = names.map((n, i) => v(String(i + 1), n, 'A'));
-        const [canal] = applyCuration(list, ['A'], profile({ mergeVariants: true }), opts).channels;
-        expect((canal.variants as Array<{ label: string }>).map(x => x.label)).toEqual(['4K', 'UHD', 'FHD', 'H265', 'HD+', 'HD', 'Default', 'ALT', 'SD']);
+        const [channel] = applyCuration(list, ['A'], profile({ mergeVariants: true }), opts).channels;
+        expect((channel.variants as Array<{ label: string }>).map(x => x.label)).toEqual(['4K', 'UHD', 'FHD', 'H265', 'HD+', 'HD', 'Default', 'ALT', 'SD']);
     });
 
     it('keeps the order of a channel merged by hand', () => {
         const list = [v('1', 'Channel HD', 'A'), v('2', 'Channel UHD', 'A')];
         const p = profile({ channels: [{ name: 'Channel', sources: [{ match: 'Channel HD' }, { match: 'Channel UHD' }] }] });
-        const [canal] = applyCuration(list, ['A'], p, opts).channels;
-        expect((canal.variants as Array<{ url: string }>).map(x => x.url)).toEqual(['http://p/1', 'http://p/2']);
+        const [channel] = applyCuration(list, ['A'], p, opts).channels;
+        expect((channel.variants as Array<{ url: string }>).map(x => x.url)).toEqual(['http://p/1', 'http://p/2']);
     });
 
     it('gives two merges with the same name different ids', () => {
@@ -236,12 +236,12 @@ describe('profile order and extra guides', () => {
 
     it('lists channels with a rule in the order the profile writes them, then the rest in provider order', () => {
         const p = profile({
-            categories: [{ name: 'Futebol', groups: ['PPV'] }],
+            categories: [{ name: 'Football', groups: ['PPV'] }],
             channels: [
-                { name: 'Premiere 2', category: 'Futebol', sources: [{ match: 'PREMIERE 2 UHD' }, { match: 'PREMIERE 2 HD' }] },
-                { name: 'SporTV', category: 'Futebol', sources: [{ match: 'SporTV HD' }] },
-                { name: 'HBO Max', category: 'Futebol', sources: [{ match: 'HBO MAX HD' }] },
-                { name: 'Prime Video', category: 'Futebol', sources: [{ match: 'Prime Video' }] },
+                { name: 'Premiere 2', category: 'Football', sources: [{ match: 'PREMIERE 2 UHD' }, { match: 'PREMIERE 2 HD' }] },
+                { name: 'SporTV', category: 'Football', sources: [{ match: 'SporTV HD' }] },
+                { name: 'HBO Max', category: 'Football', sources: [{ match: 'HBO MAX HD' }] },
+                { name: 'Prime Video', category: 'Football', sources: [{ match: 'Prime Video' }] },
             ],
         });
         const r = applyCuration(LIST, GROUPS, p, opts);
@@ -346,15 +346,15 @@ describe('group logos', () => {
     // The provider names each channel of an event group after the day's game, so tomorrow's names differ
     const TODAY = [ev('1', '(01) ⏰ 15:00 • Everton x Liverpool •', 'EVENTOS'), ev('2', '(02)', 'EVENTOS'), ev('3', 'BAND HD', 'Abertos')];
     const TOMORROW = [ev('1', '(01) ⏰ 16:00 • Roma x Monza •', 'EVENTOS'), ev('2', '(02) ⏰ 18:30 • Coritiba x Flamengo •', 'EVENTOS'), ev('3', 'BAND HD', 'Abertos')];
-    const p = () => profile({ groupLogos: [{ group: 'eventos', logo: 'eventos.png' }] });
+    const p = () => profile({ groupLogos: [{ group: 'eventos', logo: 'events.png' }] });
 
     it('gives every channel of the group the logo, whatever the day names it', () => {
         for (const list of [TODAY, TOMORROW]) {
             const r = applyCuration(list, ['EVENTOS', 'Abertos'], p(), opts);
             const [a, b, band] = r.channels;
             for (const c of [a, b]) {
-                expect(c).toMatchObject({ logo: 'https://host/logos/eventos.png', curatedLogo: true });
-                expect(c.attributes?.['tvg-logo']).toBe('https://host/logos/eventos.png');
+                expect(c).toMatchObject({ logo: 'https://host/logos/events.png', curatedLogo: true });
+                expect(c.attributes?.['tvg-logo']).toBe('https://host/logos/events.png');
             }
             expect(band).toMatchObject({ logo: 'http://p/generic.png' });
             expect(band.curatedLogo).toBeUndefined();
@@ -364,12 +364,12 @@ describe('group logos', () => {
 
     it('leaves the logo of a channel rule first', () => {
         const q = profile({
-            groupLogos: [{ group: 'EVENTOS', logo: 'eventos.png' }],
-            channels: [{ name: '(02)', logo: 'dois.png', sources: [{ match: '(02)' }] }],
+            groupLogos: [{ group: 'EVENTOS', logo: 'events.png' }],
+            channels: [{ name: '(02)', logo: 'two.png', sources: [{ match: '(02)' }] }],
         });
         const r = applyCuration(TODAY, ['EVENTOS', 'Abertos'], q, opts);
-        expect(r.channels.find(c => c.id === '2')!.logo).toBe('https://host/logos/dois.png');
-        expect(r.channels.find(c => c.id === '1')!.logo).toBe('https://host/logos/eventos.png');
+        expect(r.channels.find(c => c.id === '2')!.logo).toBe('https://host/logos/two.png');
+        expect(r.channels.find(c => c.id === '1')!.logo).toBe('https://host/logos/events.png');
     });
 
     it('logos a merged channel without a logo of its own', () => {

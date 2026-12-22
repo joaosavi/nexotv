@@ -108,8 +108,8 @@ function writeProfile(name: string, profile: unknown) {
 
 const PROFILE = {
     categories: [
-        { name: 'Esportes', groups: ['⚡ SPORTV / ULTRA'] },
-        { name: 'Abertos', groups: ['⚡ GLOBOS / ULTRA', '⚡ ABERTOS / ULTRA'] },
+        { name: 'Sports', groups: ['⚡ SPORTV / ULTRA'] },
+        { name: 'Free TV', groups: ['⚡ GLOBOS / ULTRA', '⚡ ABERTOS / ULTRA'] },
     ],
     hideGroups: ['⚡ ADULTOS / ULTRA'],
     channels: [{ name: 'Band', logo: 'band.png', sources: [{ match: 'BAND HDTV' }] }],
@@ -126,9 +126,9 @@ beforeAll(async () => {
     app.use(apiRouter);
     mountCuration(app);
     app.use(stremioRouter);
-    writeProfile('casa', PROFILE);
-    fs.mkdirSync(path.join(DIR, 'casa', 'logos'), { recursive: true });
-    fs.writeFileSync(path.join(DIR, 'casa', 'logos', 'band.png'), PNG);
+    writeProfile('home', PROFILE);
+    fs.mkdirSync(path.join(DIR, 'home', 'logos'), { recursive: true });
+    fs.writeFileSync(path.join(DIR, 'home', 'logos', 'band.png'), PNG);
 });
 
 afterAll(async () => {
@@ -142,50 +142,50 @@ const get = (p: string) => request(app).get(p).set('Host', 'tv.example');
 
 describe('curated install', () => {
     it('orders genres by the profile and hides the hidden group', async () => {
-        const manifest = (await get(`/${install({ curation: 'casa' })}/manifest.json`)).body;
-        expect(manifest.catalogs[0].genres).toEqual(['All Channels', 'Esportes', 'Abertos']);
+        const manifest = (await get(`/${install({ curation: 'home' })}/manifest.json`)).body;
+        expect(manifest.catalogs[0].genres).toEqual(['All Channels', 'Sports', 'Free TV']);
         const plain = (await get(`/${install()}/manifest.json`)).body.idPrefixes;
         expect(manifest.idPrefixes).toEqual([...plain, plain[0].replace(/^xc/, 'cu')]);
     });
 
     it('serves renamed channels with the curated logo from this host', async () => {
-        const metas = (await get(`/${install({ curation: 'casa' })}/catalog/tv/iptv_channels.json`)).body.metas;
+        const metas = (await get(`/${install({ curation: 'home' })}/catalog/tv/iptv_channels.json`)).body.metas;
         expect(metas.map((m: any) => [m.name, m.genres[0]])).toEqual([
             // Band has a channel rule, so it leads its genre ahead of the provider order
-            ['SporTV HD', 'Esportes'], ['Band', 'Abertos'], ['GLOBO SP HD', 'Abertos'],
+            ['SporTV HD', 'Sports'], ['Band', 'Free TV'], ['GLOBO SP HD', 'Free TV'],
         ]);
         const band = metas[1];
-        expect(band.logo).toMatch(/^http:\/\/tv\.example\/curation\/casa\/logos\/band\.png\?v=\d+$/);
+        expect(band.logo).toMatch(/^http:\/\/tv\.example\/curation\/home\/logos\/band\.png\?v=\d+$/);
         expect(band.poster).toBe(band.logo);
-        const meta = (await get(`/${install({ curation: 'casa' })}/meta/tv/${band.id}.json`)).body.meta;
+        const meta = (await get(`/${install({ curation: 'home' })}/meta/tv/${band.id}.json`)).body.meta;
         expect(meta.name).toBe('Band');
-        const streams = (await get(`/${install({ curation: 'casa' })}/stream/tv/${band.id}.json`)).body.streams;
+        const streams = (await get(`/${install({ curation: 'home' })}/stream/tv/${band.id}.json`)).body.streams;
         expect(streams[0]).toMatchObject({ name: 'Band', url: `${base}/live/band.m3u8` });
     });
 
     it('sends no background with a curated logo, so the player does not stretch the logo over the screen', async () => {
-        const metas = (await get(`/${install({ curation: 'casa' })}/catalog/tv/iptv_channels.json`)).body.metas;
+        const metas = (await get(`/${install({ curation: 'home' })}/catalog/tv/iptv_channels.json`)).body.metas;
         const band = metas.find((m: any) => m.name === 'Band');
         const sportv = metas.find((m: any) => m.name === 'SporTV HD');
         expect(band).not.toHaveProperty('background');
         expect(sportv.background).toBe(sportv.poster);
-        const meta = (await get(`/${install({ curation: 'casa' })}/meta/tv/${band.id}.json`)).body.meta;
+        const meta = (await get(`/${install({ curation: 'home' })}/meta/tv/${band.id}.json`)).body.meta;
         expect(meta).not.toHaveProperty('background');
         expect(meta.logo).toBe(band.logo);
     });
 
     it('keeps the same channel ids as the uncurated install, so favourites survive', async () => {
         const plain = (await get(`/${install()}/catalog/tv/iptv_channels.json`)).body.metas.map((m: any) => m.id);
-        const curated = (await get(`/${install({ curation: 'casa' })}/catalog/tv/iptv_channels.json`)).body.metas.map((m: any) => m.id);
+        const curated = (await get(`/${install({ curation: 'home' })}/catalog/tv/iptv_channels.json`)).body.metas.map((m: any) => m.id);
         for (const id of curated) expect(plain).toContain(id);
     });
 
     it('serves the logo file as PNG and refuses paths outside the profile', async () => {
-        const ok = await get('/curation/casa/logos/band.png');
+        const ok = await get('/curation/home/logos/band.png');
         expect(ok.status).toBe(200);
         expect(ok.headers['content-type']).toBe('image/png');
         expect(ok.headers['x-content-type-options']).toBe('nosniff');
-        for (const bad of ['/curation/casa/logos/..%2Fprofile.json', '/curation/casa/logos/missing.png', '/curation/..%2F..%2Fetc/logos/passwd.png']) {
+        for (const bad of ['/curation/home/logos/..%2Fprofile.json', '/curation/home/logos/missing.png', '/curation/..%2F..%2Fetc/logos/passwd.png']) {
             expect((await get(bad)).status).toBe(404);
         }
     });
@@ -199,9 +199,9 @@ describe('curated install', () => {
     });
 
     it('reports the curation in check.json', async () => {
-        const check = (await get(`/${install({ curation: 'casa' })}/check.json`)).body;
+        const check = (await get(`/${install({ curation: 'home' })}/check.json`)).body;
         expect(check.curation).toEqual({
-            profile: 'casa', channels: 3, hiddenChannels: 1, renamedChannels: 1, mergedChannels: 0, mergedSources: 0, merges: [], unmatched: [],
+            profile: 'home', channels: 3, hiddenChannels: 1, renamedChannels: 1, mergedChannels: 0, mergedSources: 0, merges: [], unmatched: [],
         });
         expect((await get(`/${install()}/check.json`)).body).not.toHaveProperty('curation');
     });
@@ -230,7 +230,7 @@ describe('the old curation editor', () => {
             const res = await get(p).set('Authorization', 'Bearer correct horse battery');
             expect(res.status, p).toBe(404);
         }
-        expect((await request(app).put('/curation/api/profiles/novo').send({})).status).toBe(404);
+        expect((await request(app).put('/curation/api/profiles/new').send({})).status).toBe(404);
     });
 });
 
@@ -292,31 +292,31 @@ describe('profile order and extra guides', () => {
         token({ provider: 'm3u', m3uUrl: `${base}/guided.m3u`, enableEpg: true, epgUrl: `${base}/own.xml`, ...extra });
 
     beforeAll(() => {
-        writeProfile('guias', {
+        writeProfile('guides', {
             guides: [`${base}/extra.xml`, `${base}/broken.xml`],
-            categories: [{ name: 'Futebol', groups: [] }, { name: 'TV aberta', groups: [] }],
+            categories: [{ name: 'Football', groups: [] }, { name: 'Free TV', groups: [] }],
             otherGroups: 'hide',
             channels: [
-                { name: 'Premiere 2', category: 'Futebol', guide: 'premiere.extra', sources: [{ match: 'PREMIERE 2 UHD', label: 'Full HD' }, { match: 'PREMIERE 2 HD', label: 'HD' }] },
-                { name: 'Prime Video', category: 'Futebol', sources: [{ match: 'Prime Video' }] },
-                { name: 'ESPN', category: 'Futebol', sources: [{ match: 'ESPN' }] },
-                { name: 'Globo SP', category: 'TV aberta', sources: [{ match: 'GLOBO SP HD' }] },
-                { name: 'Band', category: 'TV aberta', guide: 'band.extra', sources: [{ match: 'BAND HDTV' }] },
-                { name: 'SBT', category: 'TV aberta', guide: 'sbt.missing', sources: [{ match: 'SBT HD' }] },
+                { name: 'Premiere 2', category: 'Football', guide: 'premiere.extra', sources: [{ match: 'PREMIERE 2 UHD', label: 'Full HD' }, { match: 'PREMIERE 2 HD', label: 'HD' }] },
+                { name: 'Prime Video', category: 'Football', sources: [{ match: 'Prime Video' }] },
+                { name: 'ESPN', category: 'Football', sources: [{ match: 'ESPN' }] },
+                { name: 'Globo SP', category: 'Free TV', sources: [{ match: 'GLOBO SP HD' }] },
+                { name: 'Band', category: 'Free TV', guide: 'band.extra', sources: [{ match: 'BAND HDTV' }] },
+                { name: 'SBT', category: 'Free TV', guide: 'sbt.missing', sources: [{ match: 'SBT HD' }] },
             ],
         });
     });
 
     it('lists each category in the order the profile writes the channels', async () => {
-        const metas = (await get(`/${guided({ curation: 'guias' })}/catalog/tv/iptv_channels.json`)).body.metas;
+        const metas = (await get(`/${guided({ curation: 'guides' })}/catalog/tv/iptv_channels.json`)).body.metas;
         expect(metas.map((m: any) => [m.name, m.genres[0]])).toEqual([
-            ['Premiere 2', 'Futebol'], ['Prime Video', 'Futebol'], ['ESPN', 'Futebol'],
-            ['Globo SP', 'TV aberta'], ['Band', 'TV aberta'], ['SBT', 'TV aberta'],
+            ['Premiere 2', 'Football'], ['Prime Video', 'Football'], ['ESPN', 'Football'],
+            ['Globo SP', 'Free TV'], ['Band', 'Free TV'], ['SBT', 'Free TV'],
         ]);
     });
 
     it('fills the guide of a channel the provider guide lacks from the profile guide, and keeps the provider guide first', async () => {
-        const t = guided({ curation: 'guias' });
+        const t = guided({ curation: 'guides' });
         const metas = (await get(`/${t}/catalog/tv/iptv_channels.json`)).body.metas;
         const desc = async (name: string) =>
             (await get(`/${t}/meta/tv/${metas.find((m: any) => m.name === name).id}.json`)).body.meta.description;
@@ -327,7 +327,7 @@ describe('profile order and extra guides', () => {
     });
 
     it('reads the profile guides only for a channel whose rule sets guide, and falls back to the provider id', async () => {
-        const t = guided({ curation: 'guias' });
+        const t = guided({ curation: 'guides' });
         const metas = (await get(`/${t}/catalog/tv/iptv_channels.json`)).body.metas;
         const desc = async (name: string) =>
             (await get(`/${t}/meta/tv/${metas.find((m: any) => m.name === name).id}.json`)).body.meta.description;
@@ -338,7 +338,7 @@ describe('profile order and extra guides', () => {
     });
 
     it('reports each extra guide and the channels with a guide in check.json', async () => {
-        const check = (await get(`/${guided({ curation: 'guias' })}/check.json`)).body.curation;
+        const check = (await get(`/${guided({ curation: 'guides' })}/check.json`)).body.curation;
         expect(check.channelsWithGuide).toBe(4);
         expect(check.guides).toEqual([
             { host: base.replace('http://', ''), channels: 4 },
@@ -349,7 +349,7 @@ describe('profile order and extra guides', () => {
     it('downloads a guide once for every install that uses the profile', async () => {
         const before = extraHits;
         expect(before).toBe(1);
-        await get(`/${guided({ curation: 'guias', posterShape: 'square' })}/check.json`);
+        await get(`/${guided({ curation: 'guides', posterShape: 'square' })}/check.json`);
         expect(extraHits).toBe(before);
     });
 });
