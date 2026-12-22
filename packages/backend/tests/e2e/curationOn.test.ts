@@ -74,7 +74,7 @@ function provider(req: http.IncomingMessage, res: http.ServerResponse) {
     if (req.url?.startsWith('/own.xml')) return xmltv(res, [['globo.own', 'Jornal Nacional'], ['sbt.own', 'Programa do Ratinho']]);
     if (req.url?.startsWith('/extra.xml')) {
         extraHits++;
-        return xmltv(res, [['band.extra', 'Jornal da Band'], ['premiere.extra', 'Flamengo x Palmeiras'], ['globo.own', 'Programa errado'], ['espn.x', 'Jogo de outro país']]);
+        return xmltv(res, [['band.extra', 'Jornal da Band'], ['premiere.extra', 'Flamengo x Palmeiras'], ['globo.own', 'Wrong programme'], ['espn.x', 'Match from another country']]);
     }
     if (req.url?.startsWith('/broken.xml')) {
         res.writeHead(500);
@@ -192,10 +192,10 @@ describe('curated install', () => {
 
     it('picks up an edited profile without a restart', async () => {
         const t = install({ curation: 'edit' });
-        writeProfile('edit', { categories: [{ name: 'Primeiro', groups: ['⚡ ABERTOS / ULTRA'] }] });
-        expect((await get(`/${t}/manifest.json`)).body.catalogs[0].genres[1]).toBe('Primeiro');
-        writeProfile('edit', { categories: [{ name: 'Outro', groups: ['⚡ ABERTOS / ULTRA'] }] });
-        expect((await get(`/${t}/manifest.json`)).body.catalogs[0].genres[1]).toBe('Outro');
+        writeProfile('edit', { categories: [{ name: 'First', groups: ['⚡ ABERTOS / ULTRA'] }] });
+        expect((await get(`/${t}/manifest.json`)).body.catalogs[0].genres[1]).toBe('First');
+        writeProfile('edit', { categories: [{ name: 'Second', groups: ['⚡ ABERTOS / ULTRA'] }] });
+        expect((await get(`/${t}/manifest.json`)).body.catalogs[0].genres[1]).toBe('Second');
     });
 
     it('reports the curation in check.json', async () => {

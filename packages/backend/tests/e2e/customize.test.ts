@@ -542,11 +542,11 @@ describe('cfg_ install with the native guide grid', () => {
     let id = '';
     let token = '';
     beforeAll(async () => {
-        ({ id, token } = await create('Grade'));
+        ({ id, token } = await create('Grid'));
     });
 
     async function install(data: object) {
-        expect((await authed(request(app).put('/customize/api/config'), token).send({ name: 'Grade', data })).status).toBe(200);
+        expect((await authed(request(app).put('/customize/api/config'), token).send({ name: 'Grid', data })).status).toBe(200);
         return id;
     }
 

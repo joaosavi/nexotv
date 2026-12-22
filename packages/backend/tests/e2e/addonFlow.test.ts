@@ -82,9 +82,9 @@ function provider(req: http.IncomingMessage, res: http.ServerResponse) {
     if (url.pathname === '/order.m3u') {
         res.writeHead(200, { 'Content-Type': 'audio/x-mpegurl' });
         return res.end(['#EXTM3U',
-            '#EXTINF:-1 group-title="Zeta",Canal Z', `${base}/live/z.m3u8`,
-            '#EXTINF:-1 group-title="Alfa",Canal A', `${base}/live/a.m3u8`,
-            '#EXTINF:-1 group-title="Zeta",Canal Z2', `${base}/live/z2.m3u8`,
+            '#EXTINF:-1 group-title="Zeta",Channel Z', `${base}/live/z.m3u8`,
+            '#EXTINF:-1 group-title="Alfa",Channel A', `${base}/live/a.m3u8`,
+            '#EXTINF:-1 group-title="Zeta",Channel Z2', `${base}/live/z2.m3u8`,
         ].join('\n'));
     }
     if (url.pathname === '/vod-only.m3u') {
