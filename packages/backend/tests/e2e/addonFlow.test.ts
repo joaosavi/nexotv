@@ -358,11 +358,9 @@ describe('source check, end to end', () => {
     });
 
     it('fails an unreachable host with a plain reason', async () => {
-        const closed = http.createServer();
-        await new Promise<void>(resolve => closed.listen(0, '127.0.0.1', resolve));
-        const { port } = closed.address() as { port: number };
-        await new Promise<void>(resolve => closed.close(() => resolve()));
-        const c = await check(token({ provider: 'm3u', m3uUrl: `http://127.0.0.1:${port}/list.m3u` }));
+        // Port 2 is below every ephemeral range, so listen(0) never hands it out. A port that
+        // was opened and closed here can go to the server supertest starts for this request.
+        const c = await check(token({ provider: 'm3u', m3uUrl: 'http://127.0.0.1:2/list.m3u' }));
         expect(c.ok).toBe(false);
         expect(c.error).toBe('127.0.0.1 refused the connection. Check the address and port.');
     });
