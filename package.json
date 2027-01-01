@@ -8,6 +8,7 @@
     "start": "pnpm --filter backend start",
     "build:worker": "pnpm --filter frontend build && node scripts/build-worker.mjs && pnpm --filter backend exec tsc -p worker",
     "dev:worker": "wrangler dev",
+    "test:worker": "node --test scripts/test-worker.mjs",
     "deploy": "wrangler deploy"
   },
   "devDependencies": {
