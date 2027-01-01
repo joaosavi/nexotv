@@ -2,7 +2,7 @@ import { handleAsNodeRequest } from 'cloudflare:node';
 import { DurableObject } from 'cloudflare:workers';
 import express from 'express';
 import { storage } from './database';
-import { providerCache } from './cache';
+import { providerCache, serveSmallInstall } from './cache';
 import { useProviderCache } from '../src/utils/providerCache';
 import { jsonBody } from '../src/middleware/jsonBody';
 import { createHash } from 'node:crypto';
@@ -82,6 +82,10 @@ export default {
             return env.CONFIGS.getByName('customize').fetch(forwarded);
         }
         if (/^\/[^/]+\/(?:manifest|check)\.json$|^\/[^/]+\/(?:stream|catalog|meta|logo)\//.test(path)) {
+            if (request.method === 'GET') {
+                const hit = await serveSmallInstall(token, () => handleAsNodeRequest(7000, forwarded));
+                if (hit) return hit;
+            }
             const key = createHash('sha256').update(token).digest('hex');
             return env.CONFIGS.getByName(key).fetch(forwarded);
         }
