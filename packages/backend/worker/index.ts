@@ -3,7 +3,7 @@ import { DurableObject } from 'cloudflare:workers';
 import express from 'express';
 import { storage } from './database';
 import { providerCache } from './cache';
-import { useProviderCache } from '../src/addon/M3UEPGAddon';
+import { useProviderCache } from '../src/utils/providerCache';
 import { jsonBody } from '../src/middleware/jsonBody';
 import { createHash } from 'node:crypto';
 import config from '../src/config/env';

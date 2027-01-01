@@ -53,7 +53,10 @@ router.use('/:token', async (req: any, res, next) => {
         // A saved configuration: the id is the secret, no password needed
         const record = getConfig(cfgId);
         if (!record) return res.status(404).json({ error: 'Unknown configuration' });
-        const built = multiAddonConfig(record, () => getConfig(cfgId)?.data.profile ?? null);
+        // Only a reused interface needs to observe later profile edits.
+        const built = multiAddonConfig(record, REUSE_BUILDS
+            ? () => getConfig(cfgId)?.data.profile ?? null
+            : () => record.data.profile);
         config = built.config;
         ifaceKey = built.key;
         req.customizeId = cfgId;

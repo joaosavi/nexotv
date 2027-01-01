@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import LRUCache from '../utils/lruCache';
+import { channelsCache, guideCache } from '../utils/providerCache';
 import * as sqliteCache from '../utils/sqliteCache';
 import { makeLogger } from '../utils/logger';
 import { parseEPG, getCurrentProgram, getUpcomingPrograms } from '../parsers/epgParser';
@@ -22,18 +23,6 @@ const MAX_CACHE_ENTRIES = env.MAX_CACHE_ENTRIES;
 
 // Workers keep a build for one request and share only serialized provider data.
 export const REUSE_BUILDS = CACHE_ENABLED && !env.WORKER;
-interface ProviderCache {
-    get(key: string): any;
-    set(key: string, value: unknown, ttlMs: number): Promise<void> | void;
-    del(key: string): Promise<void> | void;
-}
-
-let channelsCache: ProviderCache = { get: sqliteCache.getRaw, set: sqliteCache.setRaw, del: sqliteCache.del };
-let guideCache: ProviderCache = sqliteCache;
-
-export function useProviderCache(cache: ProviderCache) {
-    channelsCache = guideCache = cache;
-}
 
 if (CACHE_ENABLED && !env.WORKER) {
     sqliteCache.init(env.SQLITE_PATH);

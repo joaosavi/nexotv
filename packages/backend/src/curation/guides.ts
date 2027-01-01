@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { guideCache } from '../utils/providerCache';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { Readable } from 'stream';
 import env from '../config/env';
@@ -81,6 +83,16 @@ function sweep(now: number) {
     }
 }
 
+async function loadGuide(url: string, nativeDays?: number): Promise<Programmes> {
+    if (!env.WORKER || !env.CACHE_ENABLED) return download(url, nativeDays);
+    const key = 'extra-guide:' + createHash('sha256').update(keyOf(url, nativeDays)).digest('hex');
+    const cached = await guideCache.get(key);
+    if (cached) return cached;
+    const data = await download(url, nativeDays);
+    await guideCache.set(key, data, env.EPG_UPDATE_INTERVAL_MS);
+    return data;
+}
+
 function refresh(url: string, nativeDays?: number): Promise<void> {
     const now = Date.now();
     sweep(now);
@@ -96,7 +108,7 @@ function refresh(url: string, nativeDays?: number): Promise<void> {
     if (age < wait) return Promise.resolve();
     if (!entry.pending) {
         const e = entry;
-        e.pending = download(url, nativeDays)
+        e.pending = loadGuide(url, nativeDays)
             .then(data => { e.data = data; e.error = null; })
             .catch(err => {
                 e.error = err instanceof Error ? err.message : String(err);
