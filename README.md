@@ -63,6 +63,16 @@ To use the addon from other devices, serve NexoTV over HTTPS, for example behind
 
 A [`docker-compose.yml`](docker-compose.yml) is included. Copy [`.env.example`](.env.example) to `.env` and run `docker compose up -d`.
 
+### Self-host on Cloudflare Workers
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/joaosavi/nexotv)
+
+Set `CONFIG_SECRET` to the output of `openssl rand -hex 32` and keep it across deployments. Open `/configure` on your HTTPS Worker URL. Cloudflare serves the pages through Workers Static Assets and caches channels and guides with the Cache API. SQLite-backed Durable Objects handle large lists and store encrypted configurations when `CUSTOMIZE_ENABLED=true`.
+
+From a local checkout with Node 22 and pnpm, run `pnpm install`, then `pnpm run dev:worker` to preview or `pnpm run deploy` to deploy. Set the secret with `pnpm exec wrangler secret put CONFIG_SECRET` before installing an addon. For local secrets, copy `.dev.vars.example` to `.dev.vars`.
+
+Start with a small list on Workers Free. The defaults in [wrangler.jsonc](wrangler.jsonc) cap M3U at 4 MiB, XMLTV at 8 MiB and dynamic requests at 60 per IP per minute. Large catalogs, including iptv-org, can exceed [runtime limits](https://developers.cloudflare.com/workers/platform/limits/). For [curation](docs/curation.md), put profiles under `data/curation/<profile>/` before running the deploy command. Redeploy after edits.
+
 ## Configuration
 
 NexoTV runs with no configuration. These are the variables most installs change:
