@@ -8,7 +8,9 @@
     "start": "pnpm --filter backend start"
   },
   "devDependencies": {
-    "concurrently": "^8.0.0"
+    "@cloudflare/workers-types": "^5.20261229.1",
+    "concurrently": "^8.0.0",
+    "wrangler": "4"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
