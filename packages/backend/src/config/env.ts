@@ -13,8 +13,9 @@ function findRepoRoot(startDir: string): string {
         dir = parent;
     }
 }
-const repoRoot = findRepoRoot(__dirname);
-dotenv.config({ path: path.join(repoRoot, '.env') });
+const worker = process.env.NEXOTV_WORKER === 'true';
+const repoRoot = worker ? '/bundle' : findRepoRoot(__dirname);
+if (!worker) dotenv.config({ path: path.join(repoRoot, '.env') });
 
 // 100,000 entries is a 12.5 MB profile and request body; a larger value would leave the body without a limit
 const MAX_ENTRIES_CEILING = 100000;
@@ -28,6 +29,7 @@ function maxEntries(raw: string | undefined): number {
 }
 
 const env = {
+    WORKER: worker,
     PORT: parseInt(process.env.PORT || '7000', 10),
     DEBUG: (process.env.DEBUG_MODE || '').toLowerCase() === 'true',
     CACHE_ENABLED: (process.env.CACHE_ENABLED || 'true').toLowerCase() !== 'false',

@@ -1,4 +1,4 @@
-import { CACHE_ENABLED } from './M3UEPGAddon';
+import { REUSE_BUILDS } from './M3UEPGAddon';
 import type { M3UEPGAddon } from './M3UEPGAddon';
 import { CheckStep, SourceStats, computeStats } from './sourceReport';
 import type { CurationReport } from '../curation/apply';
@@ -37,7 +37,7 @@ export async function runCheck(addon: M3UEPGAddon): Promise<CheckResult> {
         } catch {
             // The failure is in the new report
         }
-        if (CACHE_ENABLED) addon._evictFromMemory();
+        if (REUSE_BUILDS) addon._evictFromMemory();
         report = addon.lastReport;
     }
 

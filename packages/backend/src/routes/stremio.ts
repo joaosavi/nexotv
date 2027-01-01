@@ -1,3 +1,4 @@
+import { REUSE_BUILDS } from '../addon/M3UEPGAddon';
 import { Router } from 'express';
 import { getRouter } from 'stremio-addon-sdk';
 import { tokenLimiter } from '../middleware/rateLimiter';
@@ -16,7 +17,6 @@ const router = Router();
 
 const INTERFACE_TTL_MS = env.CACHE_TTL_MS;
 const interfaceCache = new LRUCache({ max: env.MAX_CACHE_ENTRIES, ttl: INTERFACE_TTL_MS });
-const CACHE_ENABLED = env.CACHE_ENABLED;
 const tokenHashCache = new Map<string, string>();
 
 function maybeDecryptConfig(token: string) {
@@ -74,12 +74,12 @@ router.use('/:token', async (req: any, res, next) => {
         }
     }
 
-    let iface = CACHE_ENABLED ? interfaceCache.get(ifaceKey) : null;
+    let iface = REUSE_BUILDS ? interfaceCache.get(ifaceKey) : null;
     if (!iface) {
         try {
             log.debug('Building addon interface (cache miss)', ifaceKey);
             iface = await createAddon(config);
-            if (CACHE_ENABLED) {
+            if (REUSE_BUILDS) {
                 interfaceCache.set(ifaceKey, iface);
             }
         } catch (e) {
