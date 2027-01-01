@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { Readable } from 'stream';
 import env from '../config/env';
 import { parseEPGStream } from '../parsers/epgParser';
@@ -28,7 +29,14 @@ const MAX_REDIRECTS = 3;
  * download. Refreshed after EPG_UPDATE_INTERVAL_MS; a failed refresh keeps the
  * last good copy. Only reached through a profile, so never without CURATION_DIR.
  */
-const entries = new Map<string, Entry>();
+const shared = new Map<string, Entry>();
+const local = new AsyncLocalStorage<Map<string, Entry>>();
+const entries = () => local.getStore() ?? shared;
+
+// Workers cannot share pending downloads between request contexts.
+export function withGuideCache<T>(run: () => T): T {
+    return local.run(new Map(), run);
+}
 
 const keyOf = (url: string, nativeDays?: number) => `${nativeDays ?? 0} ${url}`;
 
@@ -68,8 +76,8 @@ async function download(url: string, nativeDays?: number): Promise<Programmes> {
 
 /** Drops the guides no install asked for in two refresh intervals. */
 function sweep(now: number) {
-    for (const [key, e] of entries) {
-        if (!e.pending && now - e.usedAt > 2 * env.EPG_UPDATE_INTERVAL_MS) entries.delete(key);
+    for (const [key, e] of entries()) {
+        if (!e.pending && now - e.usedAt > 2 * env.EPG_UPDATE_INTERVAL_MS) entries().delete(key);
     }
 }
 
@@ -77,10 +85,10 @@ function refresh(url: string, nativeDays?: number): Promise<void> {
     const now = Date.now();
     sweep(now);
     const key = keyOf(url, nativeDays);
-    let entry = entries.get(key);
+    let entry = entries().get(key);
     if (!entry) {
         entry = { data: {}, fetchedAt: 0, usedAt: now, pending: null, error: null };
-        entries.set(key, entry);
+        entries().set(key, entry);
     }
     entry.usedAt = now;
     const age = now - entry.fetchedAt;
@@ -97,7 +105,7 @@ function refresh(url: string, nativeDays?: number): Promise<void> {
             .finally(() => { e.fetchedAt = Date.now(); e.pending = null; });
     }
     // A guide already in memory answers now and refreshes in the background
-    return Object.keys(entry.data).length > 0 ? Promise.resolve() : entry.pending;
+    return !env.WORKER && Object.keys(entry.data).length > 0 ? Promise.resolve() : entry.pending;
 }
 
 /** Makes sure each guide is in memory, downloading the ones never loaded. Never throws. */
@@ -108,7 +116,7 @@ export async function loadExtraGuides(urls: string[], nativeDays?: number): Prom
 /** Programmes for one guide channel id from the first extra guide that has it. */
 export function extraProgrammes(urls: string[], nativeDays: number | undefined, id: string): any[] | undefined {
     for (const url of urls) {
-        const list = entries.get(keyOf(url, nativeDays))?.data[id];
+        const list = entries().get(keyOf(url, nativeDays))?.data[id];
         if (Array.isArray(list) && list.length > 0) return list;
     }
     return undefined;
@@ -123,7 +131,7 @@ export interface ExtraGuideStatus {
 /** What check.json shows for each extra guide: its host, the channels it has, or why it failed. */
 export function extraGuideStatus(urls: string[], nativeDays?: number): ExtraGuideStatus[] {
     return urls.map(url => {
-        const entry = entries.get(keyOf(url, nativeDays));
+        const entry = entries().get(keyOf(url, nativeDays));
         let host = url;
         try { host = new URL(url).host; } catch { /* keep the text */ }
         return {
@@ -136,11 +144,11 @@ export function extraGuideStatus(urls: string[], nativeDays?: number): ExtraGuid
 
 /** Every channel of one extra guide, and the error of its last download. Empty until loadExtraGuides ran. */
 export function extraGuideData(url: string, nativeDays?: number): { data: Programmes; error: string | null } {
-    const entry = entries.get(keyOf(url, nativeDays));
+    const entry = entries().get(keyOf(url, nativeDays));
     return { data: entry?.data ?? {}, error: entry?.error ?? null };
 }
 
 /** Test hook: forget every downloaded guide. */
 export function clearExtraGuides() {
-    entries.clear();
+    entries().clear();
 }

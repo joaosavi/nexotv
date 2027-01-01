@@ -50,7 +50,7 @@ function open(): Database.Database {
     if (db && dbPath === env.CUSTOMIZE_DB) return db;
     if (db) db.close();
     dbPath = env.CUSTOMIZE_DB;
-    fs.mkdirSync(path.dirname(path.resolve(dbPath)), { recursive: true });
+    if (!env.WORKER) fs.mkdirSync(path.dirname(path.resolve(dbPath)), { recursive: true });
     db = new Database(dbPath);
     db.exec(`
         CREATE TABLE IF NOT EXISTS configs (
@@ -126,14 +126,14 @@ export async function createConfig(name: string, password: string): Promise<{ id
     return { id, updatedAt: now };
 }
 
-const DUMMY_SALT = crypto.randomBytes(16);
+let dummySalt: Buffer;
 
 /** True when the id exists and the password is its own. Costs one scrypt either way. */
 export async function checkPassword(id: string, password: string): Promise<boolean> {
     const row = ID_PATTERN.test(id)
         ? open().prepare('SELECT pass_salt, pass_hash FROM configs WHERE id = ?').get(id) as { pass_salt: Buffer; pass_hash: Buffer } | undefined
         : undefined;
-    const hash = await hashPassword(password, row?.pass_salt ?? DUMMY_SALT);
+    const hash = await hashPassword(password, row?.pass_salt ?? (dummySalt ??= crypto.randomBytes(16)));
     if (!row) return false;
     return row.pass_hash.length === hash.length && crypto.timingSafeEqual(row.pass_hash, hash);
 }
@@ -170,7 +170,7 @@ export function getConfig(id: string): ConfigRecord | null {
         return null;
     }
     const record = { id, name: row.name, data, updatedAt: row.updated_at };
-    cache.set(id, record);
+    if (!env.WORKER) cache.set(id, record);
     return record;
 }
 

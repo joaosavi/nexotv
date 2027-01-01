@@ -67,10 +67,10 @@ router.use('/:token', async (req: any, res, next) => {
         }
         config.provider = config.provider || 'xtream';
 
-        ifaceKey = tokenHashCache.get(token);
+        ifaceKey = REUSE_BUILDS ? tokenHashCache.get(token) : undefined;
         if (!ifaceKey) {
             ifaceKey = 'iface:' + crypto.createHash('md5').update(token).digest('hex');
-            if (tokenHashCache.size < env.MAX_CACHE_ENTRIES) tokenHashCache.set(token, ifaceKey);
+            if (REUSE_BUILDS && tokenHashCache.size < env.MAX_CACHE_ENTRIES) tokenHashCache.set(token, ifaceKey);
         }
     }
 

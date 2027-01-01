@@ -1,4 +1,4 @@
-import rateLimit from 'express-rate-limit';
+import rateLimit from './limit';
 import env from '../config/env';
 import { makeLogger } from '../utils/logger';
 

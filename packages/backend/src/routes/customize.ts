@@ -1,5 +1,6 @@
 import express, { Express, Router, Request, Response, NextFunction } from 'express';
-import rateLimit, { RateLimitRequestHandler } from 'express-rate-limit';
+import rateLimit from '../middleware/limit';
+import type { RateLimitRequestHandler } from 'express-rate-limit';
 import fs from 'fs';
 import path from 'path';
 import env from '../config/env';
@@ -83,9 +84,9 @@ export function mountCustomize(app: Express) {
     const router = Router();
     router.use('/customize/api', api(makeLimiters()));
     router.use('/customize/api', (_req, res) => res.status(404).json({ error: 'Not found' }));
-    mountPage(router);
+    if (!env.WORKER) mountPage(router);
     app.use(router);
-    log.info(`[CUSTOMIZE] On; configurations in ${path.resolve(env.CUSTOMIZE_DB)}`);
+    if (!env.WORKER) log.info(`[CUSTOMIZE] On; configurations in ${path.resolve(env.CUSTOMIZE_DB)}`);
 }
 
 function mountPage(router: Router) {
