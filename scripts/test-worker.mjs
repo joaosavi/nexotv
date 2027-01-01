@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { gzipSync } from 'node:zlib';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { test } from 'node:test';
@@ -6,7 +7,14 @@ import { unstable_dev } from 'wrangler';
 
 test('Workers installation, provider cache and saved configurations', async t => {
     let downloads = 0;
+    let guideHits = 0;
     const provider = createServer((req, res) => {
+        if (req.url === '/guide.xml.gz') {
+            guideHits++;
+            const time = offset => new Date(Date.now() + offset).toISOString().replace(/[-:T]/g, '').slice(0, 14) + ' +0000';
+            return res.end(gzipSync('<tv><programme channel="demo" start="' + time(-60000) +
+                '" stop="' + time(60000) + '"><title>Live news</title></programme></tv>'));
+        }
         if (req.url.startsWith('/player_api.php')) {
             const channels = req.url.includes('get_live_streams');
             return res.end(JSON.stringify(channels ? [{ name: 'Demo', stream_id: 42 }] : []));
@@ -56,6 +64,15 @@ test('Workers installation, provider cache and saved configurations', async t =>
     assert.equal(streams[0].url, 'https://example.org/live.ts');
     assert.equal(downloads, 1);
 
+    const epgUrl = new URL('/guide.xml.gz', m3uUrl).href;
+    const guide = await json('/encrypt', { ...source, enableEpg: true, epgUrl });
+    const guided = '/' + guide.token;
+    assert.equal((await json(guided + '/check.json')).programmes, 1);
+    const catalog = await json(guided + '/catalog/tv/iptv_channels.json');
+    const { meta } = await json(guided + '/meta/tv/' + catalog.metas[0].id + '.json');
+    assert.match(meta.description, /Live news/);
+    assert.equal(guideHits, 1);
+
     const panel = { provider: 'xtream', xtreamUrl: new URL(m3uUrl).origin, xtreamUsername: 'demo' };
     const checkPanel = async xtreamPassword => {
         const { token } = await json('/encrypt', { ...panel, xtreamPassword });
@@ -66,6 +83,7 @@ test('Workers installation, provider cache and saved configurations', async t =>
     await Promise.all(['first', 'second'].map(checkPanel));
 
     const password = 'test-password-only';
+    assert.equal((await worker.fetch('/customize/api/config')).status, 401);
     const saved = await json('/customize/api/configs', { name: 'Test', password });
     const { data } = await json('/customize/api/config', null, saved.token);
     data.lists.push({ ...source, id: 'a', name: 'List A' });
