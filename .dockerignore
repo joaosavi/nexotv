@@ -38,3 +38,7 @@ docs/
 *.swp
 .DS_Store
 *.log
+
+.wrangler/
+.dev.vars*
+packages/backend/worker/generated/

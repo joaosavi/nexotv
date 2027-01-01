@@ -11,5 +11,5 @@
     "noImplicitAny": false
   },
   "include": ["./**/*.ts"],
-  "exclude": ["node_modules", "dist"]
+  "exclude": ["worker", "node_modules", "dist"]
 }

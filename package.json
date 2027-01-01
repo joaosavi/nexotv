@@ -5,7 +5,10 @@
   "scripts": {
     "dev": "concurrently \"pnpm --filter backend dev\" \"pnpm --filter frontend dev\"",
     "build": "pnpm --filter frontend build && pnpm --filter backend build",
-    "start": "pnpm --filter backend start"
+    "start": "pnpm --filter backend start",
+    "build:worker": "pnpm --filter frontend build && node scripts/build-worker.mjs && pnpm --filter backend exec tsc -p worker",
+    "dev:worker": "wrangler dev",
+    "deploy": "wrangler deploy"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261229.1",

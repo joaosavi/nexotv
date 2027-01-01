@@ -69,7 +69,7 @@ function safeEqual(a: string, b: string) {
 }
 
 router.post('/api/admin/clear-cache', (req, res) => {
-    if (!env.ADMIN_SECRET) {
+    if (env.WORKER || !env.ADMIN_SECRET) {
         return res.status(404).json({ error: 'Not found' });
     }
     // Header only: a query string ends up in access logs

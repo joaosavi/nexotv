@@ -72,7 +72,7 @@ const env = {
     METRICS_CRITICAL_HEAP_MB: parseInt(process.env.METRICS_CRITICAL_HEAP_MB || '768', 10),
     ADMIN_SECRET: process.env.ADMIN_SECRET || null,
     // Self-host only: folder of curation profiles. Unset, no curation code runs and no route exists.
-    CURATION_DIR: process.env.CURATION_DIR || null,
+    CURATION_DIR: worker ? '/bundle/generated' : process.env.CURATION_DIR || null,
     // Origin for curated logo URLs, such as https://tv.example.com. Unset, the request's origin is used.
     CURATION_PUBLIC_URL: (process.env.CURATION_PUBLIC_URL || '').replace(/\/+$/, '') || null,
     // Most entries one curation profile may hold; the size limits of a profile grow with it.
