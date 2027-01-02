@@ -3,12 +3,15 @@ import env from '../config/env';
 import { SourceReport, describeFetchError, describeHttpStatus, hostOf } from '../addon/sourceReport';
 import { loadGuide } from './guide';
 import { toXtreamOutput } from './xtreamOutput';
+import { fetchXtreamPanel } from './xtreamFetch';
 
-async function withTimeout(url: string, options: any, ms: number) {
+type XtreamAction = 'get_live_streams' | 'get_live_categories';
+
+async function fetchXtreamApi(base: string, action: XtreamAction, headers?: HeadersInit) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), ms);
+    const timer = setTimeout(() => controller.abort(), env.FETCH_TIMEOUT_MS);
     try {
-        return await fetch(url, { ...options, signal: controller.signal });
+        return await fetchXtreamPanel(`${base}&action=${action}`, { headers, signal: controller.signal });
     } finally {
         clearTimeout(timer);
     }
@@ -30,7 +33,8 @@ export async function fetchData(addonInstance: any) {
     }
     const host = hostOf(xtreamUrl);
 
-    const base = `${xtreamUrl}/player_api.php?username=${encodeURIComponent(xtreamUsername)}&password=${encodeURIComponent(xtreamPassword)}`;
+    const credentials = `username=${encodeURIComponent(xtreamUsername)}&password=${encodeURIComponent(xtreamPassword)}`;
+    const base = `${xtreamUrl}/player_api.php?${credentials}`;
 
     const liveHeaders: Record<string, string> = {};
     if (addonInstance.xtreamEtag) liveHeaders['If-None-Match'] = addonInstance.xtreamEtag;
@@ -40,8 +44,8 @@ export async function fetchData(addonInstance: any) {
     try {
         await validatePublicUrl(xtreamUrl);
         [liveResp, liveCatsResp] = await Promise.all([
-            withTimeout(`${base}&action=get_live_streams`, { headers: liveHeaders }, env.FETCH_TIMEOUT_MS),
-            withTimeout(`${base}&action=get_live_categories`, {}, env.FETCH_TIMEOUT_MS).catch(() => null)
+            fetchXtreamApi(base, 'get_live_streams', liveHeaders),
+            fetchXtreamApi(base, 'get_live_categories').catch(() => null)
         ]);
     } catch (e) {
         throw report.failWith('server', 'Panel connection', started,
@@ -128,8 +132,8 @@ export async function fetchData(addonInstance: any) {
         report.skip('guide', 'Program guide', 'Turned off');
         return;
     }
-    const customEpgUrl = config.epgUrl && typeof config.epgUrl === 'string' && config.epgUrl.trim() ? config.epgUrl.trim() : null;
+    const customEpgUrl = typeof config.epgUrl === 'string' ? config.epgUrl.trim() : '';
     await loadGuide(addonInstance, report, customEpgUrl
         ? { url: customEpgUrl, custom: true }
-        : { url: `${xtreamUrl}/xmltv.php?username=${encodeURIComponent(xtreamUsername)}&password=${encodeURIComponent(xtreamPassword)}`, custom: false, trusted: true });
+        : { url: `${xtreamUrl}/xmltv.php?${credentials}`, custom: false, trusted: true, fetchResponse: fetchXtreamPanel });
 }

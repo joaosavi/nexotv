@@ -2,7 +2,7 @@ import env from '../config/env';
 import { addonBuilder } from 'stremio-addon-sdk';
 import crypto from 'crypto';
 import { createManifest } from './manifest';
-import { M3UEPGAddon, createCacheKey, createStorageKey, buildPromiseCache, CACHE_ENABLED, isNativeEpg, curationOf } from './M3UEPGAddon';
+import { M3UEPGAddon, createCacheKey, createStorageKey, buildPromiseCache, CACHE_ENABLED, REUSE_BUILDS, isNativeEpg, curationOf } from './M3UEPGAddon';
 import { AddonConfig } from './M3UEPGAddon';
 import { multiManifest } from '../providers/multiProvider';
 
@@ -27,7 +27,7 @@ async function createAddon(config: AddonConfig) {
     const curation = curationOf(config);
     const buildKey = createStorageKey(config, cacheKey) + (curation ? `:curation:${curation}` : '');
 
-    if (CACHE_ENABLED && buildPromiseCache.has(buildKey)) {
+    if (REUSE_BUILDS && buildPromiseCache.has(buildKey)) {
         if (debugFlag) console.log('[DEBUG] Reusing build promise', cacheKey);
         return buildPromiseCache.get(buildKey);
     }
@@ -44,7 +44,7 @@ async function createAddon(config: AddonConfig) {
             console.error('[ADDON] Initial update failed:', e.message);
         }
         addonInstance.buildGenresInManifest();
-        if (CACHE_ENABLED) addonInstance._evictFromMemory();
+        if (REUSE_BUILDS) addonInstance._evictFromMemory();
 
         let iface: any;
         const _origBuildGenres = addonInstance.buildGenresInManifest.bind(addonInstance);
@@ -130,7 +130,7 @@ async function createAddon(config: AddonConfig) {
         return iface;
     })();
 
-    if (CACHE_ENABLED) buildPromiseCache.set(buildKey, buildPromise);
+    if (REUSE_BUILDS) buildPromiseCache.set(buildKey, buildPromise);
     try {
         const iface = await buildPromise;
         return iface;

@@ -48,3 +48,9 @@ beamup.json
 
 # Stremio specific
 .well-known/
+
+# Cloudflare Workers
+.wrangler/
+.dev.vars*
+!.dev.vars.example
+packages/backend/worker/generated/

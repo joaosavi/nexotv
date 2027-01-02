@@ -5,7 +5,7 @@ const IPTV_ORG_BASE = 'https://iptv-org.github.io/api';
 async function fetchJson(url: string) {
     const res = await fetch(url);
     if (!res.ok) throw new Error(`iptv-org fetch failed: ${url} (${res.status})`);
-    return res.json();
+    return res.json() as Promise<any[]>;
 }
 
 async function fetchJsonConditional(url: string, etag: string | null): Promise<{ data: any | null; etag: string | null }> {

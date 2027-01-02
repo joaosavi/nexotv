@@ -13,6 +13,7 @@ interface GuideSource {
     custom: boolean;
     /** The URL was already validated as the provider URL. */
     trusted?: boolean;
+    fetchResponse?: (url: string, options: { signal: AbortSignal }) => Promise<Response>;
 }
 
 /**
@@ -35,13 +36,15 @@ export async function loadGuide(addonInstance: any, report: SourceReport, source
     try {
         if (!source.trusted) await validatePublicUrl(source.url);
         // The signal also bounds the body download, which is streamed into the parser
-        resp = await fetch(source.url, { signal: AbortSignal.timeout(env.EPG_FETCH_TIMEOUT_MS) });
+        const fetchResponse = source.fetchResponse ?? fetch;
+        resp = await fetchResponse(source.url, { signal: AbortSignal.timeout(env.EPG_FETCH_TIMEOUT_MS) });
     } catch (e) {
         report.fail(ID, LABEL, started, describeFetchError(e, source.url, env.EPG_FETCH_TIMEOUT_MS), field);
         return;
     }
 
     if (!resp.ok) {
+        void resp.body?.cancel().catch(() => {});
         report.fail(ID, LABEL, started, describeHttpStatus(resp.status, host, 'guide'), field);
         return;
     }
@@ -56,14 +59,17 @@ export async function loadGuide(addonInstance: any, report: SourceReport, source
         return;
     }
 
+    const body = resp.body ? Readable.fromWeb(resp.body as any) : null;
     try {
-        addonInstance.epgData = await parseEPGStream(resp.body ? Readable.fromWeb(resp.body as any) : [], addonInstance.log, {
+        addonInstance.epgData = await parseEPGStream(body ?? [], addonInstance.log, {
             nativeDays: addonInstance.nativeEpg ? env.EPG_NATIVE_DAYS : undefined,
         });
         addonInstance.lastEpgUpdate = Date.now();
     } catch (e) {
         report.fail(ID, LABEL, started, describeFetchError(e, source.url, env.EPG_FETCH_TIMEOUT_MS), field);
         return;
+    } finally {
+        body?.destroy();
     }
 
     // The parser returns an empty guide for unreadable XML, a body over the limit, or a stale guide

@@ -204,10 +204,10 @@ describe('parseEPGStream', () => {
     expect(epgData['cnn.us'].map(p => p.title)).toEqual(['CNN Newsroom', 'The Situation Room']);
   });
 
-  it('decompresses gzip served without Content-Encoding (m3u4u)', async () => {
+  it.each([1, 16])('decompresses gzip without Content-Encoding in %i-byte chunks', async size => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-03-19T10:00:00Z'));
-    const epgData = await parseEPGStream(chunks(zlib.gzipSync(SAMPLE_XMLTV), 16));
+    const epgData = await parseEPGStream(chunks(zlib.gzipSync(SAMPLE_XMLTV), size));
     expect(epgData['cnn.us'].length).toBe(2);
   });
 

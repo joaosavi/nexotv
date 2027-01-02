@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import LRUCache from '../utils/lruCache';
+import { channelsCache, guideCache } from '../utils/providerCache';
 import * as sqliteCache from '../utils/sqliteCache';
 import { makeLogger } from '../utils/logger';
 import { parseEPG, getCurrentProgram, getUpcomingPrograms } from '../parsers/epgParser';
@@ -20,7 +21,10 @@ const CACHE_ENABLED = env.CACHE_ENABLED;
 const CACHE_TTL_MS = env.CACHE_TTL_MS;
 const MAX_CACHE_ENTRIES = env.MAX_CACHE_ENTRIES;
 
-if (CACHE_ENABLED) {
+// Workers keep a build for one request and share only serialized provider data.
+export const REUSE_BUILDS = CACHE_ENABLED && !env.WORKER;
+
+if (CACHE_ENABLED && !env.WORKER) {
     sqliteCache.init(env.SQLITE_PATH);
 }
 
@@ -277,7 +281,7 @@ export class M3UEPGAddon {
 
     async saveChannelsToCache() {
         if (!CACHE_ENABLED) return;
-        sqliteCache.setRaw('addon:channels:' + this.storageKey, {
+        await channelsCache.set('addon:channels:' + this.storageKey, {
             channels: this.channels,
             groupOrder: this.groupOrder,
             lastUpdate: this.lastUpdate,
@@ -292,7 +296,7 @@ export class M3UEPGAddon {
 
     async loadChannelsFromCache() {
         if (!CACHE_ENABLED) return;
-        const cached = sqliteCache.getRaw('addon:channels:' + this.storageKey);
+        const cached = await channelsCache.get('addon:channels:' + this.storageKey);
         if (cached) {
             this.channels = cached.channels || [];
             this.channelMap = new Map(this.channels.map(c => [c.id, c]));
@@ -314,13 +318,13 @@ export class M3UEPGAddon {
     async saveEpgToCache() {
         if (!CACHE_ENABLED) return;
         if (!this.epgData || Object.keys(this.epgData).length === 0) return;
-        sqliteCache.set(this.epgCacheKey(), { epgData: this.epgData }, this.cacheTtl);
+        await guideCache.set(this.epgCacheKey(), { epgData: this.epgData }, this.cacheTtl);
         this.log.debug('EPG saved to cache', { channels: Object.keys(this.epgData).length });
     }
 
     async loadEpgFromCache() {
         if (!CACHE_ENABLED) return;
-        const cached = sqliteCache.get(this.epgCacheKey());
+        const cached = await guideCache.get(this.epgCacheKey());
         if (cached) {
             this.epgData = cached.epgData || {};
             this.log.debug('EPG loaded from cache', { channels: Object.keys(this.epgData).length });
@@ -454,6 +458,7 @@ export class M3UEPGAddon {
     }
 
     async refreshOnFirstCatalogRequest() {
+        if (env.WORKER) return; // The request already checked updateInterval in createAddon
         // Exponential backoff: don't hammer a failing provider
         if (this._refreshFailedAt !== null) {
             const cooldown = this._getRefreshCooldownMs();
@@ -485,8 +490,8 @@ export class M3UEPGAddon {
             // leave the install without a guide for EPG_UPDATE_INTERVAL_MS
             this.lastEpgUpdate = null;
             if (CACHE_ENABLED) {
-                sqliteCache.del('addon:channels:' + this.storageKey);
-                sqliteCache.del(this.epgCacheKey());
+                await channelsCache.del('addon:channels:' + this.storageKey);
+                await guideCache.del(this.epgCacheKey());
             }
             await this.updateData(true);
             this.firstCatalogRefreshDone = true;
@@ -786,6 +791,7 @@ export class M3UEPGAddon {
     }
 
     async ensureDataLoaded() {
+        if (env.WORKER) return; // No eviction or background timers between requests
         if (this.channels.length > 0) {
             this._resetEvictTimer();
             return;

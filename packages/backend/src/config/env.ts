@@ -13,8 +13,9 @@ function findRepoRoot(startDir: string): string {
         dir = parent;
     }
 }
-const repoRoot = findRepoRoot(__dirname);
-dotenv.config({ path: path.join(repoRoot, '.env') });
+const worker = process.env.NEXOTV_WORKER === 'true';
+const repoRoot = worker ? '/bundle' : findRepoRoot(__dirname);
+if (!worker) dotenv.config({ path: path.join(repoRoot, '.env') });
 
 // 100,000 entries is a 12.5 MB profile and request body; a larger value would leave the body without a limit
 const MAX_ENTRIES_CEILING = 100000;
@@ -28,6 +29,7 @@ function maxEntries(raw: string | undefined): number {
 }
 
 const env = {
+    WORKER: worker,
     PORT: parseInt(process.env.PORT || '7000', 10),
     DEBUG: (process.env.DEBUG_MODE || '').toLowerCase() === 'true',
     CACHE_ENABLED: (process.env.CACHE_ENABLED || 'true').toLowerCase() !== 'false',
@@ -70,7 +72,7 @@ const env = {
     METRICS_CRITICAL_HEAP_MB: parseInt(process.env.METRICS_CRITICAL_HEAP_MB || '768', 10),
     ADMIN_SECRET: process.env.ADMIN_SECRET || null,
     // Self-host only: folder of curation profiles. Unset, no curation code runs and no route exists.
-    CURATION_DIR: process.env.CURATION_DIR || null,
+    CURATION_DIR: worker ? '/bundle/generated' : process.env.CURATION_DIR || null,
     // Origin for curated logo URLs, such as https://tv.example.com. Unset, the request's origin is used.
     CURATION_PUBLIC_URL: (process.env.CURATION_PUBLIC_URL || '').replace(/\/+$/, '') || null,
     // Most entries one curation profile may hold; the size limits of a profile grow with it.

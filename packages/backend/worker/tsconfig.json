@@ -1,0 +1,12 @@
+{
+    "extends": "../tsconfig.json",
+    "compilerOptions": {
+        "noEmit": true,
+        "rootDir": "../../..",
+        "module": "ESNext",
+        "moduleResolution": "Bundler",
+        "types": ["node", "@cloudflare/workers-types"]
+    },
+    "include": ["*.ts", "../src/types/*.d.ts"],
+    "exclude": []
+}
