@@ -3,34 +3,15 @@ import env from '../config/env';
 import { SourceReport, describeFetchError, describeHttpStatus, hostOf } from '../addon/sourceReport';
 import { loadGuide } from './guide';
 import { toXtreamOutput } from './xtreamOutput';
-import { fetchXtreamOverSocket } from './xtreamSocket';
+import { fetchXtreamPanel } from './xtreamFetch';
 
 type XtreamAction = 'get_live_streams' | 'get_live_categories';
 
-async function fetchXtreamApi(base: string, action: XtreamAction, options: RequestInit) {
-    const url = `${base}&action=${action}`;
-    const headers = new Headers(options.headers);
-    // Workers omit the default User-Agent sent by Node's fetch.
-    if (env.WORKER) headers.set('User-Agent', 'node');
+async function fetchXtreamApi(base: string, action: XtreamAction, headers?: HeadersInit) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), env.FETCH_TIMEOUT_MS);
     try {
-        const response = await fetch(url, { ...options, headers, signal: controller.signal });
-        // Some panels sit behind Cloudflare, which blocks Worker fetch
-        // subrequests with a 403 HTML page. Retry those over a raw socket.
-        if (env.WORKER && response.status === 403 && !response.redirected && url.startsWith('http://')
-            && response.headers.get('server')?.toLowerCase() === 'cloudflare'
-            && response.headers.get('content-type')?.toLowerCase().includes('text/html')
-            && !response.headers.has('cf-mitigated')) {
-            try {
-                const alternate = await fetchXtreamOverSocket(new URL(url), headers, controller.signal);
-                void response.body?.cancel().catch(() => {});
-                return alternate;
-            } catch {
-                return response;
-            }
-        }
-        return response;
+        return await fetchXtreamPanel(`${base}&action=${action}`, { headers, signal: controller.signal });
     } finally {
         clearTimeout(timer);
     }
@@ -52,7 +33,8 @@ export async function fetchData(addonInstance: any) {
     }
     const host = hostOf(xtreamUrl);
 
-    const base = `${xtreamUrl}/player_api.php?username=${encodeURIComponent(xtreamUsername)}&password=${encodeURIComponent(xtreamPassword)}`;
+    const credentials = `username=${encodeURIComponent(xtreamUsername)}&password=${encodeURIComponent(xtreamPassword)}`;
+    const base = `${xtreamUrl}/player_api.php?${credentials}`;
 
     const liveHeaders: Record<string, string> = {};
     if (addonInstance.xtreamEtag) liveHeaders['If-None-Match'] = addonInstance.xtreamEtag;
@@ -62,8 +44,8 @@ export async function fetchData(addonInstance: any) {
     try {
         await validatePublicUrl(xtreamUrl);
         [liveResp, liveCatsResp] = await Promise.all([
-            fetchXtreamApi(base, 'get_live_streams', { headers: liveHeaders }),
-            fetchXtreamApi(base, 'get_live_categories', {}).catch(() => null)
+            fetchXtreamApi(base, 'get_live_streams', liveHeaders),
+            fetchXtreamApi(base, 'get_live_categories').catch(() => null)
         ]);
     } catch (e) {
         throw report.failWith('server', 'Panel connection', started,
@@ -150,8 +132,8 @@ export async function fetchData(addonInstance: any) {
         report.skip('guide', 'Program guide', 'Turned off');
         return;
     }
-    const customEpgUrl = config.epgUrl && typeof config.epgUrl === 'string' && config.epgUrl.trim() ? config.epgUrl.trim() : null;
+    const customEpgUrl = typeof config.epgUrl === 'string' ? config.epgUrl.trim() : '';
     await loadGuide(addonInstance, report, customEpgUrl
         ? { url: customEpgUrl, custom: true }
-        : { url: `${xtreamUrl}/xmltv.php?username=${encodeURIComponent(xtreamUsername)}&password=${encodeURIComponent(xtreamPassword)}`, custom: false, trusted: true });
+        : { url: `${xtreamUrl}/xmltv.php?${credentials}`, custom: false, trusted: true, fetchResponse: fetchXtreamPanel });
 }

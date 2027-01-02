@@ -132,9 +132,14 @@ export async function parseEPGStream(source: EPGSource, log?: ReturnType<typeof 
 /** Yield the source as Buffers, gunzipped when it starts with the gzip magic bytes. */
 async function* decompressed(source: EPGSource): AsyncGenerator<Buffer> {
     const it = (Readable.from(source as any) as AsyncIterable<Buffer | string>)[Symbol.asyncIterator]();
-    const head = await it.next();
-    if (head.done) return;
-    const first = Buffer.from(head.value);
+    let first = Buffer.alloc(0);
+    while (first.length < 2) {
+        const next = await it.next();
+        if (next.done) break;
+        const chunk = Buffer.from(next.value);
+        first = first.length ? Buffer.concat([first, chunk]) : chunk;
+    }
+    if (first.length === 0) return;
     async function* all() {
         yield first;
         for (let r = await it.next(); !r.done; r = await it.next()) yield Buffer.from(r.value);

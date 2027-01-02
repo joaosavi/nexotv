@@ -9,12 +9,33 @@ test('Workers installation, provider cache and saved configurations', async t =>
     let downloads = 0;
     let guideHits = 0;
     let socketRetries = 0;
+    let guideSocketRetries = 0;
+    const socketPassword = 'fixture +&';
+    const xmltv = () => {
+        const time = offset => new Date(Date.now() + offset).toISOString().replace(/[-:T]/g, '').slice(0, 14) + ' +0000';
+        return '<tv><programme channel="demo" start="' + time(-60000) +
+            '" stop="' + time(60000) + '"><title>Live news</title></programme></tv>';
+    };
     const provider = createServer((req, res) => {
         if (req.url === '/guide.xml.gz') {
             guideHits++;
-            const time = offset => new Date(Date.now() + offset).toISOString().replace(/[-:T]/g, '').slice(0, 14) + ' +0000';
-            return res.end(gzipSync('<tv><programme channel="demo" start="' + time(-60000) +
-                '" stop="' + time(60000) + '"><title>Live news</title></programme></tv>'));
+            return res.end(gzipSync(xmltv()));
+        }
+        if (req.url.startsWith('/xmltv.php?')) {
+            if (req.headers['cf-worker']) {
+                res.writeHead(403, { 'content-type': 'text/html', server: 'cloudflare' });
+                return res.end('<h1>Forbidden</h1>');
+            }
+            const params = new URL(req.url, 'http://localhost').searchParams;
+            if (params.get('username') !== 'socket' || params.get('password') !== socketPassword) {
+                res.writeHead(401);
+                return res.end();
+            }
+            guideSocketRetries++;
+            const body = gzipSync(xmltv());
+            res.writeHead(200, { 'content-type': 'application/xml', 'content-encoding': 'gzip' });
+            res.write(body.subarray(0, 3));
+            return res.end(body.subarray(3));
         }
         if (req.url.startsWith('/player_api.php')) {
             const params = new URL(req.url, 'http://localhost').searchParams;
@@ -28,7 +49,7 @@ test('Workers installation, provider cache and saved configurations', async t =>
             }
             const channels = req.url.includes('get_live_streams');
             const data = JSON.stringify(channels
-                ? [{ name: 'Demo', stream_id: 42, category_id: '1' }]
+                ? [{ name: 'Demo', stream_id: 42, category_id: '1', epg_channel_id: 'demo' }]
                 : [{ category_id: '1', category_name: 'News' }]);
             if (params.get('username') === 'socket') {
                 socketRetries++;
@@ -104,11 +125,21 @@ test('Workers installation, provider cache and saved configurations', async t =>
         assert.ok(streams[0].url.endsWith('/demo/' + xtreamPassword + '/42.m3u8'));
     };
     await Promise.all(['first', 'second'].map(checkPanel));
-    const direct = await json('/encrypt', { ...panel, xtreamUsername: 'socket', xtreamPassword: 'fixture' });
+    const socketPanel = { ...panel, xtreamUsername: 'socket', xtreamPassword: socketPassword, enableEpg: true };
+    const direct = await json('/encrypt', socketPanel);
+    const directCheck = await json('/' + direct.token + '/check.json');
+    assert.equal(directCheck.channelsWithGuide, 1);
+    assert.equal(guideSocketRetries, 1);
     const directCatalog = await json('/' + direct.token + '/catalog/tv/iptv_channels.json');
     assert.equal(directCatalog.metas[0]?.name, 'Demo');
     assert.deepEqual(directCatalog.metas[0].genres, ['News']);
     assert.equal(socketRetries, 2);
+
+    const customGuide = await json('/encrypt', { ...socketPanel, epgUrl: panel.xtreamUrl + '/xmltv.php?custom=true' });
+    const customCheck = await json('/' + customGuide.token + '/check.json');
+    assert.equal(customCheck.ok, true);
+    assert.equal(customCheck.channelsWithGuide, 0);
+    assert.equal(guideSocketRetries, 1);
 
     const password = 'test-password-only';
     assert.equal((await worker.fetch('/customize/api/config')).status, 401);
