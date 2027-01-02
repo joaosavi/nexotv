@@ -8,6 +8,7 @@ import { unstable_dev } from 'wrangler';
 test('Workers installation, provider cache and saved configurations', async t => {
     let downloads = 0;
     let guideHits = 0;
+    let socketRetries = 0;
     const provider = createServer((req, res) => {
         if (req.url === '/guide.xml.gz') {
             guideHits++;
@@ -16,8 +17,28 @@ test('Workers installation, provider cache and saved configurations', async t =>
                 '" stop="' + time(60000) + '"><title>Live news</title></programme></tv>'));
         }
         if (req.url.startsWith('/player_api.php')) {
+            const params = new URL(req.url, 'http://localhost').searchParams;
+            if (params.get('username') === 'socket' && req.headers['cf-worker']) {
+                res.writeHead(403, { 'content-type': 'text/html', server: 'cloudflare' });
+                return res.end('<h1>Forbidden</h1>');
+            }
+            if (params.get('username') === 'socket' && req.headers['user-agent'] !== 'node') {
+                res.writeHead(403, { 'content-type': 'text/html' });
+                return res.end('<h1>Forbidden</h1>');
+            }
             const channels = req.url.includes('get_live_streams');
-            return res.end(JSON.stringify(channels ? [{ name: 'Demo', stream_id: 42 }] : []));
+            const data = JSON.stringify(channels
+                ? [{ name: 'Demo', stream_id: 42, category_id: '1' }]
+                : [{ category_id: '1', category_name: 'News' }]);
+            if (params.get('username') === 'socket') {
+                socketRetries++;
+                // Panels may compress large stream lists while categories remain plain.
+                const body = channels ? gzipSync(data) : Buffer.from(data);
+                res.writeHead(200, { 'Content-Type': 'application/json', ...(channels && { 'Content-Encoding': 'gzip' }) });
+                res.write(body.subarray(0, 3));
+                return res.end(body.subarray(3));
+            }
+            return res.end(data);
         }
         downloads++;
         res.end('#EXTM3U\n#EXTINF:-1 tvg-id="demo",Demo\nhttps://example.org/live.ts\n');
@@ -77,10 +98,17 @@ test('Workers installation, provider cache and saved configurations', async t =>
     const checkPanel = async xtreamPassword => {
         const { token } = await json('/encrypt', { ...panel, xtreamPassword });
         const { metas } = await json('/' + token + '/catalog/tv/iptv_channels.json');
+        assert.equal(metas[0]?.name, 'Demo');
+        assert.deepEqual(metas[0].genres, ['News']);
         const { streams } = await json('/' + token + '/stream/tv/' + metas[0].id + '.json');
         assert.ok(streams[0].url.endsWith('/demo/' + xtreamPassword + '/42.m3u8'));
     };
     await Promise.all(['first', 'second'].map(checkPanel));
+    const direct = await json('/encrypt', { ...panel, xtreamUsername: 'socket', xtreamPassword: 'fixture' });
+    const directCatalog = await json('/' + direct.token + '/catalog/tv/iptv_channels.json');
+    assert.equal(directCatalog.metas[0]?.name, 'Demo');
+    assert.deepEqual(directCatalog.metas[0].genres, ['News']);
+    assert.equal(socketRetries, 2);
 
     const password = 'test-password-only';
     assert.equal((await worker.fetch('/customize/api/config')).status, 401);

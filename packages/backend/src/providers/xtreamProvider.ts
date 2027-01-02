@@ -3,12 +3,34 @@ import env from '../config/env';
 import { SourceReport, describeFetchError, describeHttpStatus, hostOf } from '../addon/sourceReport';
 import { loadGuide } from './guide';
 import { toXtreamOutput } from './xtreamOutput';
+import { fetchXtreamOverSocket } from './xtreamSocket';
 
-async function withTimeout(url: string, options: any, ms: number) {
+type XtreamAction = 'get_live_streams' | 'get_live_categories';
+
+async function fetchXtreamApi(base: string, action: XtreamAction, options: RequestInit) {
+    const url = `${base}&action=${action}`;
+    const headers = new Headers(options.headers);
+    // Workers omit the default User-Agent sent by Node's fetch.
+    if (env.WORKER) headers.set('User-Agent', 'node');
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), ms);
+    const timer = setTimeout(() => controller.abort(), env.FETCH_TIMEOUT_MS);
     try {
-        return await fetch(url, { ...options, signal: controller.signal });
+        const response = await fetch(url, { ...options, headers, signal: controller.signal });
+        // Some panels sit behind Cloudflare, which blocks Worker fetch
+        // subrequests with a 403 HTML page. Retry those over a raw socket.
+        if (env.WORKER && response.status === 403 && !response.redirected && url.startsWith('http://')
+            && response.headers.get('server')?.toLowerCase() === 'cloudflare'
+            && response.headers.get('content-type')?.toLowerCase().includes('text/html')
+            && !response.headers.has('cf-mitigated')) {
+            try {
+                const alternate = await fetchXtreamOverSocket(new URL(url), headers, controller.signal);
+                void response.body?.cancel().catch(() => {});
+                return alternate;
+            } catch {
+                return response;
+            }
+        }
+        return response;
     } finally {
         clearTimeout(timer);
     }
@@ -40,8 +62,8 @@ export async function fetchData(addonInstance: any) {
     try {
         await validatePublicUrl(xtreamUrl);
         [liveResp, liveCatsResp] = await Promise.all([
-            withTimeout(`${base}&action=get_live_streams`, { headers: liveHeaders }, env.FETCH_TIMEOUT_MS),
-            withTimeout(`${base}&action=get_live_categories`, {}, env.FETCH_TIMEOUT_MS).catch(() => null)
+            fetchXtreamApi(base, 'get_live_streams', { headers: liveHeaders }),
+            fetchXtreamApi(base, 'get_live_categories', {}).catch(() => null)
         ]);
     } catch (e) {
         throw report.failWith('server', 'Panel connection', started,
