@@ -3,15 +3,26 @@ import env from '../config/env';
 import { SourceReport, describeFetchError, describeHttpStatus, hostOf } from '../addon/sourceReport';
 import { loadGuide } from './guide';
 import { toXtreamOutput } from './xtreamOutput';
+import { logXtreamResponse, logXtreamTransportFailure } from './xtreamDiagnostics';
 
-async function withTimeout(url: string, options: any, ms: number) {
+type XtreamAction = 'get_live_streams' | 'get_live_categories';
+
+async function fetchXtreamApi(base: string, action: XtreamAction, options: RequestInit) {
+    const url = `${base}&action=${action}`;
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), ms);
+    const timer = setTimeout(() => controller.abort(), env.FETCH_TIMEOUT_MS);
+    const started = Date.now();
+    let response: Response;
     try {
-        return await fetch(url, { ...options, signal: controller.signal });
+        response = await fetch(url, { ...options, signal: controller.signal });
+    } catch (error) {
+        if (env.XTREAM_DIAGNOSTICS) logXtreamTransportFailure(action, url, Date.now() - started, controller.signal.aborted);
+        throw error;
     } finally {
         clearTimeout(timer);
     }
+    if (env.XTREAM_DIAGNOSTICS) await logXtreamResponse(action, url, response, Date.now() - started);
+    return response;
 }
 
 export async function fetchData(addonInstance: any) {
@@ -40,8 +51,8 @@ export async function fetchData(addonInstance: any) {
     try {
         await validatePublicUrl(xtreamUrl);
         [liveResp, liveCatsResp] = await Promise.all([
-            withTimeout(`${base}&action=get_live_streams`, { headers: liveHeaders }, env.FETCH_TIMEOUT_MS),
-            withTimeout(`${base}&action=get_live_categories`, {}, env.FETCH_TIMEOUT_MS).catch(() => null)
+            fetchXtreamApi(base, 'get_live_streams', { headers: liveHeaders }),
+            fetchXtreamApi(base, 'get_live_categories', {}).catch(() => null)
         ]);
     } catch (e) {
         throw report.failWith('server', 'Panel connection', started,

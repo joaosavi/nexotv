@@ -30,6 +30,7 @@ function maxEntries(raw: string | undefined): number {
 const env = {
     PORT: parseInt(process.env.PORT || '7000', 10),
     DEBUG: (process.env.DEBUG_MODE || '').toLowerCase() === 'true',
+    XTREAM_DIAGNOSTICS: (process.env.XTREAM_DIAGNOSTICS || '').toLowerCase() === 'true',
     CACHE_ENABLED: (process.env.CACHE_ENABLED || 'true').toLowerCase() !== 'false',
     CACHE_TTL_MS: parseInt(process.env.CACHE_TTL_MS || '86400000', 10),
     MAX_CACHE_ENTRIES: parseInt(process.env.MAX_CACHE_ENTRIES || '300', 10),
